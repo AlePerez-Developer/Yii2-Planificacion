@@ -142,6 +142,7 @@ class IndicadorEstrategicoProgramacionAnualService
 
         $tieneDas = ProgramacionIndicadorDa::find()
             ->where(['IdIndicador' => $idIndicador])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->exists();
 
         if (!$tieneDas) {
@@ -368,8 +369,11 @@ class IndicadorEstrategicoProgramacionAnualService
             )
             ->innerJoin(
                 ['pida' => ProgramacionIndicadorDa::tableName()],
-                'pida.IdDa = Un.IdDa AND pida.IdIndicador = :idIndicador',
-                [':idIndicador' => $idIndicador]
+                'pida.IdDa = Un.IdDa AND pida.IdIndicador = :idIndicador AND pida.CodigoEstado <> :estadoEliminadoPida',
+                [
+                    ':idIndicador' => $idIndicador,
+                    ':estadoEliminadoPida' => Estado::ESTADO_ELIMINADO,
+                ]
             )
             ->where(['lp.IdLlavePresupuestaria' => $idLlavePresupuestaria])
             ->andWhere(['!=', 'lp.CodigoEstado', Estado::ESTADO_ELIMINADO])

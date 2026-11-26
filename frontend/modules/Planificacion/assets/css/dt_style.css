@@ -145,7 +145,7 @@ h1 { font-size: 24px; font-weight: 700; }
     opacity: .4; cursor: not-allowed; background: transparent; color: #64748b;
 }
 
-/* Modal CRUD (DA / UE / Programa / Proyecto / Actividad / Llave / Área / Política / Acción) — anula height:100%/90% de Planificacion.css */
+/* Modal CRUD (DA / UE / Programa / Proyecto / Actividad / Llave / Área / Política / Acción / Asignación) — anula height:100%/90% de Planificacion.css */
 #modalDa.modal .modal-dialog,
 #modalUe.modal .modal-dialog,
 #modalPrograma.modal .modal-dialog,
@@ -154,7 +154,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria.modal .modal-dialog ,
 #modalAreaEstrategica.modal .modal-dialog ,
 #modalPoliticaEstrategica.modal .modal-dialog ,
-#modalAccionEstrategica.modal .modal-dialog {
+#modalAccionEstrategica.modal .modal-dialog,
+#modalAsignacion.modal .modal-dialog {
     width: 100%;
     max-width: 480px;
     margin: 1.75rem auto;
@@ -175,10 +176,12 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalAreaEstrategica .modal-content,
 #modalPoliticaEstrategica .modal-content,
 #modalAccionEstrategica .modal-content,
+#modalAsignacion .modal-content,
 #modalLlavePresupuestaria .da-modal-content ,
 #modalAreaEstrategica .da-modal-content ,
 #modalPoliticaEstrategica .da-modal-content ,
-#modalAccionEstrategica .da-modal-content {
+#modalAccionEstrategica .da-modal-content,
+#modalAsignacion .da-modal-content {
     display: block;
     height: auto !important;
     max-height: none !important;
@@ -196,7 +199,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .modal-header ,
 #modalAreaEstrategica .modal-header ,
 #modalPoliticaEstrategica .modal-header ,
-#modalAccionEstrategica .modal-header {
+#modalAccionEstrategica .modal-header,
+#modalAsignacion .modal-header {
     border-bottom: 1px solid #e2e8f0;
     padding: 12px 16px;
     background: #f8fafc;
@@ -209,7 +213,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .modal-title ,
 #modalAreaEstrategica .modal-title ,
 #modalPoliticaEstrategica .modal-title ,
-#modalAccionEstrategica .modal-title { font-size: 16px; font-weight: 700; color: #0f172a; margin: 0; }
+#modalAccionEstrategica .modal-title,
+#modalAsignacion .modal-title { font-size: 16px; font-weight: 700; color: #0f172a; margin: 0; }
 #modalDa .modal-body,
 #modalUe .modal-body,
 #modalPrograma .modal-body,
@@ -218,7 +223,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .modal-body ,
 #modalAreaEstrategica .modal-body ,
 #modalPoliticaEstrategica .modal-body ,
-#modalAccionEstrategica .modal-body {
+#modalAccionEstrategica .modal-body,
+#modalAsignacion .modal-body {
     padding: 14px 16px !important;
     height: auto !important;
     max-height: none !important;
@@ -233,7 +239,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .da-form-group ,
 #modalAreaEstrategica .da-form-group ,
 #modalPoliticaEstrategica .da-form-group ,
-#modalAccionEstrategica .da-form-group { margin-bottom: 12px; }
+#modalAccionEstrategica .da-form-group,
+#modalAsignacion .da-form-group { margin-bottom: 12px; }
 #modalDa .da-form-group:last-child,
 #modalUe .da-form-group:last-child,
 #modalPrograma .da-form-group:last-child,
@@ -242,7 +249,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .da-form-group:last-child ,
 #modalAreaEstrategica .da-form-group:last-child ,
 #modalPoliticaEstrategica .da-form-group:last-child ,
-#modalAccionEstrategica .da-form-group:last-child { margin-bottom: 0; }
+#modalAccionEstrategica .da-form-group:last-child,
+#modalAsignacion .da-form-group:last-child { margin-bottom: 0; }
 #modalDa .control-label,
 #modalUe .control-label,
 #modalPrograma .control-label,
@@ -251,7 +259,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .control-label ,
 #modalAreaEstrategica .control-label ,
 #modalPoliticaEstrategica .control-label ,
-#modalAccionEstrategica .control-label {
+#modalAccionEstrategica .control-label,
+#modalAsignacion .control-label {
     display: block;
     font-size: 13px;
     font-weight: 600;
@@ -266,7 +275,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .form-control ,
 #modalAreaEstrategica .form-control ,
 #modalPoliticaEstrategica .form-control ,
-#modalAccionEstrategica .form-control {
+#modalAccionEstrategica .form-control,
+#modalAsignacion .form-control {
     width: 100%;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
@@ -283,7 +293,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria textarea.form-control ,
 #modalAreaEstrategica textarea.form-control ,
 #modalPoliticaEstrategica textarea.form-control ,
-#modalAccionEstrategica textarea.form-control {
+#modalAccionEstrategica textarea.form-control,
+#modalAsignacion textarea.form-control {
     min-height: 56px;
     height: auto;
     resize: vertical;
@@ -296,7 +307,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .form-control:focus ,
 #modalAreaEstrategica .form-control:focus ,
 #modalPoliticaEstrategica .form-control:focus ,
-#modalAccionEstrategica .form-control:focus { outline: 2px solid #7dd3fc; border-color: transparent; }
+#modalAccionEstrategica .form-control:focus,
+#modalAsignacion .form-control:focus { outline: 2px solid #7dd3fc; border-color: transparent; }
 #modalDa .modal-footer,
 #modalDa .da-modal-footer,
 #modalUe .modal-footer,
@@ -311,10 +323,12 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalAreaEstrategica .modal-footer,
 #modalPoliticaEstrategica .modal-footer,
 #modalAccionEstrategica .modal-footer,
+#modalAsignacion .modal-footer,
 #modalLlavePresupuestaria .da-modal-footer ,
 #modalAreaEstrategica .da-modal-footer ,
 #modalPoliticaEstrategica .da-modal-footer ,
-#modalAccionEstrategica .da-modal-footer {
+#modalAccionEstrategica .da-modal-footer,
+#modalAsignacion .da-modal-footer {
     border-top: 1px solid #e2e8f0;
     padding: 10px 16px;
     gap: 8px;
@@ -329,7 +343,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .btn-modal ,
 #modalAreaEstrategica .btn-modal ,
 #modalPoliticaEstrategica .btn-modal ,
-#modalAccionEstrategica .btn-modal {
+#modalAccionEstrategica .btn-modal,
+#modalAsignacion .btn-modal {
     padding: 8px 14px;
     border-radius: 10px;
     font-size: 13px;
@@ -346,7 +361,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .btn-modal-cancel ,
 #modalAreaEstrategica .btn-modal-cancel ,
 #modalPoliticaEstrategica .btn-modal-cancel ,
-#modalAccionEstrategica .btn-modal-cancel { background: #fff; border: 1px solid #e2e8f0; color: #64748b; }
+#modalAccionEstrategica .btn-modal-cancel,
+#modalAsignacion .btn-modal-cancel { background: #fff; border: 1px solid #e2e8f0; color: #64748b; }
 #modalDa .btn-modal-cancel:hover,
 #modalUe .btn-modal-cancel:hover,
 #modalPrograma .btn-modal-cancel:hover,
@@ -355,7 +371,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .btn-modal-cancel:hover ,
 #modalAreaEstrategica .btn-modal-cancel:hover ,
 #modalPoliticaEstrategica .btn-modal-cancel:hover ,
-#modalAccionEstrategica .btn-modal-cancel:hover { background: #f8fafc; color: #334155; }
+#modalAccionEstrategica .btn-modal-cancel:hover,
+#modalAsignacion .btn-modal-cancel:hover { background: #f8fafc; color: #334155; }
 #modalDa .btn-modal-continue,
 #modalUe .btn-modal-continue,
 #modalPrograma .btn-modal-continue,
@@ -364,7 +381,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .btn-modal-continue ,
 #modalAreaEstrategica .btn-modal-continue ,
 #modalPoliticaEstrategica .btn-modal-continue ,
-#modalAccionEstrategica .btn-modal-continue { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+#modalAccionEstrategica .btn-modal-continue,
+#modalAsignacion .btn-modal-continue { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
 #modalDa .btn-modal-continue:hover,
 #modalUe .btn-modal-continue:hover,
 #modalPrograma .btn-modal-continue:hover,
@@ -373,7 +391,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .btn-modal-continue:hover ,
 #modalAreaEstrategica .btn-modal-continue:hover ,
 #modalPoliticaEstrategica .btn-modal-continue:hover ,
-#modalAccionEstrategica .btn-modal-continue:hover { background: #e0f2fe; }
+#modalAccionEstrategica .btn-modal-continue:hover,
+#modalAsignacion .btn-modal-continue:hover { background: #e0f2fe; }
 #modalDa .btn-modal-save,
 #modalUe .btn-modal-save,
 #modalPrograma .btn-modal-save,
@@ -382,7 +401,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .btn-modal-save ,
 #modalAreaEstrategica .btn-modal-save ,
 #modalPoliticaEstrategica .btn-modal-save ,
-#modalAccionEstrategica .btn-modal-save { background: #0284c7; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+#modalAccionEstrategica .btn-modal-save,
+#modalAsignacion .btn-modal-save { background: #0284c7; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 #modalDa .btn-modal-save:hover,
 #modalUe .btn-modal-save:hover,
 #modalPrograma .btn-modal-save:hover,
@@ -391,7 +411,8 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .btn-modal-save:hover ,
 #modalAreaEstrategica .btn-modal-save:hover ,
 #modalPoliticaEstrategica .btn-modal-save:hover ,
-#modalAccionEstrategica .btn-modal-save:hover { background: #0369a1; }
+#modalAccionEstrategica .btn-modal-save:hover,
+#modalAsignacion .btn-modal-save:hover { background: #0369a1; }
 #modalDa .invalid-feedback,
 #modalUe .invalid-feedback,
 #modalPrograma .invalid-feedback,
@@ -400,24 +421,30 @@ h1 { font-size: 24px; font-weight: 700; }
 #modalLlavePresupuestaria .invalid-feedback ,
 #modalAreaEstrategica .invalid-feedback ,
 #modalPoliticaEstrategica .invalid-feedback ,
-#modalAccionEstrategica .invalid-feedback { font-size: 12px; margin-top: 4px; color: #e11d48; }
+#modalAccionEstrategica .invalid-feedback,
+#modalAsignacion .invalid-feedback { font-size: 12px; margin-top: 4px; color: #e11d48; }
 #modalUe .select2-container,
 #modalProyecto .select2-container,
 #modalActividad .select2-container,
 #modalLlavePresupuestaria .select2-container ,
 #modalAreaEstrategica .select2-container ,
 #modalPoliticaEstrategica .select2-container ,
-#modalAccionEstrategica .select2-container { width: 100% !important; }
+#modalAccionEstrategica .select2-container,
+#modalAsignacion .select2-container { width: 100% !important; }
 #modalUe .select2-container--bootstrap4 .select2-selection,
 #modalProyecto .select2-container--bootstrap4 .select2-selection,
 #modalActividad .select2-container--bootstrap4 .select2-selection,
 #modalLlavePresupuestaria .select2-container--bootstrap4 .select2-selection ,
 #modalAreaEstrategica .select2-container--bootstrap4 .select2-selection ,
 #modalPoliticaEstrategica .select2-container--bootstrap4 .select2-selection ,
-#modalAccionEstrategica .select2-container--bootstrap4 .select2-selection {
+#modalAccionEstrategica .select2-container--bootstrap4 .select2-selection,
+#modalAsignacion .select2-container--bootstrap4 .select2-selection {
     min-height: 38px;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
+}
+#modalAsignacion .select2-container--bootstrap4 .select2-selection.is-invalid {
+    border-color: #e11d48;
 }
 
 

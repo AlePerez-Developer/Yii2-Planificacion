@@ -30,7 +30,8 @@ class ProgramacionIndicadorDaService
             ->addSelect([
                 'DasAsignadas' => new Expression(
                     '(SELECT COUNT(*) FROM ' . ProgramacionIndicadorDa::tableName()
-                    . ' pid WHERE pid.IdIndicador = e.IdIndicador)'
+                    . ' pid WHERE pid.IdIndicador = e.IdIndicador'
+                    . " AND pid.CodigoEstado <> '" . Estado::ESTADO_ELIMINADO . "')"
                 ),
             ])
             ->orderBy(['I.Codigo' => SORT_ASC])
@@ -59,6 +60,7 @@ class ProgramacionIndicadorDaService
         $asignadas = ProgramacionIndicadorDa::find()
             ->select(['IdDa'])
             ->where(['IdIndicador' => $idIndicador])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->column();
         $asignadasSet = array_flip($asignadas);
 
@@ -72,7 +74,7 @@ class ProgramacionIndicadorDaService
     }
 
     /**
-     * Inserta la relación indicador–DA.
+     * Inserta o reactiva la relación indicador–DA.
      *
      * @throws Exception
      * @throws ValidationException
@@ -82,8 +84,14 @@ class ProgramacionIndicadorDaService
         $this->obtenerIndicadorValidado($form->idIndicador);
         $this->obtenerDaValidado($form->idDa);
 
-        $existente = ProgramacionIndicadorDa::listOne($form->idIndicador, $form->idDa);
+        $existente = ProgramacionIndicadorDa::findByIndicadorDa($form->idIndicador, $form->idDa);
         if ($existente) {
+            if ($existente->CodigoEstado === Estado::ESTADO_ELIMINADO) {
+                $existente->restaurar();
+                $existente->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario ?? $existente->CodigoUsuario;
+                $this->guardarModelo($existente);
+            }
+
             return [
                 'message' => Yii::$app->params['PROCESO_CORRECTO'],
                 'data' => 1,
@@ -93,23 +101,11 @@ class ProgramacionIndicadorDaService
         $modelo = new ProgramacionIndicadorDa([
             'IdIndicador' => $form->idIndicador,
             'IdDa' => $form->idDa,
+            'CodigoEstado' => Estado::ESTADO_VIGENTE,
+            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario ?? null,
         ]);
 
-        if (!$modelo->validate()) {
-            throw new ValidationException(
-                Yii::$app->params['ERROR_VALIDACION_MODELO'],
-                $modelo->getErrors(),
-                500
-            );
-        }
-
-        if (!$modelo->save(false)) {
-            throw new ValidationException(
-                Yii::$app->params['ERROR_EJECUCION_SQL'],
-                $modelo->getErrors(),
-                500
-            );
-        }
+        $this->guardarModelo($modelo);
 
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
@@ -118,8 +114,9 @@ class ProgramacionIndicadorDaService
     }
 
     /**
-     * Elimina la relación indicador–DA.
+     * Soft delete de la relación indicador–DA.
      *
+     * @throws Exception
      * @throws StaleObjectException
      * @throws Throwable
      * @throws ValidationException
@@ -132,7 +129,8 @@ class ProgramacionIndicadorDaService
         $modelo = ProgramacionIndicadorDa::listOne($form->idIndicador, $form->idDa);
         if ($modelo) {
             $this->validarSinProgramacion($form->idIndicador, $form->idDa);
-            $modelo->delete();
+            $modelo->eliminar();
+            $this->guardarModelo($modelo);
         }
 
         return [
@@ -200,6 +198,29 @@ class ProgramacionIndicadorDaService
                 . implode(' y ', $detalle)
                 . ' en sus llaves. Primero elimine o reinicie esas programaciones.',
                 400
+            );
+        }
+    }
+
+    /**
+     * @throws Exception
+     * @throws ValidationException
+     */
+    private function guardarModelo(ProgramacionIndicadorDa $modelo): void
+    {
+        if (!$modelo->validate()) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_VALIDACION_MODELO'],
+                $modelo->getErrors(),
+                500
+            );
+        }
+
+        if (!$modelo->save(false)) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_EJECUCION_SQL'],
+                $modelo->getErrors(),
+                500
             );
         }
     }
