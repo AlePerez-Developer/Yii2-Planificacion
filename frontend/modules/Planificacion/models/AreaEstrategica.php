@@ -22,7 +22,7 @@ use Yii;
  *
  * @property Estado $codigoEstado
  * @property Usuario $codigoUsuario
- * @property Pei $idPei
+ * @property PlanEstrategicoInstitucional $idPei
  *
  * @property PoliticaEstrategica[] $politicasEstrategicas
  */
@@ -48,7 +48,7 @@ class AreaEstrategica extends ActiveRecord
             [['IdAreaEstrategica'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
-            [['IdPei'], 'exist', 'skipOnError' => true, 'targetClass' => Pei::class, 'targetAttribute' => ['IdPei' => 'IdPei']],
+            [['IdPei'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucional::class, 'targetAttribute' => ['IdPei' => 'IdPei']],
         ];
     }
 
@@ -135,11 +135,10 @@ class AreaEstrategica extends ActiveRecord
      *
      * @return ActiveQuery
      * @noinspection PhpUnused
-     * /
      */
     public function getPei(): ActiveQuery
     {
-        return $this->hasOne(Pei::class, ['IdPei' => 'IdPei']);
+        return $this->hasOne(PlanEstrategicoInstitucional::class, ['IdPei' => 'IdPei']);
     }
 
     /**

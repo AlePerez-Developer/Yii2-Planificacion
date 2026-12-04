@@ -110,7 +110,7 @@ class ObjetivoEspecifico extends ActiveRecord
             ->joinWith('objetivosInstitucionales.objetivosEstrategicos Oes', true, 'INNER JOIN')
             ->joinWith('objetivosInstitucionales.objetivosEstrategicos.areaEstrategica a', true, 'INNER JOIN')
             ->joinWith('objetivosInstitucionales.objetivosEstrategicos.politicaEstrategica p', true, 'INNER JOIN')
-            ->joinWith('PlanEstrategicoInstitucionalGestion g', true, 'INNER JOIN')
+            ->joinWith('peiGestion g', true, 'INNER JOIN')
             ->where([
                 'Oe.IdDa' => $idDa,
                 'Oe.IdGestion' => $idGestion,
@@ -177,5 +177,11 @@ class ObjetivoEspecifico extends ActiveRecord
     public function getPlanEstrategicoInstitucionalGestion(): ActiveQuery
     {
         return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
+    }
+
+    /** @noinspection PhpUnused */
+    public function getPeiGestion(): ActiveQuery
+    {
+        return $this->getPlanEstrategicoInstitucionalGestion();
     }
 }

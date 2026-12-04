@@ -109,7 +109,7 @@ class ObjetivoInstitucional extends ActiveRecord
             ->joinWith('objetivosEstrategicos O', true, 'INNER JOIN')
             ->joinWith('objetivosEstrategicos.areaEstrategica a', true, 'INNER JOIN')
             ->joinWith('objetivosEstrategicos.politicaEstrategica p', true, 'INNER JOIN')
-            ->joinWith('PlanEstrategicoInstitucionalGestion g', true, 'INNER JOIN')
+            ->joinWith('peiGestion g', true, 'INNER JOIN')
             ->where(['<>', 'OI.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['!=', 'objetivosEstrategicos.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['Oi.IdGestion' => $contexto?->IdGestion])
@@ -187,6 +187,12 @@ class ObjetivoInstitucional extends ActiveRecord
     public function getPlanEstrategicoInstitucionalGestion(): ActiveQuery
     {
         return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
+    }
+
+    /** @noinspection PhpUnused */
+    public function getPeiGestion(): ActiveQuery
+    {
+        return $this->getPlanEstrategicoInstitucionalGestion();
     }
 
     /**
