@@ -5,23 +5,22 @@ namespace app\modules\Planificacion\models;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 
 /**
- * This is the model class for table "Programas".
+ * This is the model class for table "pei.Programas".
  *
  * @property string $IdPrograma
  * @property string $Codigo
  * @property string $Descripcion
  * @property string $CodigoEstado
  * @property string|null $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
+ * @property Usuario $usuario
  * @property Actividad[] $actividades
  * @property Proyecto[] $proyectos
- * @property LlavePresupuestaria[] $llavesPresupuestarias
  */
 class Programa extends ActiveRecord
 {
@@ -30,7 +29,7 @@ class Programa extends ActiveRecord
      */
     public static function tableName(): string
     {
-        return 'Programas';
+        return 'pei.Programas';
     }
 
     /**
@@ -39,22 +38,22 @@ class Programa extends ActiveRecord
     public function rules(): array
     {
         return [
-            [['Codigo', 'Descripcion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
+            [['IdPrograma', 'IdUsuario'], 'string'],
+            [['Codigo', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
             [['IdPrograma'], 'string', 'max' => 36],
-            [['Codigo'],'match','pattern' => '/^\d{3}$/','message' => 'Debe contener exactamente 3 dígitos (ej: 023).'],
+            [['Codigo'], 'match', 'pattern' => '/^\d{3}$/', 'message' => 'Debe contener exactamente 3 dígitos (ej: 023).'],
             [['Descripcion'], 'string', 'max' => 500],
             [['FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['IdPrograma'], 'unique'],
             [['Codigo'], 'validateUniqueActiva', 'skipOnError' => true],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
     /**
-     * Válida que no exista otra política activa con el mismo código y área estratégica.
+     * Válida que no exista otro programa vigente con el mismo código.
      *
      * @param string $attribute
      * @used-by rules()
@@ -66,14 +65,14 @@ class Programa extends ActiveRecord
             return;
         }
 
-        $id = $this->IdPrograma == null  ? '00000000-0000-0000-0000-000000000000' : $this->IdPrograma;
+        $id = $this->IdPrograma == null ? '00000000-0000-0000-0000-000000000000' : $this->IdPrograma;
 
         $exists = self::find()
             ->where([
                 'Codigo' => $this->Codigo,
                 'CodigoEstado' => 'V',
             ])
-            ->andWhere(['<>', 'IdPrograma', $id]) // Evita conflicto consigo mismo en update
+            ->andWhere(['<>', 'IdPrograma', $id])
             ->exists();
 
         if ($exists) {
@@ -92,26 +91,23 @@ class Programa extends ActiveRecord
             'Descripcion' => 'Descripcion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
     /**
-     * Busca un programa específico por código, excluyendo eliminados
-     *
-     * @param string $id
-     * @return Programa|null
+     * Busca un programa por id, excluyendo eliminados.
      */
     public static function listOne(string $id): ?Programa
     {
-        return self::findOne(['IdPrograma' => $id,['!=','CodigoEstado',Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdPrograma' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
     /**
-     * Obtiene todos los programas activos (no eliminados)
-     *
-     * @param string $search
-     * @return ActiveQuery
+     * Obtiene todos los programas no eliminados.
      */
     public static function listAll(string $search = '%%'): ActiveQuery
     {
@@ -121,10 +117,10 @@ class Programa extends ActiveRecord
                 'Codigo',
                 'Descripcion',
                 'CodigoEstado',
-                'CodigoUsuario'
+                'IdUsuario',
             ])
             ->where(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andwhere(['like', 'Descripcion', $search, false])
+            ->andWhere(['like', 'Descripcion', $search, false])
             ->orderBy(['Codigo' => SORT_ASC]);
     }
 
@@ -143,9 +139,6 @@ class Programa extends ActiveRecord
 
     /**
      * Alterna el estado del modelo V/C, o fuerza un estado si se envía.
-     *
-     * @param string|null $codigoEstado
-     * @return void
      */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
@@ -161,8 +154,6 @@ class Programa extends ActiveRecord
 
     /**
      * realiza el soft delete de un registro.
-     *
-     * @return void
      */
     public function eliminar(): void
     {
@@ -171,8 +162,6 @@ class Programa extends ActiveRecord
 
     /**
      * Gets a query for [[Actividades]].
-     *
-     * @return ActiveQuery
      */
     public function getActividades(): ActiveQuery
     {
@@ -181,8 +170,6 @@ class Programa extends ActiveRecord
 
     /**
      * Gets a query for [[Proyectos]].
-     *
-     * @return ActiveQuery
      */
     public function getProyectos(): ActiveQuery
     {
@@ -190,19 +177,7 @@ class Programa extends ActiveRecord
     }
 
     /**
-     * Gets a query for [[LlavesPresupuestarias]].
-     *
-     * @return ActiveQuery
-     */
-    public function getLlavesPresupuestarias(): ActiveQuery
-    {
-        return $this->hasMany(LlavePresupuestaria::class, ['IdProyecto' => 'IdProyecto']);
-    }
-
-    /**
      * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
      */
     public function getCodigoEstado(): ActiveQuery
     {
@@ -210,12 +185,10 @@ class Programa extends ActiveRecord
     }
 
     /**
-     * Gets a query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
+     * Gets a query for [[IdUsuario]].
      */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 }

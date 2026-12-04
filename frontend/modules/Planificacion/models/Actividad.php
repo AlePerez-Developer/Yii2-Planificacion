@@ -5,7 +5,7 @@ namespace app\modules\Planificacion\models;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 
 /**
  * This is the model class for table "Actividades".
@@ -16,11 +16,11 @@ use common\models\Usuario;
  * @property string $Descripcion
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Programa $programa
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
+ * @property Usuario $usuario
  * @property LlavePresupuestaria[] $llavesPresupuestarias
  */
 class Actividad extends ActiveRecord
@@ -30,7 +30,7 @@ class Actividad extends ActiveRecord
      */
     public static function tableName(): string
     {
-        return 'Actividades';
+        return 'pei.Actividades';
     }
 
     /**
@@ -39,17 +39,16 @@ class Actividad extends ActiveRecord
     public function rules(): array
     {
         return [
-            [['IdPrograma', 'Codigo', 'Descripcion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['IdActividad', 'IdPrograma'], 'string', 'max' => 36],
+            [['IdPrograma', 'Codigo', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['IdActividad', 'IdPrograma', 'IdUsuario'], 'string'],
             [['Codigo'],'match','pattern' => '/^\d{3}$/','message' => 'Debe contener exactamente 3 dígitos (ej: 023).'],
             [['Descripcion'], 'string', 'max' => 500],
             [['FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['Codigo'], 'validateUniqueActiva', 'skipOnError' => true],
             [['IdPrograma'], 'exist', 'skipOnError' => true, 'targetClass' => Programa::class, 'targetAttribute' => ['IdPrograma' => 'IdPrograma']],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
@@ -94,7 +93,7 @@ class Actividad extends ActiveRecord
             'Descripcion' => 'Descripcion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
@@ -106,7 +105,10 @@ class Actividad extends ActiveRecord
      */
     public static function listOne(string $id): ?Actividad
     {
-        return self::findOne(['IdActividad' => $id,['!=','CodigoEstado',Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdActividad' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
     /**
@@ -123,7 +125,7 @@ class Actividad extends ActiveRecord
                 'A.Codigo',
                 'A.Descripcion',
                 'A.CodigoEstado',
-                'A.CodigoUsuario',
+                'A.IdUsuario',
                 'Prg.IdPrograma',
                 'Prg.Codigo as codex',
             ])
@@ -148,7 +150,7 @@ class Actividad extends ActiveRecord
                 'A.Codigo',
                 'A.Descripcion',
                 'A.CodigoEstado',
-                'A.CodigoUsuario',
+                'A.IdUsuario',
                 'Prg.IdPrograma',
                 'Prg.Codigo as codex',
             ])
@@ -247,12 +249,12 @@ class Actividad extends ActiveRecord
     }
 
     /**
-     * Gets a query for [[CodigoUsuario]].
+     * Gets a query for [[IdUsuario]].
      *
      * @return ActiveQuery
      */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 }

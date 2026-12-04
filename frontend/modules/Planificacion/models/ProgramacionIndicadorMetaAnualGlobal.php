@@ -13,7 +13,7 @@ use yii\db\ActiveRecord;
  * @property string $IdGestion
  * @property float $Meta
  *
- * @property PeiGestion $gestion
+ * @property PlanEstrategicoInstitucionalGestion $gestion
  * @property IndicadorEstrategico $indicadorEstrategico
  */
 class ProgramacionIndicadorMetaAnualGlobal extends ActiveRecord
@@ -38,7 +38,7 @@ class ProgramacionIndicadorMetaAnualGlobal extends ActiveRecord
             [['Meta'], 'number', 'min' => 0],
             [['IdProgramcion'], 'unique'],
             [['IdIndicador', 'IdGestion'], 'unique', 'targetAttribute' => ['IdIndicador', 'IdGestion']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['IdIndicador'], 'exist', 'skipOnError' => true, 'targetClass' => IndicadorEstrategico::class, 'targetAttribute' => ['IdIndicador' => 'IdIndicador']],
         ];
     }
@@ -69,7 +69,7 @@ class ProgramacionIndicadorMetaAnualGlobal extends ActiveRecord
      */
     public function getGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     /**

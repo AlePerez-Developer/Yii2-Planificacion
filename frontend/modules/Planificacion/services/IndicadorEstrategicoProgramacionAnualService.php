@@ -11,7 +11,7 @@ use app\modules\Planificacion\models\IndicadorEstrategico;
 use app\modules\Planificacion\models\LlavePresupuestaria;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use app\modules\Planificacion\dao\ProgramacionAnualDao;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use yii\db\Expression;
 use yii\db\StaleObjectException;
 use common\models\Estado;
@@ -65,7 +65,7 @@ class IndicadorEstrategicoProgramacionAnualService
                 'mg.IdIndicador',
                 'MetaGlobal' => new Expression('ISNULL(SUM(mg.Meta), 0)'),
             ])
-            ->innerJoin(['g' => PeiGestion::tableName()], 'g.IdGestion = mg.IdGestion')
+            ->innerJoin(['g' => PlanEstrategicoInstitucionalGestion::tableName()], 'g.IdGestion = mg.IdGestion')
             ->where(['g.IdPei' => $idPei])
             ->andWhere(['<>', 'g.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->groupBy(['mg.IdIndicador'])
@@ -90,7 +90,7 @@ class IndicadorEstrategicoProgramacionAnualService
 
     public function listarGestionesbyPei(string $id, string $idIndicadorEstrategico): array
     {
-        $data = PeiGestion::listAll()
+        $data = PlanEstrategicoInstitucionalGestion::listAll()
             ->addSelect([
                 'MetaProgramada' => new Expression('ISNULL(SUM(Ip.MetaProgramada), 0)'),
                 'MetaGlobal' => new Expression('ISNULL(MAX(Mg.Meta), 0)'),
@@ -426,7 +426,7 @@ class IndicadorEstrategicoProgramacionAnualService
         $idPei = Yii::$app->contexto->getPei();
         $topeGlobal = (float)(ProgramacionIndicadorMetaAnualGlobal::find()
             ->alias('mg')
-            ->innerJoin(['g' => PeiGestion::tableName()], 'g.IdGestion = mg.IdGestion')
+            ->innerJoin(['g' => PlanEstrategicoInstitucionalGestion::tableName()], 'g.IdGestion = mg.IdGestion')
             ->where(['mg.IdIndicador' => $modelo->IdIndicadorEstrategico])
             ->andWhere(['g.IdPei' => $idPei])
             ->andWhere(['<>', 'g.CodigoEstado', Estado::ESTADO_ELIMINADO])
@@ -478,8 +478,8 @@ class IndicadorEstrategicoProgramacionAnualService
      */
     private function obtenerIdGestion(int $gestion, string $pei): string
     {
-        /** @var PeiGestion|null $modelo */
-        $modelo = PeiGestion::listAll()
+        /** @var PlanEstrategicoInstitucionalGestion|null $modelo */
+        $modelo = PlanEstrategicoInstitucionalGestion::listAll()
             ->andWhere(['G.Gestion' => $gestion])
             ->andWhere(['G.IdPei' => $pei])
             ->one();

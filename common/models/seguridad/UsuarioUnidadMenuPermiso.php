@@ -2,7 +2,7 @@
 
 namespace common\models\seguridad;
 
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use common\models\Estado;
 use yii\db\ActiveQuery;
@@ -40,7 +40,7 @@ class UsuarioUnidadMenuPermiso extends ActiveRecord
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdUsuarioUnidadMenuPermiso'], 'unique'],
             [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUnidadEjecutora']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
             [['Usuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['Usuario' => 'IdUsuario']],
@@ -61,7 +61,7 @@ class UsuarioUnidadMenuPermiso extends ActiveRecord
 
     public function getIdGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     public function getIdEstadoPoa(): ActiveQuery

@@ -16,7 +16,7 @@ use app\modules\Planificacion\models\ObjetivoEspecifico;
 use app\modules\Planificacion\models\ObjetivoEstrategico;
 use app\modules\Planificacion\models\ObjetivoInstitucional;
 use app\modules\Planificacion\models\Operacion;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\PoliticaEstrategica;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorPoaGestion;
@@ -34,7 +34,7 @@ class ReporteForm1Service
         string $idUnidadEjecutora,
         string $idEstadoPoa
     ): array {
-        $gestion = PeiGestion::findOne($idGestion);
+        $gestion = PlanEstrategicoInstitucionalGestion::findOne($idGestion);
         $unidad = UnidadEjecutora::find()
             ->where(['IdUnidadEjecutora' => $idUnidadEjecutora])
             ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])

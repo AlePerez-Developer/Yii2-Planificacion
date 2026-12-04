@@ -349,7 +349,7 @@ $(document).ready(function () {
             },
             codigo: {
                 required: true,
-                minlength: 3,
+                minlength: 4,
                 maxlength: 20,
                 require_from_group: [2, '.codigo_group'],
                 remote: {
@@ -382,7 +382,7 @@ $(document).ready(function () {
             codigo: {
                 required: 'Debe ingresar un código de proyecto',
                 require_from_group: 'Debe seleccionar un programa para validar el código',
-                minlength: 'El código debe tener al menos 3 dígitos',
+                minlength: 'El código debe tener al menos 4 dígitos',
                 maxlength: 'El código debe tener máximo 20 dígitos',
                 remote: 'El código ingresado ya se encuentra en uso'
             },

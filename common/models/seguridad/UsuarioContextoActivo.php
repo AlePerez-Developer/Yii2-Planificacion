@@ -2,7 +2,7 @@
 
 namespace common\models\seguridad;
 
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
@@ -22,7 +22,7 @@ use common\models\Estado;
  * @property string $Usuario
  *
  * @property UnidadEjecutora $unidadEjecutora
- * @property PeiGestion $Gestion
+ * @property PlanEstrategicoInstitucionalGestion $Gestion
  * @property EstadosPoa $EstadoPoa
  * @property Modulo $Modulo
  * @property Usuario $idUsuario
@@ -51,7 +51,7 @@ class UsuarioContextoActivo extends ActiveRecord
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdUsuario'], 'unique'],
             [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUnidadEjecutora']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['IdModulo'], 'exist', 'skipOnError' => true, 'targetClass' => Modulo::class, 'targetAttribute' => ['IdModulo' => 'IdModulo']],
             [['IdEstadoPoa'], 'exist', 'skipOnError' => true, 'targetClass' => EstadosPoa::class, 'targetAttribute' => ['IdEstadoPoa' => 'IdEstadoPoa']],
             [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
@@ -97,7 +97,7 @@ class UsuarioContextoActivo extends ActiveRecord
      */
     public function getGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     /**

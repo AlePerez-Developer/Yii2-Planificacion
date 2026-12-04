@@ -5,81 +5,71 @@ namespace app\modules\Planificacion\models;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 use yii\db\Expression;
 
 /**
- * This is the model class for table "LlavesPresupuestarias".
+ * Modelo para la tabla "pei.LlavesPresupuestarias".
  *
  * @property string $IdLlavePresupuestaria
- * @property string $IdUnidadEjecutora
+ * @property string $IdUe
  * @property string $IdProyecto
  * @property string $IdActividad
  * @property string $Llave
- * @property int $esOrganizacional
+ * @property string $Descripcion
  * @property string $FechaInicio
  * @property string|null $FechaFin
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property UnidadEjecutora $unidadEjecutora
  * @property Proyecto $proyecto
  * @property Actividad $actividad
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
+ * @property Usuario $usuario
  * @property ProgramacionIndicadorGestion[] $programacionesIndicadoresGestiones
- *
  */
 class LlavePresupuestaria extends ActiveRecord
 {
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName(): string
     {
-        return 'LlavesPresupuestarias';
+        return 'pei.LlavesPresupuestarias';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules(): array
     {
         return [
-            [['IdLlavePresupuestaria', 'IdUnidadEjecutora', 'IdProyecto', 'IdActividad'], 'string', 'max' => 36],
-            [['IdUnidadEjecutora', 'IdProyecto', 'IdActividad', 'Llave', 'esOrganizacional', 'FechaInicio', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['esOrganizacional'], 'integer'],
+            [['IdLlavePresupuestaria', 'IdUe', 'IdProyecto', 'IdActividad', 'IdUsuario'], 'string', 'max' => 36],
+            [['IdUe', 'IdProyecto', 'IdActividad', 'Llave', 'FechaInicio', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['Descripcion'], 'default', 'value' => ''],
             [['FechaInicio', 'FechaFin', 'FechaHoraRegistro'], 'safe'],
             [['Llave'], 'string', 'max' => 200],
+            [['Descripcion'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['IdLlavePresupuestaria'], 'unique'],
-            [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUnidadEjecutora']],
+            [['IdUe'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUe' => 'IdUe']],
             [['IdProyecto'], 'exist', 'skipOnError' => true, 'targetClass' => Proyecto::class, 'targetAttribute' => ['IdProyecto' => 'IdProyecto']],
             [['IdActividad'], 'exist', 'skipOnError' => true, 'targetClass' => Actividad::class, 'targetAttribute' => ['IdActividad' => 'IdActividad']],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels(): array
     {
         return [
             'IdLlavePresupuestaria' => 'Id Llave',
-            'IdUnidadEjecutora' => 'Id Unidad',
-            'IdProyecto' => 'Id Proyecto',
-            'IdActividad' => 'Id Actividad',
+            'IdUe' => 'Unidad ejecutora',
+            'IdProyecto' => 'Proyecto',
+            'IdActividad' => 'Actividad',
             'Llave' => 'Llave',
-            'esOrganizacional' => 'Es Organizacional',
-            'FechaInicio' => 'Fecha Inicio',
-            'FechaFin' => 'Fecha Fin',
-            'CodigoEstado' => 'Codigo Estado',
-            'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'Descripcion' => 'Descripción',
+            'FechaInicio' => 'Fecha inicio',
+            'FechaFin' => 'Fecha fin',
+            'CodigoEstado' => 'Estado',
+            'FechaHoraRegistro' => 'Fecha registro',
+            'IdUsuario' => 'Usuario',
         ];
     }
 
@@ -90,10 +80,10 @@ class LlavePresupuestaria extends ActiveRecord
             ->select([
                 'LP.IdLlavePresupuestaria',
                 'LP.Llave',
-                'LP.esOrganizacional',
+                'LP.Descripcion',
                 'LP.FechaInicio',
                 'LP.FechaFin',
-                'Un.IdUnidadEjecutora',
+                'LP.IdUe',
                 'Un.Ue',
                 'Un.Descripcion as UnidadDescripcion',
                 'Da.Da',
@@ -102,10 +92,10 @@ class LlavePresupuestaria extends ActiveRecord
                 'Py.IdProyecto',
                 'Ac.IdActividad',
                 'LP.CodigoEstado',
-                'LP.CodigoUsuario'
+                'LP.IdUsuario',
             ])
             ->joinWith('unidadEjecutora Un', true, 'INNER JOIN')
-            ->joinWith('unidadEjecutora.das Da', true, 'INNER JOIN')
+            ->joinWith('unidadEjecutora.da Da', true, 'INNER JOIN')
             ->joinWith('proyecto.programa Pr', true, 'INNER JOIN')
             ->joinWith('proyecto Py', true, 'INNER JOIN')
             ->joinWith('actividad Ac', true, 'INNER JOIN')
@@ -120,10 +110,13 @@ class LlavePresupuestaria extends ActiveRecord
 
     public static function listOne(string $id): ?LlavePresupuestaria
     {
-        return self::findOne(['IdLlavePresupuestaria' => $id, ['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdLlavePresupuestaria' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
-    public static function listOneComplete(string $id): array|ActiveRecord
+    public static function listOneComplete(string $id): array|ActiveRecord|null
     {
         $modelo = self::find()->alias('Ll')
             ->joinWith('proyecto.programa Pr', true, 'INNER JOIN')
@@ -131,13 +124,18 @@ class LlavePresupuestaria extends ActiveRecord
             ->andWhere(['!=', 'Ll.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->one();
 
+        if (!$modelo) {
+            return null;
+        }
+
         return [
-            'IdUnidadEjecutora' => $modelo['IdUnidadEjecutora'],
+            'IdUe' => $modelo->IdUe,
             'IdPrograma' => $modelo->proyecto->programa->IdPrograma ?? null,
-            'IdProyecto' => $modelo['IdProyecto'],
-            'IdActividad' => $modelo['IdActividad'],
-            'esOrganizacional' => $modelo['esOrganizacional'],
-            'FechaInicio' => $modelo['FechaInicio'],
+            'IdProyecto' => $modelo->IdProyecto,
+            'IdActividad' => $modelo->IdActividad,
+            'FechaInicio' => $modelo->FechaInicio,
+            'Descripcion' => $modelo->Descripcion,
+            'Llave' => $modelo->Llave,
         ];
     }
 
@@ -164,7 +162,7 @@ class LlavePresupuestaria extends ActiveRecord
             ])
             ->innerJoin(
                 ['Un' => UnidadEjecutora::tableName()],
-                'Un.IdUnidadEjecutora = lp.IdUnidadEjecutora AND Un.CodigoEstado <> :estadoEliminado',
+                'Un.IdUe = lp.IdUe AND Un.CodigoEstado <> :estadoEliminado',
                 [':estadoEliminado' => Estado::ESTADO_ELIMINADO]
             )
             ->innerJoin(
@@ -196,12 +194,6 @@ class LlavePresupuestaria extends ActiveRecord
             ->all();
     }
 
-    /**
-     * Alterna el estado del modelo V/C, o fuerza un estado si se envía.
-     *
-     * @param string|null $codigoEstado
-     * @return void
-     */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
         if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
@@ -214,85 +206,41 @@ class LlavePresupuestaria extends ActiveRecord
             : Estado::ESTADO_VIGENTE;
     }
 
-    /**
-     * realiza el soft delete de un registro.
-     *
-     * @return void
-     */
     public function eliminar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
-    /**
-     * realiza el soft delete de un registro.
-     *
-     * @return void
-     */
     public function finalizar(): void
     {
         $this->FechaFin = date('d-m-Y H:i:s');
     }
 
-    /**
-     * Gets query for [[IdUnidad]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getUnidadEjecutora(): ActiveQuery
     {
-        return $this->hasOne(UnidadEjecutora::class, ['IdUnidadEjecutora' => 'IdUnidadEjecutora']);
+        return $this->hasOne(UnidadEjecutora::class, ['IdUe' => 'IdUe']);
     }
 
-    /**
-     * Gets query for [[IdProyecto]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getProyecto(): ActiveQuery
     {
         return $this->hasOne(Proyecto::class, ['IdProyecto' => 'IdProyecto']);
     }
 
-    /**
-     * Gets a query for [[IdActividad]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getActividad(): ActiveQuery
     {
         return $this->hasOne(Actividad::class, ['IdActividad' => 'IdActividad']);
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets a query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets query for [[ProgramacionesIndicadoresGestiones]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getProgramacionesIndicadoresGestiones(): ActiveQuery
     {
         return $this->hasMany(ProgramacionIndicadorGestion::class, ['IdLlavePresupuestaria' => 'IdLlavePresupuestaria']);

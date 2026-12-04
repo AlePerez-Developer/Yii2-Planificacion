@@ -401,7 +401,7 @@ function populateS2UnidadesEjecutoras(select2) {
             $.each(data["data"], function(index, item) {
                 select2.append(
                     $('<option>', {
-                        value: item["IdUnidadEjecutora"],
+                        value: item["IdUe"],
                         text: '(' + item["Compuesto"] + ') - ' + item["Descripcion"],
                         'data-key': item["Compuesto"],
                         'data-descripcion': item["Descripcion"]

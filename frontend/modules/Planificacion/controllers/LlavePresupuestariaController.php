@@ -276,7 +276,7 @@ class LlavePresupuestariaController extends BaseController
     {
         $id = $this->obtenerId();
 
-        $parametros = ['idUnidadEjecutora', 'idPrograma', 'idProyecto', 'idActividad'];
+        $parametros = ['idUe', 'idPrograma', 'idProyecto', 'idActividad'];
 
         foreach ($parametros as $param) {
             $$param = Yii::$app->request->post($param);
@@ -285,6 +285,6 @@ class LlavePresupuestariaController extends BaseController
             }
         }
 
-        return $this->service->VerificarLlave($id, $idUnidadEjecutora, $idProyecto, $idActividad);
+        return $this->service->VerificarLlave($id, $idUe, $idProyecto, $idActividad);
     }
 }

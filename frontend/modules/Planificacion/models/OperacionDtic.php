@@ -31,7 +31,7 @@ use yii\db\ActiveRecord;
  * @property IndicadorEstrategico|null $indicadorEstrategico
  * @property IndicadorPoa|null $indicadorPoa
  * @property LlavePresupuestaria $llavePresupuestaria
- * @property PeiGestion $peiGestion
+ * @property PlanEstrategicoInstitucionalGestion $PlanEstrategicoInstitucionalGestion
  * @property EstadosPoa $estadoPoa
  */
 class OperacionDtic extends ActiveRecord
@@ -64,7 +64,7 @@ class OperacionDtic extends ActiveRecord
             [['IdObjEspecifico'], 'exist', 'targetClass' => ObjetivoEspecifico::class, 'targetAttribute' => ['IdObjEspecifico' => 'IdObjEspecifico']],
             [['IdIndicadorEstrategico'], 'exist', 'skipOnEmpty' => true, 'targetClass' => IndicadorEstrategico::class, 'targetAttribute' => ['IdIndicadorEstrategico' => 'IdIndicadorEstrategico']],
             [['IdIndicadorPoa'], 'exist', 'skipOnEmpty' => true, 'targetClass' => IndicadorPoa::class, 'targetAttribute' => ['IdIndicadorPoa' => 'IdIndicador']],
-            [['IdGestion'], 'exist', 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['IdEstadoPoa'], 'exist', 'targetClass' => EstadosPoa::class, 'targetAttribute' => ['IdEstadoPoa' => 'IdEstadoPoa']],
             [['CodigoEstado'], 'exist', 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['CodigoUsuario'], 'exist', 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
@@ -185,9 +185,9 @@ class OperacionDtic extends ActiveRecord
         return $this->hasOne(LlavePresupuestaria::class, ['IdLlavePresupuestaria' => 'IdLlavePresupuestaria']);
     }
 
-    public function getPeiGestion(): ActiveQuery
+    public function getPlanEstrategicoInstitucionalGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     public function getEstadoPoa(): ActiveQuery

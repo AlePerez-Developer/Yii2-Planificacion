@@ -17,7 +17,7 @@ use yii\db\ActiveRecord;
  * @property string $CodigoUsuario
  *
  * @property Item $item
- * @property PeiGestion $gestion
+ * @property PlanEstrategicoInstitucionalGestion $gestion
  * @property ItemGestionOperacion[] $itemsGestionesOperaciones
  * @property Estado $codigoEstado
  * @property Usuario $codigoUsuario
@@ -41,7 +41,7 @@ class ItemGestion extends ActiveRecord
             [['IdItem_Gestion'], 'unique'],
             [['IdItem', 'IdGestion'], 'unique', 'targetAttribute' => ['IdItem', 'IdGestion']],
             [['IdItem'], 'exist', 'skipOnError' => true, 'targetClass' => Item::class, 'targetAttribute' => ['IdItem' => 'IdItem']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
         ];
@@ -88,7 +88,7 @@ class ItemGestion extends ActiveRecord
 
     public function getGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     public function getItemsGestionesOperaciones(): ActiveQuery

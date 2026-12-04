@@ -25,7 +25,7 @@ foreach ($registros as $row) {
     if (!isset($grupos[$idDa])) {
         $grupos[$idDa] = [
             'codigo' => (string)($row['Da'] ?? ''),
-            'descripcion' => (string)(($row['das']['Descripcion'] ?? '') ?: 'Sin descripción'),
+            'descripcion' => (string)(($row['da']['Descripcion'] ?? '') ?: 'Sin descripción'),
             'items' => [],
         ];
     }

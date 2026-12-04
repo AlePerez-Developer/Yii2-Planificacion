@@ -1,4 +1,4 @@
-let llavePresupuestaria_s2UnidadEjecutora = $('#idUnidadEjecutora')
+let llavePresupuestaria_s2UnidadEjecutora = $('#idUe')
 let llavePresupuestaria_s2Programa = $('#idPrograma')
 let llavePresupuestaria_s2Proyecto = $('#idProyecto')
 let llavePresupuestaria_s2Actividad = $('#idActividad')

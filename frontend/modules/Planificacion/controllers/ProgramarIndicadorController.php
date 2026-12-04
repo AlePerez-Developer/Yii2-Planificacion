@@ -7,7 +7,7 @@ use app\controllers\BaseController;
 use app\modules\Planificacion\models\IndicadorEstrategico;
 
 use app\modules\Planificacion\models\LlavePresupuestaria;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 
 use Yii;
@@ -37,7 +37,7 @@ class ProgramarIndicadorController extends Controller
     public function actionListarGestiones(): array
     {
         Yii::$app->response->format = Response::FORMAT_JSON;
-        return PeiGestion::find()->asArray()->all();
+        return PlanEstrategicoInstitucionalGestion::find()->asArray()->all();
     }
 
     public function actionListarProgramacion(): array

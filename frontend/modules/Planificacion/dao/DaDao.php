@@ -8,7 +8,8 @@ class DaDao
 {
     static function enUso(Da $modelo): bool
     {
-        return $modelo->getLlavesPresupuestarias()->exists() ;
+        return $modelo->getUnidadesEjecutoras()->exists()
+            || $modelo->getObjetivosEspecificos()->exists();
     }
 
     /**

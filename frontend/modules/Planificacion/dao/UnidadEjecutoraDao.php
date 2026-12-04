@@ -22,7 +22,7 @@ class UnidadEjecutoraDao
     {
         $model = UnidadEjecutora::find()
             ->where(['IdDa' => $IdDa, 'Ue' => $codigo, 'CodigoEstado' => Estado::ESTADO_VIGENTE])
-            ->andWhere(['!=','IdUnidadEjecutora',$id])
+            ->andWhere(['!=', 'IdUe', $id])
             ->one();
 
         return !$model;

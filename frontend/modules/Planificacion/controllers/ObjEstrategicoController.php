@@ -80,7 +80,7 @@ class ObjEstrategicoController extends BaseController
      */
     public function actionIndex(): string
     {
-        return $this->render('objEstrategico');
+        return $this->render('index');
     }
 
     /**
@@ -233,17 +233,12 @@ class ObjEstrategicoController extends BaseController
             return false;
         }
 
-        $idAreaEstrategica = Yii::$app->request->post('idAreaEstrategica');
-        if (!isset($idAreaEstrategica)) {
-            return false;
-        }
-
         $codigo = Yii::$app->request->post('codigo');
         if (!isset($codigo)) {
             return false;
         }
 
-        return $this->service->verificarCodigo($id, $idAreaEstrategica, $idPoliticaEstrategica, $codigo);
+        return $this->service->verificarCodigo($id, $idPoliticaEstrategica, (int)$codigo);
     }
 
     /**

@@ -11,11 +11,15 @@ class IndicadorEstrategicoDao
         return $modelo->getProgramacionesIndicadoresGestiones()->exists();
     }
 
-    static function verificarCodigo(string $id,  int $codigo): bool
+    static function verificarCodigo(string $id, string $idObjEstrategico, int $codigo): bool
     {
         $modelo = IndicadorEstrategico::find()
-            ->where(['Codigo' => $codigo, 'CodigoEstado' => Estado::ESTADO_VIGENTE])
-            ->andWhere(['!=','IdIndicadorEstrategico',$id])
+            ->where([
+                'Codigo' => $codigo,
+                'IdObjEstrategico' => $idObjEstrategico,
+                'CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
+            ->andWhere(['!=', 'IdIndicador', $id])
             ->one();
 
         return !$modelo;
@@ -23,6 +27,12 @@ class IndicadorEstrategicoDao
 
     static function validarId(string $id, string $idObjEstrategico): bool
     {
-        return IndicadorEstrategico::find()->where(['IdObjEstrategico'=> $idObjEstrategico ,'IdIndicadorEstrategico' => $id, 'CodigoEstado' => Estado::ESTADO_VIGENTE])->exists();
+        return IndicadorEstrategico::find()
+            ->where([
+                'IdObjEstrategico' => $idObjEstrategico,
+                'IdIndicador' => $id,
+                'CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
+            ->exists();
     }
 }

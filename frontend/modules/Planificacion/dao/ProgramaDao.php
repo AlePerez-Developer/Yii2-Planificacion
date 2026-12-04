@@ -8,7 +8,7 @@ class ProgramaDao
 {
     static function enUso(Programa $modelo): bool
     {
-        return $modelo->getActividades()->exists() || $modelo->getProyectos()->exists() || $modelo->getLlavesPresupuestarias()->exists();
+        return $modelo->getActividades()->exists() || $modelo->getProyectos()->exists();
     }
 
     /**

@@ -9,7 +9,7 @@ use app\modules\Planificacion\models\Da;
 use app\modules\Planificacion\models\Indicador;
 use app\modules\Planificacion\models\IndicadorEstrategico;
 use app\modules\Planificacion\models\ObjetivoEstrategico;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorMetaAnualGlobal;
 use app\modules\Planificacion\models\ProgramacionIndicadorTrimestre;
@@ -300,9 +300,9 @@ class IndicadorEstrategicoProgramacionTrimestralService
         ], 'Meta trimestral actualizada.');
     }
 
-    private function obtenerGestionValidada(string $idGestion): PeiGestion
+    private function obtenerGestionValidada(string $idGestion): PlanEstrategicoInstitucionalGestion
     {
-        $gestion = PeiGestion::findOne($idGestion);
+        $gestion = PlanEstrategicoInstitucionalGestion::findOne($idGestion);
         if ($gestion === null) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],

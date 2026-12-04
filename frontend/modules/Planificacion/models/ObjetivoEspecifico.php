@@ -21,7 +21,7 @@ use yii\db\ActiveRecord;
  *
  * @property ObjetivoInstitucional $objetivosInstitucionales
  * @property Da $da
- * @property PeiGestion $peiGestion
+ * @property PlanEstrategicoInstitucionalGestion $PlanEstrategicoInstitucionalGestion
  */
 class ObjetivoEspecifico extends ActiveRecord
 {
@@ -46,7 +46,7 @@ class ObjetivoEspecifico extends ActiveRecord
             [['CodigoUsuario'], 'exist', 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
             [['IdObjInstitucional'], 'exist', 'targetClass' => ObjetivoInstitucional::class, 'targetAttribute' => ['IdObjInstitucional' => 'IdObjInstitucional']],
             [['IdDa'], 'exist', 'targetClass' => Da::class, 'targetAttribute' => ['IdDa' => 'IdDa']],
-            [['IdGestion'], 'exist', 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
         ];
     }
 
@@ -110,7 +110,7 @@ class ObjetivoEspecifico extends ActiveRecord
             ->joinWith('objetivosInstitucionales.objetivosEstrategicos Oes', true, 'INNER JOIN')
             ->joinWith('objetivosInstitucionales.objetivosEstrategicos.areaEstrategica a', true, 'INNER JOIN')
             ->joinWith('objetivosInstitucionales.objetivosEstrategicos.politicaEstrategica p', true, 'INNER JOIN')
-            ->joinWith('peiGestion g', true, 'INNER JOIN')
+            ->joinWith('PlanEstrategicoInstitucionalGestion g', true, 'INNER JOIN')
             ->where([
                 'Oe.IdDa' => $idDa,
                 'Oe.IdGestion' => $idGestion,
@@ -174,8 +174,8 @@ class ObjetivoEspecifico extends ActiveRecord
         return $this->hasOne(Da::class, ['IdDa' => 'IdDa']);
     }
 
-    public function getPeiGestion(): ActiveQuery
+    public function getPlanEstrategicoInstitucionalGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 }

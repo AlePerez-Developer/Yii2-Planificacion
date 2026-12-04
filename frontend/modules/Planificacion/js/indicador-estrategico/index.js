@@ -389,6 +389,9 @@ $(document).ready(function () {
                         },
                         idIndicadorEstrategico: function () {
                             return idIndicadorEstrategico
+                        },
+                        idObjEstrategico: function () {
+                            return $('#idObjEstrategico').val() || ''
                         }
                     }
                 }

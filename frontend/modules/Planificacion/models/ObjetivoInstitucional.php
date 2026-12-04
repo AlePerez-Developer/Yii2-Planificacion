@@ -20,7 +20,7 @@ use yii\db\ActiveQuery;
  * @property string $CodigoUsuario
  *
  * @property ObjetivoEstrategico $idObjEstrategico
- * @property PeiGestion $idGestion
+ * @property PlanEstrategicoInstitucionalGestion $idGestion
  * @property ObjetivoEspecifico[] $objetivosEspecificos
  */
 class ObjetivoInstitucional extends ActiveRecord
@@ -51,7 +51,7 @@ class ObjetivoInstitucional extends ActiveRecord
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
             [['IdObjEstrategico'], 'exist', 'skipOnError' => true, 'targetClass' => ObjetivoEstrategico::class, 'targetAttribute' => ['IdObjEstrategico' => 'IdObjEstrategico']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
         ];
     }
 
@@ -109,7 +109,7 @@ class ObjetivoInstitucional extends ActiveRecord
             ->joinWith('objetivosEstrategicos O', true, 'INNER JOIN')
             ->joinWith('objetivosEstrategicos.areaEstrategica a', true, 'INNER JOIN')
             ->joinWith('objetivosEstrategicos.politicaEstrategica p', true, 'INNER JOIN')
-            ->joinWith('peiGestion g', true, 'INNER JOIN')
+            ->joinWith('PlanEstrategicoInstitucionalGestion g', true, 'INNER JOIN')
             ->where(['<>', 'OI.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['!=', 'objetivosEstrategicos.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['Oi.IdGestion' => $contexto?->IdGestion])
@@ -179,14 +179,14 @@ class ObjetivoInstitucional extends ActiveRecord
     }
 
     /**
-     * Gets query for [[PeiGestion]].
+     * Gets query for [[PlanEstrategicoInstitucionalGestion]].
      *
      * @return ActiveQuery
      * @noinspection PhpUnused
      */
-    public function getPeiGestion(): ActiveQuery
+    public function getPlanEstrategicoInstitucionalGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     /**

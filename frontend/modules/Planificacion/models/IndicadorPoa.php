@@ -15,7 +15,7 @@ use Yii;
  * @property string $CodigoEstado
  *
  * @property Estado $codigoEstado
- * @property PeiGestion $idGestion
+ * @property PlanEstrategicoInstitucionalGestion $idGestion
  * @property Indicador $idIndicador
  * @property ObjetivoInstitucional $idObjInstitucional
  */
@@ -43,7 +43,7 @@ class IndicadorPoa extends \yii\db\ActiveRecord
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['IdIndicador'], 'exist', 'skipOnError' => true, 'targetClass' => Indicador::class, 'targetAttribute' => ['IdIndicador' => 'IdIndicador']],
             [['IdObjInstitucional'], 'exist', 'skipOnError' => true, 'targetClass' => ObjetivoInstitucional::class, 'targetAttribute' => ['IdObjInstitucional' => 'IdObjInstitucional']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
         ];
     }
 
@@ -78,7 +78,7 @@ class IndicadorPoa extends \yii\db\ActiveRecord
      */
     public function getIdGestion()
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     /**

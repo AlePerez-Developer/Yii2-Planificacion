@@ -4,13 +4,13 @@ use yii\web\JqueryAsset;
 
 app\modules\Planificacion\assets\PlanificacionAsset::register($this);
 
-$this->registerJsFile("@planificacionModule/js/programa/dt-declaration.js", [
+$this->registerJsFile("@planificacionModule/js/programa/index.js", [
         'depends' => [
                 JqueryAsset::class
         ]
 ]);
 
-$this->registerJsFile("@planificacionModule/js/programa/Programa.js", [
+$this->registerJsFile("@planificacionModule/js/programa/dt-declaration.js", [
         'depends' => [
                 JqueryAsset::class
         ]

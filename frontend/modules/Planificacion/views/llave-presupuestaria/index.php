@@ -10,7 +10,7 @@ $this->registerJsFile("@planificacionModule/js/llave-presupuestaria/dt-declarati
         ]
 ]);
 
-$this->registerJsFile("@planificacionModule/js/llave-presupuestaria/LlavePresupuestaria.js", [
+$this->registerJsFile("@planificacionModule/js/llave-presupuestaria/index.js", [
         'depends' => [
                 JqueryAsset::class
         ]
@@ -119,8 +119,8 @@ $this->params['breadcrumbs'][] = [
             <div class="modal-body">
                 <form id="formLlavePresupuestaria" action="" method="post" autocomplete="off">
                     <div class="form-group da-form-group">
-                        <label for="idUnidadEjecutora" class="control-label">Unidad ejecutora</label>
-                        <select class="form-control input-sm codigo_group dtic-input" id="idUnidadEjecutora" name="idUnidadEjecutora"
+                        <label for="idUe" class="control-label">Unidad ejecutora</label>
+                        <select class="form-control input-sm codigo_group dtic-input" id="idUe" name="idUe"
                                 data-default="00-000"></select>
                     </div>
                     <div class="form-group da-form-group">
@@ -138,9 +138,10 @@ $this->params['breadcrumbs'][] = [
                         <select class="form-control input-sm codigo_group dtic-input" id="idActividad" name="idActividad"
                                 data-default="000"></select>
                     </div>
-                    <div class="form-group da-form-group form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="organizacional" name="organizacional">
-                        <label class="form-check-label control-label" for="organizacional">¿Unidad organizacional?</label>
+                    <div class="form-group da-form-group">
+                        <label for="descripcion" class="control-label">Descripción</label>
+                        <textarea class="form-control input-sm dtic-input" id="descripcion" name="descripcion" rows="2"
+                                  maxlength="500" placeholder="Descripción opcional de la llave"></textarea>
                     </div>
                     <div class="form-group da-form-group">
                         <label for="fechaInicio" class="control-label">Fecha de inicio</label>

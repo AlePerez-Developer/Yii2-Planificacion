@@ -74,10 +74,11 @@ class DaService
     public function guardar(DaForm $form): array
     {
         $modelo = new Da([
-            'Da'          => trim($form->da),
-            'Descripcion'     => mb_strtoupper(trim($form->descripcion), 'UTF-8'),
-            'CodigoEstado'    => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario'   => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'Da'            => trim($form->da),
+            'Descripcion'   => mb_strtoupper(trim($form->descripcion), 'UTF-8'),
+            'UnidadCentral' => (int)$form->unidadCentral,
+            'CodigoEstado'  => Estado::ESTADO_VIGENTE,
+            'IdUsuario'     => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);
@@ -100,6 +101,7 @@ class DaService
 
         $modelo->Da = trim($form->da);
         $modelo->Descripcion = mb_strtoupper(trim($form->descripcion), 'UTF-8');
+        $modelo->UnidadCentral = (int)$form->unidadCentral;
 
         return $this->validarProcesarModelo($modelo);
     }
@@ -171,7 +173,7 @@ class DaService
 
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
-            'data' => $modelo->getAttributes(array('IdDa', 'Da', 'Descripcion')),
+            'data' => $modelo->getAttributes(['IdDa', 'Da', 'Descripcion', 'UnidadCentral']),
         ];
     }
 

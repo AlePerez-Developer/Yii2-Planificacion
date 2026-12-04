@@ -18,6 +18,7 @@ Al **crear o modificar** CRUDs en este proyecto, tomar como referencia el módul
 
 ## UI / listado (`index.php`)
 
+- **CSS obligatorio desde DA:** copiar/adaptar el bloque `<style>` y las clases visuales de `views/da/index.php` para que todos los CRUDs compartan el mismo estilo (listado, cards, badges, toolbar, modal, paginación). Solo renombrar prefijos/IDs de entidad; no inventar otra estética.
 - Layout propio del listado (header, stats, toolbar, `col-headers`, cards en filas).
 - Estilos en `<style>` de la vista (misma línea visual: cards, badges estado, acciones).
 - DataTable sin UI nativa de info/paging (`layout.bottom: null`, `info: false`).
@@ -29,7 +30,8 @@ Al **crear o modificar** CRUDs en este proyecto, tomar como referencia el módul
 ## JS
 
 - `dt-declaration.js`: DataTable, render de filas/cards, contadores, paginación custom.
-- `Da.js` (o equivalente): filtros, modal, CRUD AJAX con `ajaxPromise`, estado dropdown, validación jQuery Validate.
+- `s2-declaration.js`: **si el formulario usa Select2**, declarar ahí todos los Select2 del form. Antes de inventar un llenado, buscar `populateS2*` en `assets/js/common_Functions.js`; si existe, usarlo; si no, crear la función de llenado en `common_Functions.js` y llamarla desde `s2-declaration.js`.
+- `Da.js` (o equivalente): filtros, modal, CRUD AJAX con `ajaxPromise`, estado dropdown y **validación `jquery-validation` en este mismo archivo** (no crear `validation.js` aparte), para acceder fácilmente al DOM y a variables de contexto al validar/enviar.
 - Guardar cierra modal; Guardar y continuar guarda, recarga tabla y reinicia form sin cerrar.
 - Editar: `buscar` → rellenar form → abrir modal en modo edición.
 - PDF: `window.open(baseUrl + 'reporte', '_blank')`.
@@ -37,12 +39,13 @@ Al **crear o modificar** CRUDs en este proyecto, tomar como referencia el módul
 ## Backend
 
 - Controller + Service + FormModel; respuestas con `withTryCatch` / `ResponseHelper`.
+- **DAO:** priorizar relaciones de modelo (`ActiveRecord` / `ActiveQuery`, `hasOne`/`hasMany`, `with`, `exists`, etc.) sobre SQL crudo (`createCommand`). SQL directo solo si es estrictamente necesario (p. ej. reportes o consultas complejas justificadas).
 - Acciones: `listar-todo`, `guardar`, `actualizar`, `cambiar-estado`, `eliminar`, `buscar`, `verificar-codigo`, `reporte`.
 - `accionesSinValidacion = ['index', 'reporte']` para PDF/GET.
 - Reporte mPDF: encabezado reservado, cuerpo ejecutivo, pie con usuario / página / fecha impresión (como `actionReporte` de DA).
 
 ## Al generar un CRUD nuevo
 
-1. Copiar/adaptar estructura DA (no inventar otro layout).
+1. Copiar/adaptar estructura DA (no inventar otro layout ni otro CSS).
 2. Renombrar entidad, rutas, IDs y campos.
-3. Mantener modal, paginación custom, stats/filtros y reporte PDF si aplica.
+3. Mantener el mismo estilo visual de DA, modal, paginación custom, stats/filtros y reporte PDF si aplica.

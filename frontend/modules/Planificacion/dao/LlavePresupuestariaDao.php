@@ -7,22 +7,22 @@ use common\models\Estado;
 
 class LlavePresupuestariaDao
 {
-    static function enUso(LlavePresupuestaria $modelo): bool
+    public static function enUso(LlavePresupuestaria $modelo): bool
     {
         return false;
     }
 
-    static function verificarCodigo(
+    public static function verificarCodigo(
         string $id,
-        string $idUnidadEjecutora,
+        string $idUe,
         string $idProyecto,
         string $idActividad
     ): bool {
         $model = LlavePresupuestaria::find()->where([
-            'IdUnidadEjecutora' => $idUnidadEjecutora,
+            'IdUe' => $idUe,
             'IdProyecto' => $idProyecto,
             'IdActividad' => $idActividad,
-            'CodigoEstado' => Estado::ESTADO_VIGENTE
+            'CodigoEstado' => Estado::ESTADO_VIGENTE,
         ])
             ->andWhere(['!=', 'IdLlavePresupuestaria', $id])
             ->exists();
