@@ -12,6 +12,7 @@ use yii\db\ActiveRecord;
 use common\models\Persona;
 use yii\db\Expression;
 use yii\web\IdentityInterface;
+use Yii;
 
 /**
  * This is the model class for table "Usuarios".
@@ -113,20 +114,43 @@ class Usuario extends ActiveRecord implements IdentityInterface
 
     public function getGestionesPermitidas()
     {
-        return PlanEstrategicoInstitucionalGestion::find()
+        // Gestiones con permiso del usuario, del PEI vigente (o gestiones no eliminadas).
+        $query = PlanEstrategicoInstitucionalGestion::find()
             ->alias('g')
             ->innerJoin(
                 'seguridad.UsuarioUnidadGestionEstado uge',
                 'uge.IdGestion = g.IdGestion'
             )
+            ->leftJoin(
+                ['p' => \app\modules\Planificacion\models\PlanEstrategicoInstitucional::tableName()],
+                'p.IdPei = g.IdPei'
+            )
             ->where([
                 'uge.IdUsuario' => $this->IdUsuario,
                 'uge.CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'g.CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
+            ->andWhere(['or',
+                ['g.CodigoEstado' => Estado::ESTADO_VIGENTE],
+                ['g.CodigoEstado' => null], // compatibilidad filas antiguas sin estado
+            ])
+            ->andWhere(['or',
+                ['p.CodigoEstado' => Estado::ESTADO_VIGENTE],
+                ['p.IdPei' => null],
             ])
             ->distinct()
-            ->orderBy(['g.Gestion' => SORT_DESC])
-            ->all();
+            ->orderBy(['g.Gestion' => SORT_DESC]);
+
+        // Prioriza gestiones del PEI activo; si no hay filas (permisos desfasados),
+        // cae a todas las gestiones permitidas no eliminadas.
+        $idPei = Yii::$app->contexto->getPei();
+        if ($idPei !== '') {
+            $delPei = (clone $query)->andWhere(['g.IdPei' => $idPei])->all();
+            if ($delPei !== []) {
+                return $delPei;
+            }
+        }
+
+        return $query->all();
     }
 
     public function getEstadosPoaPermitidos($idGestion)
@@ -150,10 +174,11 @@ class Usuario extends ActiveRecord implements IdentityInterface
 
     public function getLlavesPermitidas($idGestion, $idEstadoPoa)
     {
+        // La columna de seguridad sigue llamándose IdUnidadEjecutora, pero apunta al PK IdUe.
         return UnidadEjecutora::find()
             ->select([
                 'l.IdUe',
-                new Expression("CONCAT(d.Da, '-', Ue, ' : ', l.Descripcion) AS [[Compuesto]]")
+                new Expression("CONCAT(d.Da, '-', l.Ue, ' : ', l.Descripcion) AS [[Compuesto]]"),
             ])
             ->alias('l')
             ->innerJoin(
@@ -171,10 +196,10 @@ class Usuario extends ActiveRecord implements IdentityInterface
                 'uge.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'l.CodigoEstado' => Estado::ESTADO_VIGENTE,
             ])
-            ->orderBy(['l.Ue' => SORT_ASC])
+            ->andWhere(['!=', 'd.CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->orderBy(['d.Da' => SORT_ASC, 'l.Ue' => SORT_ASC])
             ->asArray()
             ->all();
-
     }
 
     /**

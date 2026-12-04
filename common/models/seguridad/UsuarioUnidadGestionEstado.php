@@ -33,7 +33,7 @@ class UsuarioUnidadGestionEstado extends ActiveRecord
             [['FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdUsuarioUnidadGestionEstado'], 'unique'],
-            [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUnidadEjecutora']],
+            [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUe']],
             [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
@@ -44,7 +44,7 @@ class UsuarioUnidadGestionEstado extends ActiveRecord
 
     public function getUnidadEjecutora(): ActiveQuery
     {
-        return $this->hasOne(UnidadEjecutora::class, ['IdUnidadEjecutora' => 'IdUnidadEjecutora']);
+        return $this->hasOne(UnidadEjecutora::class, ['IdUe' => 'IdUnidadEjecutora']);
     }
 
     public function getIdGestion(): ActiveQuery

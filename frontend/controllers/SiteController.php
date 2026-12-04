@@ -7,13 +7,13 @@ use common\models\seguridad\Modulo;
 use common\models\seguridad\Usuario;
 use common\models\seguridad\UsuarioContextoActivo;
 use common\services\ContextoActivoService;
+use Yii;
 use yii\captcha\CaptchaAction;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
-use yii\web\ErrorAction;
 use yii\web\Controller;
+use yii\web\ErrorAction;
 use yii\web\Response;
-use Yii;
 
 /**
  * Site controller
@@ -29,9 +29,7 @@ class SiteController extends Controller
     ) {
         parent::__construct($id, $module, $config);
     }
-    /**
-     * {@inheritdoc}
-     */
+
     public function behaviors(): array
     {
         return [
@@ -43,14 +41,16 @@ class SiteController extends Controller
                         'allow' => true,
                     ],
                     [
-                        'actions' => ['index',
+                        'actions' => [
+                            'index',
                             'logout',
                             'about',
                             'seleccionar-modulo',
                             'cambiar-gestion',
                             'cambiar-estado-poa',
                             'cambiar-llave',
-                            'cambiar-unidad-ejecutora'],
+                            'cambiar-unidad-ejecutora',
+                        ],
                         'allow' => true,
                         'roles' => ['@'],
                     ],
@@ -60,14 +60,12 @@ class SiteController extends Controller
                 'class' => VerbFilter::class,
                 'actions' => [
                     'logout' => ['post'],
+                    'portal-login' => ['get'],
                 ],
             ],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function actions(): array
     {
         return [
@@ -82,24 +80,28 @@ class SiteController extends Controller
     }
 
     /**
-     * @param string|null $cu
+     * Login SSO por TokenPortal (codigo unico).
      *
-     *  Logs in a user.
-     *
-     * @return Response
      * @noinspection PhpUnused
      */
-    public function actionPortalLogin(string $cu = null): Response
+    public function actionPortalLogin(?string $cu = null): Response
     {
-        if (!$cu) {
+        $token = trim((string)$cu);
+        if ($token === '' || !$this->esTokenPortalValido($token)) {
+            Yii::warning('portal-login: token ausente o inválido', __METHOD__);
             return $this->redirect(['site/usuario-invalido']);
         }
 
+        /** @var Usuario|null $usuario */
         $usuario = Usuario::find()
-            ->where(['TokenPortal' => $cu])
+            ->where([
+                'TokenPortal' => $token,
+                'CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
             ->one();
 
         if (!$usuario) {
+            Yii::warning('portal-login: usuario no encontrado o no vigente', __METHOD__);
             return $this->redirect(['site/usuario-invalido']);
         }
 
@@ -107,20 +109,29 @@ class SiteController extends Controller
             Yii::$app->user->logout(false);
         }
 
-        UsuarioContextoActivo::deleteAll([
-            'IdUsuario' => $usuario->IdUsuario
-        ]);
+        // Limpia contexto previo y regenera el ID de sesión (anti session fixation).
+        UsuarioContextoActivo::deleteAll(['IdUsuario' => $usuario->IdUsuario]);
+        if (Yii::$app->session->isActive) {
+            Yii::$app->session->regenerateID(true);
+        }
 
-        Yii::$app->user->login($usuario, 1800);
-        Yii::$app->session->regenerateID(true);
+        if (!Yii::$app->user->login($usuario, 1800)) {
+            Yii::error("portal-login: fallo login IdUsuario={$usuario->IdUsuario}", __METHOD__);
+            return $this->redirect(['site/usuario-invalido']);
+        }
+
+        $usuario->UltimoAcceso = date('Y-m-d H:i:s');
+        $usuario->save(false, ['UltimoAcceso']);
+
+        // PEI vigente disponible en toda la aplicación.
+        Yii::$app->contexto->setPeiVigente();
+
+        Yii::info("portal-login OK IdUsuario={$usuario->IdUsuario}", __METHOD__);
 
         return $this->redirect(['site/index']);
     }
 
     /**
-     * display unauthorizedpage
-     *
-     * @return string
      * @noinspection PhpUnused
      */
     public function actionUsuarioInvalido(): string
@@ -130,29 +141,21 @@ class SiteController extends Controller
         return $this->render('usuario-invalido');
     }
 
-    /**
-     * Displays homepage.
-     *
-     * @return string
-     */
     public function actionIndex(): string
     {
+        /** @var Usuario $usuario */
         $usuario = Yii::$app->user->identity;
 
-        $modulos = Modulo::find()
-            ->alias('m')
-            ->innerJoin(
-                'seguridad.UsuarioModulo um',
-                'um.IdModulo = m.IdModulo'
-            )
-            ->where(['um.IdUsuario' => $usuario['IdUsuario']])
-            ->andWhere(['m.Visible' => true])
-            ->andWhere(['m.CodigoEstado' => Estado::ESTADO_VIGENTE])
-            ->orderBy('m.Orden')
-            ->all();
-        Yii::$app->contexto->setPei('7A63BC03-07AA-F011-A58A-CA927C59A087');
+        // Asegura PEI vigente en sesión (por si el login fue anterior al cambio).
+        if (Yii::$app->contexto->getPei() === '' || Yii::$app->contexto->pei() === null) {
+            Yii::$app->contexto->setPeiVigente();
+        }
+
+        $modulos = $usuario->getModulosPermitidos();
+
         return $this->render('index', [
-            'modulos' => $modulos
+            'modulos' => $modulos,
+            'pei' => Yii::$app->contexto->pei(),
         ]);
     }
 
@@ -160,8 +163,11 @@ class SiteController extends Controller
     {
         $modulo = $this->contextoService->seleccionarModulo((string)$id);
 
+        // Al entrar a un módulo, reafirma el PEI vigente.
+        Yii::$app->contexto->setPeiVigente();
+
         return $this->redirect([
-            $modulo?->DashboardRoute ?: 'site/index'
+            $modulo?->DashboardRoute ?: 'site/index',
         ]);
     }
 
@@ -199,24 +205,23 @@ class SiteController extends Controller
         return $this->redirect([$modulo->DashboardRoute]);
     }
 
-
     /**
-     * Logs out the current user.
-     *
-     * @return string
      * @noinspection PhpUnused
      */
     public function actionLogout(): string
     {
-        Yii::$app->user->logout();
+        if (!Yii::$app->user->isGuest) {
+            $id = Yii::$app->user->id;
+            UsuarioContextoActivo::deleteAll(['IdUsuario' => $id]);
+            Yii::$app->contexto->clearPei();
+            Yii::$app->user->logout();
+        }
+
         $this->layout = 'public';
         return $this->render('logout');
     }
 
     /**
-     * Displays about page.
-     *
-     * @return string
      * @noinspection PhpUnused
      */
     public function actionAbout(): string
@@ -224,4 +229,13 @@ class SiteController extends Controller
         return $this->render('about');
     }
 
+    private function esTokenPortalValido(string $token): bool
+    {
+        // TokenPortal típico: GUID o cadena alfanumérica acotada (max 40 en modelo).
+        if (strlen($token) < 8 || strlen($token) > 40) {
+            return false;
+        }
+
+        return (bool)preg_match('/^[A-Za-z0-9\-]+$/', $token);
+    }
 }

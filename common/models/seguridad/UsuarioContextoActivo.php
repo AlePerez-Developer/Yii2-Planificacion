@@ -50,7 +50,8 @@ class UsuarioContextoActivo extends ActiveRecord
             [['FechaHoraActualizacion', 'FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdUsuario'], 'unique'],
-            [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUnidadEjecutora']],
+            // Columna de contexto: IdUnidadEjecutora; PK actual de UE: IdUe.
+            [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUe']],
             [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['IdModulo'], 'exist', 'skipOnError' => true, 'targetClass' => Modulo::class, 'targetAttribute' => ['IdModulo' => 'IdModulo']],
             [['IdEstadoPoa'], 'exist', 'skipOnError' => true, 'targetClass' => EstadosPoa::class, 'targetAttribute' => ['IdEstadoPoa' => 'IdEstadoPoa']],
@@ -86,7 +87,7 @@ class UsuarioContextoActivo extends ActiveRecord
      */
     public function getUnidadEjecutora(): ActiveQuery
     {
-        return $this->hasOne(UnidadEjecutora::class, ['IdUnidadEjecutora' => 'IdUnidadEjecutora']);
+        return $this->hasOne(UnidadEjecutora::class, ['IdUe' => 'IdUnidadEjecutora']);
     }
 
     /**
