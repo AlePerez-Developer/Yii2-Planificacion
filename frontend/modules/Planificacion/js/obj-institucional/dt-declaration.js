@@ -186,11 +186,6 @@ function renderTarjetaOi(row) {
                 </div>
                 <div class="oi-meta">
                     <div class="oi-meta-item">
-                        <i class="fas fa-tag"></i>
-                        <span class="oi-meta-label">PRODUCTO:</span>
-                        <span class="oi-meta-value">${oiTexto(row.Producto)}</span>
-                    </div>
-                    <div class="oi-meta-item">
                         <i class="far fa-calendar-alt"></i>
                         <span class="oi-meta-label">Gestión:</span>
                         <span class="oi-meta-value">${gestionTexto}</span>
@@ -276,7 +271,6 @@ $(document).ready(function () {
             },
             {data: 'Compuesto', visible: false},
             {data: 'Objetivo', visible: false},
-            {data: 'Producto', visible: false},
             {data: 'CodigoEstado', visible: false},
             {data: 'IdObjInstitucional', visible: false, searchable: false}
         ]

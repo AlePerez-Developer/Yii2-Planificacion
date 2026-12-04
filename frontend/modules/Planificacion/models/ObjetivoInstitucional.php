@@ -2,8 +2,8 @@
 
 namespace app\modules\Planificacion\models;
 
-use common\models\Usuario;
 use common\models\Estado;
+use common\models\seguridad\Usuario;
 use Yii;
 use yii\db\ActiveRecord;
 use yii\db\ActiveQuery;
@@ -13,81 +13,67 @@ use yii\db\ActiveQuery;
  * @property string $IdObjEstrategico
  * @property string $Codigo
  * @property string $Objetivo
- * @property string $Producto
  * @property string $IdGestion
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
- * @property ObjetivoEstrategico $idObjEstrategico
- * @property PlanEstrategicoInstitucionalGestion $idGestion
+ * @property ObjetivoEstrategico $objetivosEstrategicos
+ * @property PlanEstrategicoInstitucionalGestion $planEstrategicoInstitucionalGestion
  * @property ObjetivoEspecifico[] $objetivosEspecificos
  */
 class ObjetivoInstitucional extends ActiveRecord
 {
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName(): string
     {
-        return 'ObjetivosInstitucionales';
+        return 'pei.ObjetivosInstitucionales';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules(): array
     {
         return [
-            [['IdObjEstrategico', 'Codigo', 'Objetivo', 'Producto', 'IdGestion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['IdObjInstitucional', 'IdObjEstrategico', 'IdGestion'], 'string', 'max' => 36],
+            [['IdObjEstrategico', 'Codigo', 'Objetivo', 'IdGestion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['IdObjInstitucional', 'IdObjEstrategico', 'IdGestion', 'IdUsuario'], 'string', 'max' => 36],
             [['Codigo'], 'string', 'length' => 2],
             [['Codigo'], 'match', 'pattern' => '/^[0-9]{2}$/', 'message' => 'El código debe estar compuesto por exactamente dos números (ej. 01, 15, 99).'],
-            [['Objetivo', 'Producto'], 'string', 'max' => 500],
+            [['Objetivo'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['FechaHoraRegistro'], 'safe'],
+            [['Codigo'], 'validateUniqueActiva', 'skipOnError' => true],
             [['IdObjInstitucional'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
             [['IdObjEstrategico'], 'exist', 'skipOnError' => true, 'targetClass' => ObjetivoEstrategico::class, 'targetAttribute' => ['IdObjEstrategico' => 'IdObjEstrategico']],
             [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
         ];
     }
 
-    /**
-     * Válida que no exista otra política activa con el mismo código y área estratégica.
-     *
-     * @param string $attribute
-     * @used-by      rules()
-     * @noinspection PhpUnused
-     */
     public function validateUniqueActiva(string $attribute): void
     {
-        if ($this->CodigoEstado !== 'V') {
+        if ($this->CodigoEstado !== Estado::ESTADO_VIGENTE) {
             return;
         }
 
-        $id = $this->IdObjInstitucional == null ? '00000000-0000-0000-0000-000000000000' : $this->IdObjInstitucional;
+        $id = $this->IdObjInstitucional ?: '00000000-0000-0000-0000-000000000000';
 
         $exists = self::find()
             ->where([
                 'Codigo' => $this->Codigo,
-                'Gestion' => $this->IdGestion,
-                'CodigoEstado' => 'V',
+                'IdGestion' => $this->IdGestion,
+                'IdObjEstrategico' => $this->IdObjEstrategico,
+                'CodigoEstado' => Estado::ESTADO_VIGENTE,
             ])
-            ->andWhere(['<>', 'IdObjInstitucional', $id]) // Evita conflicto consigo mismo en update
+            ->andWhere(['<>', 'IdObjInstitucional', $id])
             ->exists();
 
         if ($exists) {
-            $this->addError($attribute, 'El Codigo de objetivo institucional ya existe');
+            $this->addError($attribute, 'El código de objetivo institucional ya existe.');
         }
     }
 
-
     public static function listOne(string $id): ?ObjetivoInstitucional
     {
-        return self::findOne(['IdObjInstitucional' => $id,['!=','CodigoEstado',Estado::ESTADO_ELIMINADO]]);
+        return self::findOne(['IdObjInstitucional' => $id, ['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO]]);
     }
 
     public static function listAll(): ActiveQuery
@@ -101,29 +87,23 @@ class ObjetivoInstitucional extends ActiveRecord
                 "CONCAT(a.Codigo,p.Codigo,O.Codigo, '-', Oi.Codigo) AS Compuesto",
                 'Oi.Codigo',
                 'Oi.Objetivo',
-                'Oi.Producto',
                 'Oi.IdGestion',
                 'Oi.CodigoEstado',
-                'Oi.CodigoUsuario'
+                'Oi.IdUsuario',
             ])
             ->joinWith('objetivosEstrategicos O', true, 'INNER JOIN')
             ->joinWith('objetivosEstrategicos.areaEstrategica a', true, 'INNER JOIN')
             ->joinWith('objetivosEstrategicos.politicaEstrategica p', true, 'INNER JOIN')
             ->joinWith('peiGestion g', true, 'INNER JOIN')
-            ->where(['<>', 'OI.CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->where(['<>', 'Oi.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['!=', 'objetivosEstrategicos.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['Oi.IdGestion' => $contexto?->IdGestion])
-            ->groupBy(['Oi.IdObjInstitucional', 'Oi.Codigo', 'Oi.Objetivo', 'Oi.Producto', 'Oi.IdGestion', 'Oi.CodigoEstado', 'Oi.CodigoUsuario',
+            ->groupBy([
+                'Oi.IdObjInstitucional', 'Oi.Codigo', 'Oi.Objetivo', 'Oi.IdGestion', 'Oi.CodigoEstado', 'Oi.IdUsuario',
                 'Oi.IdObjEstrategico', 'O.Codigo', 'a.Codigo', 'p.Codigo',
             ]);
     }
 
-    /**
-     * Alterna el estado del modelo V/C, o asigna uno explícito.
-     *
-     * @param string|null $codigoEstado
-     * @return void
-     */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
         if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
@@ -136,54 +116,32 @@ class ObjetivoInstitucional extends ActiveRecord
             : Estado::ESTADO_VIGENTE;
     }
 
-    /**
-     * realiza el soft delete de un registro.
-     *
-     * @return void
-     */
     public function eliminar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
-    /**
-     * Gets query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets query for [[ObjetivosEstrategicos]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
+    /** @noinspection PhpUnused */
+    public function getCodigoUsuario(): ActiveQuery
+    {
+        return $this->getUsuario();
+    }
+
     public function getObjetivosEstrategicos(): ActiveQuery
     {
         return $this->hasOne(ObjetivoEstrategico::class, ['IdObjEstrategico' => 'IdObjEstrategico']);
     }
 
-    /**
-     * Gets query for [[PlanEstrategicoInstitucionalGestion]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getPlanEstrategicoInstitucionalGestion(): ActiveQuery
     {
         return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
@@ -195,11 +153,6 @@ class ObjetivoInstitucional extends ActiveRecord
         return $this->getPlanEstrategicoInstitucionalGestion();
     }
 
-    /**
-     * Gets query for [[ObjetivosEspecificos]].
-     *
-     * @return ActiveQuery
-     */
     public function getObjetivosEspecificos(): ActiveQuery
     {
         return $this->hasMany(ObjetivoEspecifico::class, ['IdObjInstitucional' => 'IdObjInstitucional']);

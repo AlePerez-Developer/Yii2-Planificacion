@@ -4,7 +4,7 @@ namespace app\modules\Planificacion\formModels;
 
 use yii\base\Model;
 
-class IndicadorPoaForm extends Model
+class IndicadorPresupuestarioForm extends Model
 {
     public int $codigo;
     public int $meta;

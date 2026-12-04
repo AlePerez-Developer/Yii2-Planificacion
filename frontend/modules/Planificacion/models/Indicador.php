@@ -27,7 +27,8 @@ use yii\db\ActiveRecord;
  * @property CatTipoResultado $tipoResultado
  * @property CatUnidadIndicador $unidadIndicador
  * @property IndicadorEstrategico $indicadorEstrategico
- * @property IndicadorPoa $indicadorPoa
+ * @property IndicadorPresupuestario $indicadorPresupuestario
+ * @property IndicadorPresupuestario $indicadorPoa
  */
 class Indicador extends ActiveRecord
 {
@@ -141,8 +142,14 @@ class Indicador extends ActiveRecord
         return $this->getIndicadorEstrategico();
     }
 
+    public function getIndicadorPresupuestario(): ActiveQuery
+    {
+        return $this->hasOne(IndicadorPresupuestario::class, ['IdIndicador' => 'IdIndicador']);
+    }
+
+    /** @noinspection PhpUnused */
     public function getIndicadorPoa(): ActiveQuery
     {
-        return $this->hasOne(IndicadorPoa::class, ['IdIndicador' => 'IdIndicador']);
+        return $this->getIndicadorPresupuestario();
     }
 }

@@ -41,7 +41,7 @@ class ProgramacionIndicadorPoaGestion extends ActiveRecord
             ],
             [['CodigoUsuario'], 'exist', 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
             [['IdGestion'], 'exist', 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
-            [['IdIndicadorPoa'], 'exist', 'targetClass' => IndicadorPoa::class, 'targetAttribute' => ['IdIndicadorPoa' => 'IdIndicador']],
+            [['IdIndicadorPoa'], 'exist', 'targetClass' => IndicadorPresupuestario::class, 'targetAttribute' => ['IdIndicadorPoa' => 'IdIndicador']],
             [['IdObjEspecifico'], 'exist', 'targetClass' => ObjetivoEspecifico::class, 'targetAttribute' => ['IdObjEspecifico' => 'IdObjEspecifico']],
             [['IdLlavePresupuestaria'], 'exist', 'targetClass' => LlavePresupuestaria::class, 'targetAttribute' => ['IdLlavePresupuestaria' => 'IdLlavePresupuestaria']],
         ];
@@ -49,7 +49,7 @@ class ProgramacionIndicadorPoaGestion extends ActiveRecord
 
     public function getIndicadorPoa(): ActiveQuery
     {
-        return $this->hasOne(IndicadorPoa::class, ['IdIndicador' => 'IdIndicadorPoa']);
+        return $this->hasOne(IndicadorPresupuestario::class, ['IdIndicador' => 'IdIndicadorPoa']);
     }
 
     public function getObjetivoEspecifico(): ActiveQuery

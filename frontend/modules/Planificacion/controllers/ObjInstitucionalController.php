@@ -83,7 +83,7 @@ class ObjInstitucionalController extends BaseController
 
     public function actionIndex(): string
     {
-        return $this->render('ObjInstitucionales');
+        return $this->render('index');
     }
 
     /**

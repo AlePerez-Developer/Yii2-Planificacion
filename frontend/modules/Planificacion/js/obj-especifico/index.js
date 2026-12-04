@@ -46,7 +46,6 @@ function textoBusquedaOes(row) {
         row.Objetivo,
         oi.Codigo,
         oi.Objetivo,
-        oi.Producto
     ].join(' ').toLowerCase()
 }
 

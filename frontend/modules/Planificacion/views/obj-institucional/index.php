@@ -11,7 +11,7 @@ $this->registerJsFile('@planificacionModule/js/obj-institucional/s2-declaration.
 $this->registerJsFile('@planificacionModule/js/obj-institucional/dt-declaration.js', [
     'depends' => [JqueryAsset::class],
 ]);
-$this->registerJsFile('@planificacionModule/js/obj-institucional/ObjInstitucional.js', [
+$this->registerJsFile('@planificacionModule/js/obj-institucional/index.js', [
     'depends' => [JqueryAsset::class],
 ]);
 $this->registerCssFile('@planificacionModule/css/obj-institucional/style.css', [
@@ -354,17 +354,10 @@ $this->params['breadcrumbs'][] = [
                                maxlength="2" inputmode="numeric" placeholder="01">
                         <small class="form-text text-muted">Formato: 01, 02, 03...</small>
                     </div>
-                    <div class="oi-form-grid">
-                        <div class="form-group da-form-group">
-                            <label for="objetivo" class="control-label">Objetivo institucional</label>
-                            <textarea class="form-control input-sm dtic-input txt" id="objetivo" name="objetivo" rows="3"
-                                      maxlength="500" placeholder="Descripción del objetivo institucional"></textarea>
-                        </div>
-                        <div class="form-group da-form-group">
-                            <label for="producto" class="control-label">Resultado / producto esperado</label>
-                            <textarea class="form-control input-sm dtic-input txt" id="producto" name="producto" rows="3"
-                                      maxlength="500" placeholder="Resultado o producto esperado"></textarea>
-                        </div>
+                    <div class="form-group da-form-group">
+                        <label for="objetivo" class="control-label">Objetivo institucional</label>
+                        <textarea class="form-control input-sm dtic-input txt" id="objetivo" name="objetivo" rows="3"
+                                  maxlength="500" placeholder="Descripción del objetivo institucional"></textarea>
                     </div>
                 </form>
             </div>

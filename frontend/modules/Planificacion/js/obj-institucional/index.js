@@ -43,11 +43,9 @@ function textoBusquedaOi(row) {
         row.Compuesto,
         row.Codigo,
         row.Objetivo,
-        row.Producto,
         oe.Codigo,
         oe.Objetivo,
-        oe.Producto
-    ].join(' ').toLowerCase()
+        ].join(' ').toLowerCase()
 }
 
 function initOiListadoFiltros() {
@@ -164,8 +162,7 @@ $(document).ready(function () {
         datos.append('idObjEstrategico', oeData[0] ? oeData[0].id : '')
         datos.append('codigo', $('#codigo').val())
         datos.append('objetivo', $('#objetivo').val())
-        datos.append('producto', $('#producto').val())
-
+        
         const esEdicion = idObjInstitucional !== ID_EMPTY_GUID
         const accion = esEdicion ? 'actualizar' : 'guardar'
 
@@ -337,8 +334,7 @@ $(document).ready(function () {
             objInstitucional_s2ObjEstrategico.val(obj.IdObjEstrategico).trigger('change.select2')
             $('#codigo').val(obj.Codigo)
             $('#objetivo').val(obj.Objetivo)
-            $('#producto').val(obj.Producto)
-            abrirModalOi(true)
+                        abrirModalOi(true)
         } catch (err) {
             console.error('Error al procesar:', err)
         }
@@ -378,12 +374,7 @@ $(document).ready(function () {
                 minlength: 2,
                 maxlength: 500
             },
-            producto: {
-                required: true,
-                minlength: 2,
-                maxlength: 500
-            }
-        },
+                    },
         messages: {
             idObjEstrategico: {
                 required: 'Debe seleccionar un objetivo estratégico.'
@@ -401,12 +392,7 @@ $(document).ready(function () {
                 minlength: 'El objetivo debe tener al menos 2 caracteres.',
                 maxlength: 'El objetivo permite como máximo 500 caracteres.'
             },
-            producto: {
-                required: 'Debe ingresar el resultado o producto esperado.',
-                minlength: 'El producto debe tener al menos 2 caracteres.',
-                maxlength: 'El producto permite como máximo 500 caracteres.'
-            }
-        },
+                    },
         errorElement: 'div',
         errorPlacement: function (error, element) {
             error.addClass('invalid-feedback')

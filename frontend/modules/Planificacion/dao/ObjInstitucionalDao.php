@@ -32,6 +32,6 @@ class ObjInstitucionalDao
     {
         $contexto = Yii::$app->userContext->contexto();
         $gestion = $contexto?->IdGestion;
-        return ObjetivoInstitucional::find()->where(['IdObjInstitucional' => $id, 'Gestion' => $gestion, 'CodigoEstado' => Estado::ESTADO_VIGENTE])->exists();
+        return ObjetivoInstitucional::find()->where(['IdObjInstitucional' => $id, 'IdGestion' => $gestion, 'CodigoEstado' => Estado::ESTADO_VIGENTE])->exists();
     }
 }

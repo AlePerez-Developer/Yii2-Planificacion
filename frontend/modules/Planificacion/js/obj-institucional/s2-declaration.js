@@ -23,7 +23,6 @@ function select2ObjHtmlFormatOi(repo) {
         `<div class="mi-render-select2">
             <div class="titulo-producto">Código: ${repo.compuesto || ''}</div>
             <div class="titulo-producto">${repo.text || ''}</div>
-            <div class="subtitulo-producto">${repo.producto || ''}</div>
         </div>`
     )
 }
@@ -40,11 +39,8 @@ function select2ObjMatchSearchOi(params, data) {
     const busqueda = params.term.toLowerCase()
     const texto = (data.text || '').toLowerCase()
     const compuesto = (data.compuesto || '').toLowerCase()
-    const producto = (data.producto || '').toLowerCase()
-
     return texto.includes(busqueda)
         || compuesto.includes(busqueda)
-        || producto.includes(busqueda)
         ? data
         : null
 }

@@ -1,7 +1,7 @@
-let dt_indicadorPoa = null;
+let dt_indicadorPresupuestario = null;
 
 $(document).ready(function () {
-    dt_indicadorPoa = $('#tablaListaIndicadoresPoa').DataTable({
+    dt_indicadorPresupuestario = $('#tablaListaIndicadoresPresupuestarios').DataTable({
         initComplete: function () {
             $('div.dt-search').append(`
                 <button id="refreshTable" class="btn-refresh">
@@ -17,13 +17,13 @@ $(document).ready(function () {
             cache: false,
             contentType: false,
             processData: false,
-            url: 'index.php?r=Planificacion/indicador-poa/listar-todo',
+            url: 'index.php?r=Planificacion/indicador-presupuestario/listar-todo',
             dataSrc: 'data',
             error: function (xhr) {
                 const data = xhr.responseJSON || {};
                 MostrarMensaje(
                     'error',
-                    GenerarMensajeError(data.message || 'No se pudieron cargar los indicadores POA.'),
+                    GenerarMensajeError(data.message || 'No se pudieron cargar los indicadores presupuestarios.'),
                     data.errors
                 );
             }
@@ -50,7 +50,7 @@ $(document).ready(function () {
 
                     return `
                         <div class="dtic-code-container">
-                            <span class="dtic-code-text">Indicador POA N°</span>
+                            <span class="dtic-code-text">Indicador presupuestario N°</span>
                             <div class="dtic-code-badge">${row.Codigo}</div>
                         </div>
                         <div class="dtic-item-main">${row.Descripcion}</div>
@@ -101,5 +101,5 @@ $(document).ready(function () {
         ]
     });
 
-    $(document).on('click', '#refreshTable', () => dt_indicadorPoa.ajax.reload());
+    $(document).on('click', '#refreshTable', () => dt_indicadorPresupuestario.ajax.reload());
 });

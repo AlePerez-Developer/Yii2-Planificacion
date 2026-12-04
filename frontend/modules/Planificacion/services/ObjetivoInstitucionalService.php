@@ -101,10 +101,9 @@ class ObjetivoInstitucionalService
             'IdObjEstrategico' => $form->idObjEstrategico,
             'Codigo'  => $form->codigo,
             'Objetivo'  => mb_strtoupper(trim($form->objetivo), 'UTF-8'),
-            'Producto'  => mb_strtoupper(trim($form->producto), 'UTF-8'),
             'IdGestion'  => $form->idGestion,
             'CodigoEstado'    => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario'   => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario'   => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);
@@ -128,7 +127,6 @@ class ObjetivoInstitucionalService
         $modelo->IdObjEstrategico = $form->idObjEstrategico;
         $modelo->Codigo = $form->codigo;
         $modelo->Objetivo = mb_strtoupper(trim($form->objetivo), 'UTF-8');
-        $modelo->Producto = mb_strtoupper(trim($form->producto), 'UTF-8');
         $modelo->IdGestion = $form->idGestion;
 
         return $this->validarProcesarModelo($modelo);
@@ -202,7 +200,7 @@ class ObjetivoInstitucionalService
 
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
-            'data' => $modelo->getAttributes(array('IdObjInstitucional', 'IdObjEstrategico', 'Codigo', 'Objetivo', 'Producto', 'IdGestion')),
+            'data' => $modelo->getAttributes(['IdObjInstitucional', 'IdObjEstrategico', 'Codigo', 'Objetivo', 'IdGestion']),
         ];
     }
 

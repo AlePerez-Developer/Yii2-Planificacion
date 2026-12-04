@@ -3,7 +3,7 @@
 namespace app\modules\Planificacion\models;
 
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 use Yii;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
@@ -17,7 +17,7 @@ use yii\db\ActiveRecord;
  * @property string $Objetivo
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property ObjetivoInstitucional $objetivosInstitucionales
  * @property Da $da
@@ -27,23 +27,22 @@ class ObjetivoEspecifico extends ActiveRecord
 {
     public static function tableName(): string
     {
-        return 'ObjetivosEspecificos';
+        return 'pei.ObjetivosEspecificos';
     }
 
     public function rules(): array
     {
         return [
-            [['IdObjInstitucional', 'IdDa', 'IdGestion', 'Codigo', 'Objetivo', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['IdObjEspecifico', 'IdObjInstitucional', 'IdDa', 'IdGestion'], 'string', 'max' => 36],
+            [['IdObjInstitucional', 'IdDa', 'IdGestion', 'Codigo', 'Objetivo', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['IdObjEspecifico', 'IdObjInstitucional', 'IdDa', 'IdGestion', 'IdUsuario'], 'string', 'max' => 36],
             [['Codigo'], 'match', 'pattern' => '/^\d{2}$/', 'message' => 'El código debe tener exactamente dos dígitos.'],
             [['Objetivo'], 'string', 'min' => 2, 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['FechaHoraRegistro'], 'safe'],
             [['Codigo'], 'validateUniqueActiva', 'skipOnError' => true],
             [['IdObjEspecifico'], 'unique'],
             [['CodigoEstado'], 'exist', 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
             [['IdObjInstitucional'], 'exist', 'targetClass' => ObjetivoInstitucional::class, 'targetAttribute' => ['IdObjInstitucional' => 'IdObjInstitucional']],
             [['IdDa'], 'exist', 'targetClass' => Da::class, 'targetAttribute' => ['IdDa' => 'IdDa']],
             [['IdGestion'], 'exist', 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
@@ -104,7 +103,7 @@ class ObjetivoEspecifico extends ActiveRecord
                 'Oe.Objetivo',
                 'Oe.IdGestion',
                 'Oe.CodigoEstado',
-                'Oe.CodigoUsuario',
+                'Oe.IdUsuario',
             ])
             ->joinWith('objetivosInstitucionales Oi', true, 'INNER JOIN')
             ->joinWith('objetivosInstitucionales.objetivosEstrategicos Oes', true, 'INNER JOIN')
@@ -156,9 +155,15 @@ class ObjetivoEspecifico extends ActiveRecord
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
+    public function getUsuario(): ActiveQuery
+    {
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
+    }
+
+    /** @noinspection PhpUnused */
     public function getCodigoUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->getUsuario();
     }
 
     public function getObjetivosInstitucionales(): ActiveQuery

@@ -48,7 +48,7 @@ class ObjetivoEspecificoService
             'Objetivo' => mb_strtoupper($form->objetivo, 'UTF-8'),
             'IdGestion' => $idGestion,
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario,
+            'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->procesar($modelo);

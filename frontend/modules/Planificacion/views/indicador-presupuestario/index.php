@@ -7,10 +7,10 @@ use yii\web\JqueryAsset;
 PlanificacionAsset::register($this);
 PoaEdicionHelper::registrarFlagJs();
 $edicion = PoaEdicionHelper::accionesUi();
-$this->registerJsFile('@planificacionModule/js/indicador-poa/s2-declaration.js', ['depends' => [JqueryAsset::class]]);
-$this->registerJsFile('@planificacionModule/js/indicador-poa/dt-declaration.js', ['depends' => [JqueryAsset::class]]);
-$this->registerJsFile('@planificacionModule/js/indicador-poa/index.js', ['depends' => [JqueryAsset::class]]);
-$this->registerCssFile("@planificacionModule/css/indicador-poa/style.css", [
+$this->registerJsFile('@planificacionModule/js/indicador-presupuestario/s2-declaration.js', ['depends' => [JqueryAsset::class]]);
+$this->registerJsFile('@planificacionModule/js/indicador-presupuestario/dt-declaration.js', ['depends' => [JqueryAsset::class]]);
+$this->registerJsFile('@planificacionModule/js/indicador-presupuestario/index.js', ['depends' => [JqueryAsset::class]]);
+$this->registerCssFile("@planificacionModule/css/indicador-presupuestario/style.css", [
         'depends' => [
                 PlanificacionAsset::class
         ]
@@ -52,7 +52,7 @@ $this->params['breadcrumbs'][] = [
                 <div class="card-header card-dtic-form-header">Ingreso Datos</div>
                 <div class="card-body card-dtic-form-body">
 
-                    <form id="formIndicadorPoa" autocomplete="off">
+                    <form id="formIndicadorPresupuestario" autocomplete="off">
 
                         <div class="row">
                             <div class="col-4">
@@ -132,7 +132,7 @@ $this->params['breadcrumbs'][] = [
         <div class="card-dtic-style">
             <div class="card-dtic-style-header">
                 <div class="card-dtic-style-title">
-                    Indicadores POA
+                    Indicadores presupuestarios
                 </div>
             </div>
 
@@ -143,7 +143,7 @@ $this->params['breadcrumbs'][] = [
             </div>
 
             <div class="p-2" id="dticTableContainer" style="display:none;">
-                <table id="tablaListaIndicadoresPoa" class="table w-100 dtic-table"></table>
+                <table id="tablaListaIndicadoresPresupuestarios" class="table w-100 dtic-table"></table>
             </div>
 
         </div>

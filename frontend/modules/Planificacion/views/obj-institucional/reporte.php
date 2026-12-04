@@ -145,8 +145,7 @@ $texto = static function ($valor): string {
         <th class="oi-num">#</th>
         <th class="oi-code">Código</th>
         <th class="oi-obj">Objetivo institucional</th>
-        <th class="oi-prod">Producto</th>
-        <th class="oi-oe">Objetivo estratégico</th>
+                <th class="oi-oe">Objetivo estratégico</th>
         <th class="oi-gestion">Gestión</th>
         <th class="oi-estado">Estado</th>
     </tr>
@@ -169,8 +168,7 @@ $texto = static function ($valor): string {
                 <td class="oi-num"><?= $i + 1 ?></td>
                 <td class="oi-code"><?= $texto($row['Compuesto'] ?? '') ?></td>
                 <td class="oi-obj"><?= $texto($row['Objetivo'] ?? '') ?></td>
-                <td class="oi-prod"><?= $texto($row['Producto'] ?? '') ?></td>
-                <td class="oi-oe">
+                                <td class="oi-oe">
                     <span class="oi-chip">&lt;<?= $texto($oe['Codigo'] ?? '') ?>&gt;</span>
                     <?= $texto($oe['Objetivo'] ?? '') ?>
                 </td>

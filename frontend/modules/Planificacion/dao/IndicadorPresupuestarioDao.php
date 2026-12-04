@@ -2,13 +2,13 @@
 
 namespace app\modules\Planificacion\dao;
 
-use app\modules\Planificacion\models\IndicadorPoa;
+use app\modules\Planificacion\models\IndicadorPresupuestario;
 use app\modules\Planificacion\models\ProgramacionIndicadorPoaGestion;
 use common\models\Estado;
 
-class IndicadorPoaDao
+class IndicadorPresupuestarioDao
 {
-    public static function enUso(IndicadorPoa $modelo): bool
+    public static function enUso(IndicadorPresupuestario $modelo): bool
     {
         return ProgramacionIndicadorPoaGestion::find()
             ->where(['IdIndicadorPoa' => $modelo->IdIndicador])
@@ -20,7 +20,7 @@ class IndicadorPoaDao
         string $idGestion,
         int $codigo
     ): bool {
-        return !IndicadorPoa::find()
+        return !IndicadorPresupuestario::find()
             ->where([
                 'IdGestion' => $idGestion,
                 'Codigo' => $codigo,

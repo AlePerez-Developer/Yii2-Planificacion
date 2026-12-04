@@ -4,7 +4,7 @@ namespace app\modules\Planificacion\dao;
 use app\modules\Planificacion\models\ProgramacionIndicadorPoaGestion;
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
-use app\modules\Planificacion\models\IndicadorPoa;
+use app\modules\Planificacion\models\IndicadorPresupuestario;
 use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\PlanEstrategicoInstitucional;
 use yii\db\StaleObjectException;
@@ -110,7 +110,7 @@ class PeiDao
 
         return ProgramacionIndicadorGestion::find()->where(['IdGestion' => $idsGestion])->exists()
             || ProgramacionIndicadorPoaGestion::find()->where(['IdGestion' => $idsGestion])->exists()
-            || IndicadorPoa::find()->where(['IdGestion' => $idsGestion])->exists();
+            || IndicadorPresupuestario::find()->where(['IdGestion' => $idsGestion])->exists();
     }
 
     /**

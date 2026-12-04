@@ -157,12 +157,12 @@ $usaIngresos = (bool)$unidad?->usaIngresosGlobales();
                     </div>
                 <?php endif; ?>
 
-                <?php if ($ver('Planificacion/indicador-poa/index') || $ver('Planificacion/indicador-poa-programacion-anual/index') || $ver('Planificacion/indicador-poa-programacion-trimestral/index')): ?>
+                <?php if ($ver('Planificacion/indicador-presupuestario/index') || $ver('Planificacion/indicador-poa-programacion-anual/index') || $ver('Planificacion/indicador-poa-programacion-trimestral/index')): ?>
                     <div class="dropdown">
                         <button class="dropbtn">Indicadores POA ▾</button>
                         <div class="dropdown-content">
-                            <?php if ($ver('Planificacion/indicador-poa/index')): ?><a
-                                href="<?= Url::to(['/Planificacion/indicador-poa/index']) ?>">Manejar
+                            <?php if ($ver('Planificacion/indicador-presupuestario/index')): ?><a
+                                href="<?= Url::to(['/Planificacion/indicador-presupuestario/index']) ?>">Manejar
                                     Indicadores</a><?php endif; ?>
                             <div class="dropdown-divider"></div>
                             <?php if ($ver('Planificacion/indicador-poa-programacion-anual/index')): ?><a

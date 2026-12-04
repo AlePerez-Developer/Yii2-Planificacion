@@ -150,7 +150,7 @@ BEGIN
             ('IND_EST_PROG', 'Asignación Programa Proyecto Actividad', 'Planificacion/indicador-estrategico-programa/index', 'fas fa-link', 28),
             ('IND_EST_ANUAL', 'Programación Anual Estratégica', 'Planificacion/indicador-estrategico-programacion-anual/index', 'fas fa-calendar', 31),
             ('IND_EST_TRIM', 'Programación Trimestral Estratégica', 'Planificacion/indicador-estrategico-programacion-trimestral/index', 'fas fa-calendar-alt', 32),
-            ('IND_POA', 'Indicadores POA', 'Planificacion/indicador-poa/index', 'fas fa-chart-bar', 40),
+            ('IND_POA', 'Indicadores presupuestarios', 'Planificacion/indicador-presupuestario/index', 'fas fa-chart-bar', 40),
             ('IND_POA_ANUAL', 'Programación Anual POA', 'Planificacion/indicador-poa-programacion-anual/index', 'fas fa-calendar', 41),
             ('IND_POA_TRIM', 'Programación Trimestral POA', 'Planificacion/indicador-poa-programacion-trimestral/index', 'fas fa-calendar-alt', 42),
             ('ESTADO_POA', 'Estados POA', 'Planificacion/estado-poa/index', 'fas fa-flag', 50),

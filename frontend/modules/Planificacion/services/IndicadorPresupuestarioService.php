@@ -4,15 +4,15 @@ namespace app\modules\Planificacion\services;
 
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
-use app\modules\Planificacion\dao\IndicadorPoaDao;
-use app\modules\Planificacion\formModels\IndicadorPoaForm;
+use app\modules\Planificacion\dao\IndicadorPresupuestarioDao;
+use app\modules\Planificacion\formModels\IndicadorPresupuestarioForm;
 use app\modules\Planificacion\models\Indicador;
-use app\modules\Planificacion\models\IndicadorPoa;
+use app\modules\Planificacion\models\IndicadorPresupuestario;
 use common\models\Estado;
 use Throwable;
 use Yii;
 
-class IndicadorPoaService
+class IndicadorPresupuestarioService
 {
     public function __construct(
         private CatCategoriaIndicadorService $categoriaService,
@@ -23,15 +23,15 @@ class IndicadorPoaService
 
     public function listarTodo(string $idGestion): array
     {
-        $data = IndicadorPoa::listAll($idGestion)
+        $data = IndicadorPresupuestario::listAll($idGestion)
             ->orderBy(['P.Codigo' => SORT_ASC])
             ->asArray()
             ->all();
 
-        return ResponseHelper::success($data, 'Listado de indicadores POA obtenido.');
+        return ResponseHelper::success($data, 'Listado de indicadores presupuestarios obtenido.');
     }
 
-    public function guardar(IndicadorPoaForm $form, string $idGestion): array
+    public function guardar(IndicadorPresupuestarioForm $form, string $idGestion): array
     {
         $this->validarEntidades($form);
         $transaction = Yii::$app->db->beginTransaction();
@@ -45,17 +45,17 @@ class IndicadorPoaService
                 'IdCategoriaIndicador' => $form->idCategoriaIndicador,
                 'IdUnidadIndicador' => $form->idUnidadIndicador,
                 'CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario,
+                'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
             ]);
             $this->guardarIndicador($indicador);
 
-            $indicadorPoa = new IndicadorPoa([
+            $indicadorPresupuestario = new IndicadorPresupuestario([
                 'IdIndicador' => $indicador->IdIndicador,
                 'IdGestion' => $idGestion,
                 'Codigo' => $form->codigo,
                 'CodigoEstado' => Estado::ESTADO_VIGENTE,
             ]);
-            $this->guardarIndicadorPoa($indicadorPoa);
+            $this->guardarIndicadorPresupuestario($indicadorPresupuestario);
 
             $transaction->commit();
             return ResponseHelper::success(null, Yii::$app->params['PROCESO_CORRECTO']);
@@ -67,14 +67,14 @@ class IndicadorPoaService
 
     public function actualizar(
         string $id,
-        IndicadorPoaForm $form,
+        IndicadorPresupuestarioForm $form,
         string $idGestion
     ): array {
         $this->validarEntidades($form);
         $transaction = Yii::$app->db->beginTransaction();
 
         try {
-            $indicadorPoa = $this->obtenerModeloValidado($id, $idGestion);
+            $indicadorPresupuestario = $this->obtenerModeloValidado($id, $idGestion);
             $indicador = $this->obtenerIndicadorValidado($id);
 
             $indicador->setAttributes([
@@ -84,12 +84,12 @@ class IndicadorPoaService
                 'IdTipoResultado' => $form->idTipoResultado,
                 'IdCategoriaIndicador' => $form->idCategoriaIndicador,
                 'IdUnidadIndicador' => $form->idUnidadIndicador,
-                'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario,
+                'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
             ]);
             $this->guardarIndicador($indicador);
 
-            $indicadorPoa->Codigo = $form->codigo;
-            $this->guardarIndicadorPoa($indicadorPoa);
+            $indicadorPresupuestario->Codigo = $form->codigo;
+            $this->guardarIndicadorPresupuestario($indicadorPresupuestario);
 
             $transaction->commit();
             return ResponseHelper::success(null, Yii::$app->params['PROCESO_CORRECTO']);
@@ -104,17 +104,17 @@ class IndicadorPoaService
         $transaction = Yii::$app->db->beginTransaction();
 
         try {
-            $indicadorPoa = $this->obtenerModeloValidado($id, $idGestion);
+            $indicadorPresupuestario = $this->obtenerModeloValidado($id, $idGestion);
             $indicador = $this->obtenerIndicadorValidado($id);
 
-            $indicadorPoa->cambiarEstado();
-            $indicador->CodigoEstado = $indicadorPoa->CodigoEstado;
+            $indicadorPresupuestario->cambiarEstado();
+            $indicador->CodigoEstado = $indicadorPresupuestario->CodigoEstado;
             $this->guardarIndicador($indicador);
-            $this->guardarIndicadorPoa($indicadorPoa);
+            $this->guardarIndicadorPresupuestario($indicadorPresupuestario);
 
             $transaction->commit();
             return ResponseHelper::success(
-                $indicadorPoa->CodigoEstado,
+                $indicadorPresupuestario->CodigoEstado,
                 Yii::$app->params['PROCESO_CORRECTO']
             );
         } catch (Throwable $e) {
@@ -125,12 +125,12 @@ class IndicadorPoaService
 
     public function eliminar(string $id, string $idGestion): array
     {
-        $indicadorPoa = $this->obtenerModeloValidado($id, $idGestion);
+        $indicadorPresupuestario = $this->obtenerModeloValidado($id, $idGestion);
 
-        if (IndicadorPoaDao::enUso($indicadorPoa)) {
+        if (IndicadorPresupuestarioDao::enUso($indicadorPresupuestario)) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_EN_USO'],
-                'El indicador POA tiene programación relacionada.',
+                'El indicador presupuestario tiene programación relacionada.',
                 409
             );
         }
@@ -139,10 +139,10 @@ class IndicadorPoaService
 
         try {
             $indicador = $this->obtenerIndicadorValidado($id);
-            $indicadorPoa->eliminar();
+            $indicadorPresupuestario->eliminar();
             $indicador->eliminar();
             $this->guardarIndicador($indicador);
-            $this->guardarIndicadorPoa($indicadorPoa);
+            $this->guardarIndicadorPresupuestario($indicadorPresupuestario);
 
             $transaction->commit();
             return ResponseHelper::success(null, Yii::$app->params['PROCESO_CORRECTO']);
@@ -154,12 +154,12 @@ class IndicadorPoaService
 
     public function obtenerModelo(string $id, string $idGestion): array
     {
-        $data = IndicadorPoa::listOneArray($id, $idGestion);
+        $data = IndicadorPresupuestario::listOneArray($id, $idGestion);
 
         if ($data === null) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],
-                'No se encontró el indicador POA solicitado.',
+                'No se encontró el indicador presupuestario solicitado.',
                 404
             );
         }
@@ -172,10 +172,10 @@ class IndicadorPoaService
         string $idGestion,
         int $codigo
     ): bool {
-        return IndicadorPoaDao::verificarCodigo($id, $idGestion, $codigo);
+        return IndicadorPresupuestarioDao::verificarCodigo($id, $idGestion, $codigo);
     }
 
-    private function validarEntidades(IndicadorPoaForm $form): void
+    private function validarEntidades(IndicadorPresupuestarioForm $form): void
     {
         $validaciones = [
             'Tipo de resultado' => $this->tipoResultadoService->validarId($form->idTipoResultado),
@@ -194,14 +194,14 @@ class IndicadorPoaService
         }
     }
 
-    private function obtenerModeloValidado(string $id, string $idGestion): IndicadorPoa
+    private function obtenerModeloValidado(string $id, string $idGestion): IndicadorPresupuestario
     {
-        $modelo = IndicadorPoa::listOne($id, $idGestion);
+        $modelo = IndicadorPresupuestario::listOne($id, $idGestion);
 
         if ($modelo === null) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],
-                'No se encontró el indicador POA solicitado.',
+                'No se encontró el indicador presupuestario solicitado.',
                 404
             );
         }
@@ -235,7 +235,7 @@ class IndicadorPoaService
         }
     }
 
-    private function guardarIndicadorPoa(IndicadorPoa $modelo): void
+    private function guardarIndicadorPresupuestario(IndicadorPresupuestario $modelo): void
     {
         if (!$modelo->validate() || !$modelo->save(false)) {
             throw new ValidationException(

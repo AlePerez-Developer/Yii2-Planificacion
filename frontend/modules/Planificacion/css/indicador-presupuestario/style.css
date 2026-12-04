@@ -1,0 +1,56 @@
+
+/**************************select2******************/
+/*******************Select2 css***********************/
+span .select2-selection.select2-selection--single {
+    height: auto !important;
+    border-radius: 8px !important;
+    padding: 4px 8px !important;
+}
+
+.select2-container--default .select2-selection--single .select2-selection__rendered {
+    line-height: normal !important;
+    padding-left: 0 !important;
+}
+
+.select2-results__option {
+    border-bottom: 1px dotted darkgrey;
+}
+
+.select2-results__options {
+    max-height: 390px !important; /* Aumenta o disminuye este valor */
+}
+
+/****************select2 datos css************************/
+
+.titulo-producto {
+    font-weight: bold;
+    color: #333;
+}
+
+.subtitulo-producto {
+    font-weight: normal;
+    color: #333;
+}
+
+
+/***************Tabla css********************/
+.group-container{
+    gap: 5px !important;
+}
+
+.sub-group-container{
+    gap: 5px !important;
+    padding: 5px !important;
+}
+
+.badge-result {
+    background: #ffffff; /* <-- CAMBIADO: Fondo limpio */
+    color: #61942e; /* <-- CAMBIADO: El texto toma el color verde para resaltar */
+    border: 2px solid #8DBE5A; /* <-- CAMBIADO: El verde original pasa a ser el borde */
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    width: auto;
+    text-align: center;
+}

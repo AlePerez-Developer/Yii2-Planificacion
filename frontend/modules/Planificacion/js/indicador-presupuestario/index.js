@@ -1,46 +1,46 @@
 $(document).ready(function () {
     const EMPTY = '00000000-0000-0000-0000-000000000000';
-    const baseUrl = 'index.php?r=Planificacion/indicador-poa/';
-    let idIndicadorPoa = EMPTY;
+    const baseUrl = 'index.php?r=Planificacion/indicador-presupuestario/';
+    let idIndicadorPresupuestario = EMPTY;
 
     $('#btnMostrarCrear').on('click', () => mostrarFormulario());
     $('#btnCancelar').on('click', ocultarFormulario);
 
     $('#btnGuardar').on('click', async function () {
-        if (!$('#formIndicadorPoa').valid()) return;
+        if (!$('#formIndicadorPresupuestario').valid()) return;
 
         const datos = new FormData();
-        datos.append('idIndicadorPoa', idIndicadorPoa);
+        datos.append('idIndicadorPresupuestario', idIndicadorPresupuestario);
         datos.append('codigo', $('#codigo').val());
         datos.append('meta', $('#meta').val());
         datos.append('lineaBase', $('#lineaBase').val());
         datos.append('descripcion', $('#descripcion').val());
-        datos.append('idTipoResultado', indicadorPoa_s2TipoResultado.val());
-        datos.append('idCategoriaIndicador', indicadorPoa_s2CategoriaIndicador.val());
-        datos.append('idUnidadIndicador', indicadorPoa_s2UnidadIndicador.val());
+        datos.append('idTipoResultado', indicadorPresupuestario_s2TipoResultado.val());
+        datos.append('idCategoriaIndicador', indicadorPresupuestario_s2CategoriaIndicador.val());
+        datos.append('idUnidadIndicador', indicadorPresupuestario_s2UnidadIndicador.val());
 
         try {
             await ajaxPromise({
-                url: baseUrl + (idIndicadorPoa === EMPTY ? 'guardar' : 'actualizar'),
+                url: baseUrl + (idIndicadorPresupuestario === EMPTY ? 'guardar' : 'actualizar'),
                 data: datos,
                 spinnerBtn: $(this),
                 cancelBtn: $('#btnCancelar'),
-                successMsg: 'Indicador POA guardado correctamente.',
-                reloadTable: dt_indicadorPoa
+                successMsg: 'Indicador presupuestario guardado correctamente.',
+                reloadTable: dt_indicadorPresupuestario
             });
         } catch (error) {
-            console.error('No se pudo guardar el indicador POA.', error);
+            console.error('No se pudo guardar el Indicador presupuestario.', error);
         }
     });
 
-    $('#tablaListaIndicadoresPoa').on('click', '.btn-edit', async function () {
-        const row = dt_indicadorPoa.row($(this).closest('tr')).data();
-        idIndicadorPoa = row.IdIndicador;
+    $('#tablaListaIndicadoresPresupuestarios').on('click', '.btn-edit', async function () {
+        const row = dt_indicadorPresupuestario.row($(this).closest('tr')).data();
+        idIndicadorPresupuestario = row.IdIndicador;
 
         try {
             const response = await ajaxPromise({
                 url: baseUrl + 'buscar',
-                data: crearFormData('idIndicadorPoa', idIndicadorPoa),
+                data: crearFormData('idIndicadorPresupuestario', idIndicadorPresupuestario),
                 spinnerBtn: $(this)
             });
             const data = response.data;
@@ -49,23 +49,23 @@ $(document).ready(function () {
             $('#meta').val(data.Meta);
             $('#lineaBase').val(data.LineaBase);
             $('#descripcion').val(data.Descripcion);
-            indicadorPoa_s2TipoResultado.val(data.IdTipoResultado).trigger('change');
-            indicadorPoa_s2CategoriaIndicador.val(data.IdCategoriaIndicador).trigger('change');
-            indicadorPoa_s2UnidadIndicador.val(data.IdUnidadIndicador).trigger('change');
+            indicadorPresupuestario_s2TipoResultado.val(data.IdTipoResultado).trigger('change');
+            indicadorPresupuestario_s2CategoriaIndicador.val(data.IdCategoriaIndicador).trigger('change');
+            indicadorPresupuestario_s2UnidadIndicador.val(data.IdUnidadIndicador).trigger('change');
             mostrarFormulario(false);
         } catch (error) {
-            console.error('No se pudo obtener el indicador POA.', error);
+            console.error('No se pudo obtener el Indicador presupuestario.', error);
         }
     });
 
-    $('#tablaListaIndicadoresPoa').on('click', '.btn-toggle-estado', async function () {
+    $('#tablaListaIndicadoresPresupuestarios').on('click', '.btn-toggle-estado', async function () {
         const btn = $(this);
-        const row = dt_indicadorPoa.row(btn.closest('tr')).data();
+        const row = dt_indicadorPresupuestario.row(btn.closest('tr')).data();
 
         try {
             const response = await ajaxPromise({
                 url: baseUrl + 'cambiar-estado',
-                data: crearFormData('idIndicadorPoa', row.IdIndicador),
+                data: crearFormData('idIndicadorPresupuestario', row.IdIndicador),
                 spinnerBtn: btn,
                 successMsg: 'Estado actualizado correctamente.'
             });
@@ -75,13 +75,13 @@ $(document).ready(function () {
         }
     });
 
-    $('#tablaListaIndicadoresPoa').on('click', '.btn-delete', function () {
-        const row = dt_indicadorPoa.row($(this).closest('tr')).data();
+    $('#tablaListaIndicadoresPresupuestarios').on('click', '.btn-delete', function () {
+        const row = dt_indicadorPresupuestario.row($(this).closest('tr')).data();
 
         Swal.fire({
             icon: 'warning',
             title: 'Confirmación',
-            text: '¿Eliminar el indicador POA seleccionado?',
+            text: '¿Eliminar el Indicador presupuestario seleccionado?',
             showCancelButton: true,
             confirmButtonText: 'Sí, eliminar',
             cancelButtonText: 'Cancelar'
@@ -91,17 +91,17 @@ $(document).ready(function () {
             try {
                 await ajaxPromise({
                     url: baseUrl + 'eliminar',
-                    data: crearFormData('idIndicadorPoa', row.IdIndicador),
-                    successMsg: 'Indicador POA eliminado correctamente.',
-                    reloadTable: dt_indicadorPoa
+                    data: crearFormData('idIndicadorPresupuestario', row.IdIndicador),
+                    successMsg: 'Indicador presupuestario eliminado correctamente.',
+                    reloadTable: dt_indicadorPresupuestario
                 });
             } catch (error) {
-                console.error('No se pudo eliminar el indicador POA.', error);
+                console.error('No se pudo eliminar el Indicador presupuestario.', error);
             }
         });
     });
 
-    $('#formIndicadorPoa').validate({
+    $('#formIndicadorPresupuestario').validate({
         rules: {
             codigo: {
                 required: true,
@@ -113,7 +113,7 @@ $(document).ready(function () {
                     dataType: 'json',
                     data: {
                         codigo: () => $('#codigo').val(),
-                        idIndicadorPoa: () => idIndicadorPoa
+                        idIndicadorPresupuestario: () => idIndicadorPresupuestario
                     }
                 }
             },
@@ -174,12 +174,12 @@ $(document).ready(function () {
     }
 
     function limpiarFormulario() {
-        idIndicadorPoa = EMPTY;
-        $('#formIndicadorPoa').trigger('reset');
-        $('#formIndicadorPoa :input').removeClass('is-invalid is-valid');
-        indicadorPoa_s2TipoResultado.val(null).trigger('change');
-        indicadorPoa_s2CategoriaIndicador.val(null).trigger('change');
-        indicadorPoa_s2UnidadIndicador.val(null).trigger('change');
+        idIndicadorPresupuestario = EMPTY;
+        $('#formIndicadorPresupuestario').trigger('reset');
+        $('#formIndicadorPresupuestario :input').removeClass('is-invalid is-valid');
+        indicadorPresupuestario_s2TipoResultado.val(null).trigger('change');
+        indicadorPresupuestario_s2CategoriaIndicador.val(null).trigger('change');
+        indicadorPresupuestario_s2UnidadIndicador.val(null).trigger('change');
     }
 
     function crearFormData(nombre, valor) {

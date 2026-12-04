@@ -5,20 +5,20 @@ namespace app\modules\Planificacion\controllers;
 use app\controllers\BaseController;
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\traits\ControlaEdicionPoa;
-use app\modules\Planificacion\formModels\IndicadorPoaForm;
-use app\modules\Planificacion\services\IndicadorPoaService;
+use app\modules\Planificacion\formModels\IndicadorPresupuestarioForm;
+use app\modules\Planificacion\services\IndicadorPresupuestarioService;
 use Yii;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 
-class IndicadorPoaController extends BaseController
+class IndicadorPresupuestarioController extends BaseController
 {
     use ControlaEdicionPoa;
 
     public function __construct(
         $id,
         $module,
-        private IndicadorPoaService $service,
+        private IndicadorPresupuestarioService $service,
         $config = []
     ) {
         parent::__construct($id, $module, $config);
@@ -117,7 +117,7 @@ class IndicadorPoaController extends BaseController
     {
         return $this->service->verificarCodigo(
             (string)Yii::$app->request->post(
-                'idIndicadorPoa',
+                'idIndicadorPresupuestario',
                 '00000000-0000-0000-0000-000000000000'
             ),
             $this->obtenerIdGestion(),
@@ -125,9 +125,9 @@ class IndicadorPoaController extends BaseController
         );
     }
 
-    private function cargarFormulario(): IndicadorPoaForm
+    private function cargarFormulario(): IndicadorPresupuestarioForm
     {
-        $form = new IndicadorPoaForm();
+        $form = new IndicadorPresupuestarioForm();
 
         if (!$form->load(Yii::$app->request->post(), '') || !$form->validate()) {
             throw new ValidationException(
@@ -142,12 +142,12 @@ class IndicadorPoaController extends BaseController
 
     private function obtenerId(): string
     {
-        $id = (string)Yii::$app->request->post('idIndicadorPoa', '');
+        $id = (string)Yii::$app->request->post('idIndicadorPresupuestario', '');
 
         if ($id === '') {
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
-                'No se recibió el identificador del indicador POA.',
+                'No se recibió el identificador del indicador presupuestario.',
                 400
             );
         }
