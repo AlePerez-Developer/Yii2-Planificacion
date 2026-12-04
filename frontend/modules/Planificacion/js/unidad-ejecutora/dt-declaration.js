@@ -57,6 +57,10 @@ function ocultarCargaTablaUe() {
     $('#dticTableContainer').fadeIn(250)
 }
 
+function ueEsOrganizacional(valor) {
+    return valor === 1 || valor === true || valor === '1'
+}
+
 function ueIniciales(descripcion) {
     if (!descripcion) {
         return 'UE'
@@ -159,7 +163,7 @@ function popularFiltroDaUe() {
             return
         }
         const codigoDa = row.Da || ''
-        const descripcionDa = (row.das && row.das.Descripcion) ? row.das.Descripcion : ''
+        const descripcionDa = (row.da && row.da.Descripcion) ? row.da.Descripcion : ''
         opciones[row.IdDa] = {
             id: row.IdDa,
             texto: (codigoDa ? '(' + codigoDa + ') - ' : '') + descripcionDa
@@ -265,8 +269,11 @@ $(document).ready(function () {
                     }
 
                     const estado = ueEstadoMeta(row.CodigoEstado)
-                    const descripcionDa = (row.das && row.das.Descripcion) ? row.das.Descripcion : ''
+                    const descripcionDa = (row.da && row.da.Descripcion) ? row.da.Descripcion : ''
                     const compuesto = row.Compuesto || ((row.Da || '') + '-' + (row.Ue || ''))
+                    const badgeOrg = ueEsOrganizacional(row.Organizacional)
+                        ? ' <span class="code-badge" title="Organizacional">ORG</span>'
+                        : ''
 
                     return `
                         <div class="card-row">
@@ -274,7 +281,7 @@ $(document).ready(function () {
                             <div class="patient">
                                 <div class="avatar" style="background:${estado.colorAvatar}">${ueIniciales(row.Descripcion)}</div>
                                 <div>
-                                    <p class="patient-name">${row.Descripcion} <span class="code-badge">${compuesto}</span></p>
+                                    <p class="patient-name">${row.Descripcion} <span class="code-badge">${compuesto}</span>${badgeOrg}</p>
                                     <p class="patient-meta">DA: ${row.Da || ''} — ${descripcionDa}</p>
                                 </div>
                             </div>
@@ -293,7 +300,8 @@ $(document).ready(function () {
             {data: 'Da', visible: false},
             {data: 'IdDa', visible: false, searchable: false},
             {data: 'CodigoEstado', visible: false},
-            {data: 'IdUnidadEjecutora', visible: false, searchable: false}
+            {data: 'Organizacional', visible: false},
+            {data: 'IdUe', visible: false, searchable: false}
         ]
     })
 

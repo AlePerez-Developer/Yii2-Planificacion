@@ -5,20 +5,23 @@ namespace app\modules\Planificacion\models;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 
 /**
- * This is the model class for table "Das".
+ * This is the model class for table "pei.DireccionesAdministrativas".
  *
  * @property string $IdDa
- * @property string|null $Da
+ * @property string $Da
  * @property string $Descripcion
+ * @property int $UnidadCentral
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
+ * @property Usuario $usuario
+ * @property UnidadEjecutora[] $unidadesEjecutoras
+ * @property ObjetivoEspecifico[] $objetivosEspecificos
  */
 class Da extends ActiveRecord
 {
@@ -27,7 +30,7 @@ class Da extends ActiveRecord
      */
     public static function tableName(): string
     {
-        return 'Das';
+        return 'pei.DireccionesAdministrativas';
     }
 
     /**
@@ -36,21 +39,23 @@ class Da extends ActiveRecord
     public function rules(): array
     {
         return [
-            [['IdDa'], 'string'],
-            [['Descripcion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
+            [['IdDa', 'IdUsuario'], 'string'],
+            [['Da', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['UnidadCentral'], 'boolean'],
+            [['UnidadCentral'], 'default', 'value' => 0],
             [['FechaHoraRegistro'], 'safe'],
             [['Da'], 'string', 'max' => 2],
             [['Descripcion'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
+            [['Da'], 'validateUniqueActiva', 'skipOnError' => true],
             [['IdDa'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
     /**
-     * Válida que no exista otra política activa con el mismo código y área estratégica.
+     * Válida que no exista otra DA activa con el mismo código.
      *
      * @param string $attribute
      * @used-by rules()
@@ -62,14 +67,14 @@ class Da extends ActiveRecord
             return;
         }
 
-        $id = $this->IdDa == null  ? '00000000-0000-0000-0000-000000000000' : $this->IdDa;
+        $id = $this->IdDa == null ? '00000000-0000-0000-0000-000000000000' : $this->IdDa;
 
         $exists = self::find()
             ->where([
                 'Da' => $this->Da,
                 'CodigoEstado' => 'V',
             ])
-            ->andWhere(['<>', 'IdDa', $id]) // Evita conflicto consigo mismo en update
+            ->andWhere(['<>', 'IdDa', $id])
             ->exists();
 
         if ($exists) {
@@ -86,28 +91,26 @@ class Da extends ActiveRecord
             'IdDa' => 'Id Da',
             'Da' => 'Da',
             'Descripcion' => 'Descripcion',
+            'UnidadCentral' => 'Unidad Central',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
     /**
-     * Busca un programa específico por código, excluyendo eliminados
-     *
-     * @param string $id
-     * @return Programa|null
+     * Busca una DA por id, excluyendo eliminados.
      */
     public static function listOne(string $id): ?Da
     {
-        return self::findOne(['IdDa' => $id,['!=','CodigoEstado',Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdDa' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
     /**
-     * Obtiene todos los programas activos (no eliminados)
-     *
-     * @param string $search
-     * @return ActiveQuery
+     * Obtiene todas las DAs no eliminadas.
      */
     public static function listAll(string $search = '%%'): ActiveQuery
     {
@@ -116,18 +119,19 @@ class Da extends ActiveRecord
                 'IdDa',
                 'Da',
                 'Descripcion',
+                'UnidadCentral',
                 'CodigoEstado',
-                'CodigoUsuario'
+                'IdUsuario',
             ])
             ->where(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andwhere(['like', 'Descripcion', $search, false])
-            ->orderBy(['Codigo' => SORT_ASC]);
+            ->andWhere(['like', 'Descripcion', $search, false])
+            ->orderBy(['Da' => SORT_ASC]);
     }
 
     /**
      * @param string $id
      * return string
-    */
+     */
     public static function getDa(string $id): string
     {
         return self::find()
@@ -139,9 +143,6 @@ class Da extends ActiveRecord
 
     /**
      * Alterna el estado del modelo V/C, o lo fija si se envía un código válido.
-     *
-     * @param string|null $codigoEstado
-     * @return void
      */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
@@ -157,8 +158,6 @@ class Da extends ActiveRecord
 
     /**
      * realiza el soft delete de un registro.
-     *
-     * @return void
      */
     public function eliminar(): void
     {
@@ -167,8 +166,6 @@ class Da extends ActiveRecord
 
     /**
      * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
      */
     public function getCodigoEstado(): ActiveQuery
     {
@@ -176,13 +173,26 @@ class Da extends ActiveRecord
     }
 
     /**
-     * Gets a query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
+     * Gets a query for [[IdUsuario]].
      */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
+    /**
+     * Gets a query for [[UnidadesEjecutoras]].
+     */
+    public function getUnidadesEjecutoras(): ActiveQuery
+    {
+        return $this->hasMany(UnidadEjecutora::class, ['IdDa' => 'IdDa']);
+    }
+
+    /**
+     * Gets a query for [[ObjetivosEspecificos]].
+     */
+    public function getObjetivosEspecificos(): ActiveQuery
+    {
+        return $this->hasMany(ObjetivoEspecifico::class, ['IdDa' => 'IdDa']);
+    }
 }

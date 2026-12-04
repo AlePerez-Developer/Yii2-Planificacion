@@ -4,7 +4,7 @@ use yii\web\JqueryAsset;
 
 app\modules\Planificacion\assets\PlanificacionAsset::register($this);
 
-$this->registerJsFile("@planificacionModule/js/da/Da.js", [
+$this->registerJsFile("@planificacionModule/js/da/index.js", [
         'depends' => [
                 JqueryAsset::class
         ]
@@ -125,6 +125,10 @@ $this->params['breadcrumbs'][] = [
                         <label for="descripcion" class="control-label">Descripción</label>
                         <textarea class="form-control input-sm dtic-input txt" id="descripcion" name="descripcion" rows="2"
                                   placeholder="Descripción de la dirección administrativa"></textarea>
+                    </div>
+                    <div class="form-group da-form-group form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="unidadCentral" name="unidadCentral" value="1">
+                        <label class="form-check-label control-label" for="unidadCentral">¿Unidad central?</label>
                     </div>
                 </form>
             </div>

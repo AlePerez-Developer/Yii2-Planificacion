@@ -5,8 +5,8 @@ use app\modules\Planificacion\models\ProgramacionIndicadorPoaGestion;
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 use app\modules\Planificacion\models\IndicadorPoa;
-use app\modules\Planificacion\models\PeiGestion;
-use app\modules\Planificacion\models\Pei;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucional;
 use yii\db\StaleObjectException;
 use common\models\Estado;
 use yii\db\Exception;
@@ -15,14 +15,14 @@ use Yii;
 
 class PeiDao
 {
-    static function enUso(Pei $pei): bool
+    static function enUso(PlanEstrategicoInstitucional $pei): bool
     {
         return $pei->getObjetivosEstrategicos()->exists();
     }
 
     public static function existeVigente(?string $excluirId = null): bool
     {
-        $query = Pei::find()->where(['CodigoEstado' => Estado::ESTADO_VIGENTE]);
+        $query = PlanEstrategicoInstitucional::find()->where(['CodigoEstado' => Estado::ESTADO_VIGENTE]);
         if ($excluirId !== null && $excluirId !== '') {
             $query->andWhere(['<>', 'IdPei', $excluirId]);
         }
@@ -32,7 +32,7 @@ class PeiDao
 
     public static function caducarVigentes(string $excluirId): int
     {
-        return Pei::updateAll(
+        return PlanEstrategicoInstitucional::updateAll(
             ['CodigoEstado' => Estado::ESTADO_CADUCO],
             [
                 'and',
@@ -46,7 +46,7 @@ class PeiDao
      * @throws ValidationException
      * @throws Exception
      */
-    static function generarGestionesPei(Pei $pei): array
+    static function generarGestionesPei(PlanEstrategicoInstitucional $pei): array
     {
         for ($i = $pei->GestionInicio; $i <= $pei->GestionFin; $i++) {
             self::crearGestion($pei, $i);
@@ -58,9 +58,9 @@ class PeiDao
         ];
     }
 
-    static function eliminarGestionesPei(Pei $pei): void
+    static function eliminarGestionesPei(PlanEstrategicoInstitucional $pei): void
     {
-        PeiGestion::deleteAll(['IdPei' => $pei->IdPei]);
+        PlanEstrategicoInstitucionalGestion::deleteAll(['IdPei' => $pei->IdPei]);
     }
 
     /**
@@ -68,9 +68,9 @@ class PeiDao
      * @throws Throwable
      * @throws StaleObjectException
      */
-    static function sincronizarGestionesPei(Pei $pei, int $gestionInicio, int $gestionFin): void
+    static function sincronizarGestionesPei(PlanEstrategicoInstitucional $pei, int $gestionInicio, int $gestionFin): void
     {
-        $existentes = PeiGestion::find()
+        $existentes = PlanEstrategicoInstitucionalGestion::find()
             ->where(['IdPei' => $pei->IdPei])
             ->indexBy('Gestion')
             ->all();
@@ -98,7 +98,7 @@ class PeiDao
 
     static function existenProgramacionesFueraDeRango(string $idPei, int $inicio, int $fin): bool
     {
-        $idsGestion = PeiGestion::find()
+        $idsGestion = PlanEstrategicoInstitucionalGestion::find()
             ->select('IdGestion')
             ->where(['IdPei' => $idPei])
             ->andWhere(['or', ['<', 'Gestion', $inicio], ['>', 'Gestion', $fin]])
@@ -117,12 +117,12 @@ class PeiDao
      * @throws ValidationException
      * @throws Exception
      */
-    private static function crearGestion(Pei $pei, int $gestion): void
+    private static function crearGestion(PlanEstrategicoInstitucional $pei, int $gestion): void
     {
-        $modelo = new PeiGestion();
+        $modelo = new PlanEstrategicoInstitucionalGestion();
         $modelo->IdPei = $pei->IdPei;
         $modelo->Gestion = $gestion;
-        $modelo->CodigoUsuario = $pei->CodigoUsuario;
+        $modelo->IdUsuario = $pei->IdUsuario;
 
         if (!$modelo->validate()) {
             throw new ValidationException(
@@ -133,7 +133,7 @@ class PeiDao
         }
 
         if (!$modelo->save(false)) {
-            Yii::error("Error al guardar la gestión $gestion del PEI $pei->IdPei", __METHOD__);
+            Yii::error("Error al guardar la gestión $gestion del PlanEstrategicoInstitucional $pei->IdPei", __METHOD__);
             throw new ValidationException(
                 Yii::$app->params['ERROR_EJECUCION_SQL'],
                 $modelo->getErrors(),

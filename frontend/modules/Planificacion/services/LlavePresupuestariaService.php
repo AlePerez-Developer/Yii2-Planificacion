@@ -38,7 +38,7 @@ class LlavePresupuestariaService
         return LlavePresupuestaria::listOne($id);
     }
 
-    public function listarUnoCompleto(string $id): array|ActiveRecord
+    public function listarUnoCompleto(string $id): array|ActiveRecord|null
     {
         return LlavePresupuestaria::listOneComplete($id);
     }
@@ -84,14 +84,14 @@ class LlavePresupuestariaService
     public function guardar(LlavePresupuestariaForm $form): array
     {
         $modelo = new LlavePresupuestaria([
-            'IdUnidadEjecutora' => $form->idUnidadEjecutora,
+            'IdUe' => $form->idUe,
             'IdProyecto' => $form->idProyecto,
             'IdActividad' => $form->idActividad,
             'Llave' => $form->llave,
-            'esOrganizacional' => $form->esOrganizacional,
+            'Descripcion' => $form->descripcion,
             'FechaInicio' => $form->fechaInicio,
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);
@@ -107,11 +107,11 @@ class LlavePresupuestariaService
     {
         $modelo = $this->obtenerModeloValidado($id);
 
-        $modelo->IdUnidadEjecutora = $form->idUnidadEjecutora;
+        $modelo->IdUe = $form->idUe;
         $modelo->IdProyecto = $form->idProyecto;
         $modelo->IdActividad = $form->idActividad;
         $modelo->Llave = $form->llave;
-        $modelo->esOrganizacional = $form->esOrganizacional;
+        $modelo->Descripcion = $form->descripcion;
         $modelo->FechaInicio = $form->fechaInicio;
 
         return $this->validarProcesarModelo($modelo);
@@ -225,11 +225,11 @@ class LlavePresupuestariaService
 
     public function VerificarLlave(
         string $id,
-        string $idUnidadEjecutora,
+        string $idUe,
         string $idProyecto,
         string $idActividad
     ): bool {
-        return LlavePresupuestariaDao::verificarCodigo($id, $idUnidadEjecutora, $idProyecto, $idActividad);
+        return LlavePresupuestariaDao::verificarCodigo($id, $idUe, $idProyecto, $idActividad);
     }
 
     /**
@@ -237,7 +237,7 @@ class LlavePresupuestariaService
      */
     private function obtenerUnidadValidada(LlavePresupuestariaForm $form): UnidadEjecutora
     {
-        $unidad = $this->serviceUnidadEjecutora->listarUno($form->idUnidadEjecutora);
+        $unidad = $this->serviceUnidadEjecutora->listarUno($form->idUe);
         if (!$unidad) {
             throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], 'Unidad ejecutora inválida', 400);
         }
@@ -272,10 +272,10 @@ class LlavePresupuestariaService
 
     private function generarLlave(UnidadEjecutora $unidad, LlavePresupuestariaForm $form): string
     {
-        $unidad->das;
+        $unidad->da;
 
         return implode('-', [
-            (string)($unidad->das->Da ?? ''),
+            (string)($unidad->da->Da ?? ''),
             (string)$unidad->Ue,
             $this->servicePrograma->getCodigo($form->idPrograma),
             $this->serviceProyecto->getCodigo($form->idProyecto),

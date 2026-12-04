@@ -104,7 +104,6 @@ class ObjetivoEstrategicoService
     {
         $modelo = new ObjetivoEstrategico([
             'IdPei' => $form->idPei,
-            'IdAreaEstrategica' => $form->idAreaEstrategica,
             'IdPoliticaEstrategica' => $form->idPoliticaEstrategica,
             'Codigo'  => $form->codigo,
             'Objetivo'  => mb_strtoupper(trim($form->objetivo), 'UTF-8'),
@@ -112,7 +111,7 @@ class ObjetivoEstrategicoService
             'Indicador_Descripcion'  => mb_strtoupper(trim($form->descripcion), 'UTF-8'),
             'Indicador_Formula'  => mb_strtoupper(trim($form->formula), 'UTF-8'),
             'CodigoEstado'    => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario'   => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario'   => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);
@@ -134,7 +133,6 @@ class ObjetivoEstrategicoService
         $modelo = $this->obtenerModeloValidado($id);
 
         $modelo->IdPei = $form->idPei;
-        $modelo->IdAreaEstrategica = $form->idAreaEstrategica;
         $modelo->IdPoliticaEstrategica = $form->idPoliticaEstrategica;
         $modelo->Codigo = $form->codigo;
         $modelo->Objetivo = mb_strtoupper(trim($form->objetivo), 'UTF-8');
@@ -204,15 +202,31 @@ class ObjetivoEstrategicoService
      */
     public function obtenerModelo(string $id): array
     {
-        $modelo = $this->listarUno($id);
+        $modelo = ObjetivoEstrategico::find()
+            ->where(['IdObjEstrategico' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->with('politicaEstrategica')
+            ->one();
 
         if (!$modelo) {
             throw new ValidationException(Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],'Registro no encontrado',404);
         }
 
+        $data = $modelo->getAttributes([
+            'IdPoliticaEstrategica',
+            'IdObjEstrategico',
+            'Codigo',
+            'Objetivo',
+            'Producto',
+            'Indicador_Descripcion',
+            'Indicador_Formula',
+            'IdPei',
+        ]);
+        $data['IdAreaEstrategica'] = $modelo->politicaEstrategica->IdAreaEstrategica ?? null;
+
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
-            'data' => $modelo->getAttributes(array('IdAreaEstrategica', 'IdPoliticaEstrategica', 'IdObjEstrategico', 'Codigo', 'Objetivo', 'Producto', 'Indicador_Descripcion', 'Indicador_Formula', 'IdPei')),
+            'data' => $data,
         ];
     }
 
@@ -267,9 +281,9 @@ class ObjetivoEstrategicoService
      * @param int $codigo
      * @return bool
      */
-    public function verificarCodigo(string $id, string $idAreaEstrategica, string $idPoliticaEstrategica, int $codigo): bool
+    public function verificarCodigo(string $id, string $idPoliticaEstrategica, int $codigo): bool
     {
-        return ObjEstrategicoDao::verificarCodigo($id, $idAreaEstrategica, $idPoliticaEstrategica, $codigo);
+        return ObjEstrategicoDao::verificarCodigo($id, $idPoliticaEstrategica, $codigo);
     }
 
     /**

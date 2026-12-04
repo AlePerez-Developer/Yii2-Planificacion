@@ -16,13 +16,13 @@ function llaveEstadoMeta(codigo) {
 
 function llaveDatosUnidad(row) {
     const unidad = row.unidadEjecutora || {}
-    const da = unidad.das || {}
+    const da = unidad.da || {}
     const codigoDa = da.Da || row.Da || ''
     const codigoUe = unidad.Ue || row.Ue || ''
     const compuesto = row.Compuesto || ((codigoDa && codigoUe) ? (codigoDa + '-' + codigoUe) : '')
     const descripcion = unidad.Descripcion || row.UnidadDescripcion || ''
     return {
-        id: unidad.IdUnidadEjecutora || row.IdUnidadEjecutora || '',
+        id: unidad.IdUe || row.IdUe || '',
         da: codigoDa,
         ue: codigoUe,
         compuesto: compuesto,
@@ -290,7 +290,7 @@ $(document).ready(function () {
                     const programa = (row.proyecto && row.proyecto.programa) || {}
                     const proyecto = row.proyecto || {}
                     const actividad = row.actividad || {}
-                    const organizacional = (row.esOrganizacional === 1 || row.esOrganizacional === '1') ? 'Sí' : 'No'
+                    const descripcionLlave = row.Descripcion || ''
 
                     return `
                         <div class="card-row">
@@ -300,8 +300,9 @@ $(document).ready(function () {
                                 <div>
                                     <p class="patient-name">${ue.descripcion || 'Sin descripción'} <span class="code-badge">${ue.compuesto || '—'}</span></p>
                                     <p class="patient-meta">Llave: ${row.Llave || ''}</p>
+                                    ${descripcionLlave ? `<p class="patient-meta">${descripcionLlave}</p>` : ''}
                                     <p class="patient-meta">Programa: ${programa.Codigo || ''}${programa.Descripcion ? ' — ' + programa.Descripcion : ''}</p>
-                                    <p class="patient-meta">Proyecto: ${proyecto.Codigo || ''} · Actividad: ${actividad.Codigo || ''} · Org: ${organizacional}</p>
+                                    <p class="patient-meta">Proyecto: ${proyecto.Codigo || ''} · Actividad: ${actividad.Codigo || ''}</p>
                                 </div>
                             </div>
                             <div>${renderEstadoDropdownLlave(row.CodigoEstado)}</div>
@@ -314,7 +315,7 @@ $(document).ready(function () {
                 }
             },
             {data: 'Llave', visible: false},
-            {data: 'IdUnidadEjecutora', visible: false, searchable: false},
+            {data: 'IdUe', visible: false, searchable: false},
             {data: 'CodigoEstado', visible: false},
             {data: 'IdLlavePresupuestaria', visible: false, searchable: false}
         ]

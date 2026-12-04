@@ -21,7 +21,7 @@ use yii\db\ActiveRecord;
  *
  * @property Estado $codigoEstado
  * @property Usuario $codigoUsuario
- * @property PeiGestion $gestion
+ * @property PlanEstrategicoInstitucionalGestion $gestion
  */
 class FODAInstitucion extends ActiveRecord
 {
@@ -74,7 +74,7 @@ class FODAInstitucion extends ActiveRecord
             [['IdFoda'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
         ];
     }
 
@@ -123,6 +123,6 @@ class FODAInstitucion extends ActiveRecord
 
     public function getGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 }

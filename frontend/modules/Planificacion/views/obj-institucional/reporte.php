@@ -160,7 +160,7 @@ $texto = static function ($valor): string {
         <?php foreach ($registros as $i => $row): ?>
             <?php
             $oe = $row['objetivosEstrategicos'] ?? [];
-            $gestion = $row['peiGestion']['Gestion'] ?? '';
+            $gestion = $row['PlanEstrategicoInstitucionalGestion']['Gestion'] ?? '';
             $vigente = ($row['CodigoEstado'] ?? '') === Estado::ESTADO_VIGENTE;
             $estadoTexto = $vigente ? 'Vigente' : 'Caduco';
             $estadoClase = $vigente ? 'badge-vigente' : 'badge-caduco';

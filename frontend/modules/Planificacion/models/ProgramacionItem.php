@@ -26,7 +26,7 @@ use yii\db\ActiveRecord;
  *
  * @property Item $item
  * @property LlavePresupuestaria $llavePresupuestaria
- * @property PeiGestion $gestion
+ * @property PlanEstrategicoInstitucionalGestion $gestion
  * @property ProgramacionItemOperacionDtic[] $asignacionesOperaciones
  */
 class ProgramacionItem extends ActiveRecord
@@ -50,7 +50,7 @@ class ProgramacionItem extends ActiveRecord
             [['IdProgramacionItem'], 'unique'],
             [['IdItem'], 'exist', 'targetClass' => Item::class, 'targetAttribute' => ['IdItem' => 'IdItem']],
             [['IdLlavePresupuestaria'], 'exist', 'targetClass' => LlavePresupuestaria::class, 'targetAttribute' => ['IdLlavePresupuestaria' => 'IdLlavePresupuestaria']],
-            [['IdGestion'], 'exist', 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['CodigoEstado'], 'exist', 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['CodigoUsuario'], 'exist', 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
         ];
@@ -68,7 +68,7 @@ class ProgramacionItem extends ActiveRecord
 
     public function getGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     public function getAsignacionesOperaciones(): ActiveQuery

@@ -17,13 +17,13 @@ foreach ($registros as $row) {
         $caducos++;
     }
 
-    $idUe = (string)($row['IdUnidadEjecutora'] ?? '');
+    $idUe = (string)($row['IdUe'] ?? '');
     if ($idUe === '') {
         $idUe = 'sin-ue';
     }
 
     $unidad = $row['unidadEjecutora'] ?? [];
-    $da = $unidad['das'] ?? [];
+    $da = $unidad['da'] ?? [];
     $compuesto = (string)(($row['Compuesto'] ?? '')
         ?: ((($da['Da'] ?? $row['Da'] ?? '') . '-' . ($unidad['Ue'] ?? $row['Ue'] ?? ''))));
     $descripcionUe = (string)(($unidad['Descripcion'] ?? '') ?: ($row['UnidadDescripcion'] ?? 'Sin descripción'));
@@ -136,9 +136,9 @@ foreach ($registros as $row) {
     .lp-table tbody tr:nth-child(even) td { background: #f8fafc; }
     .lp-num { width: 6%; text-align: center; color: #64748b; font-weight: 700; }
     .lp-code { width: 28%; font-family: monospace; font-weight: 700; color: #0369a1; text-align: center; }
-    .lp-prog { width: 36%; }
-    .lp-estado { width: 15%; text-align: center; }
-    .lp-org { width: 15%; text-align: center; }
+    .lp-prog { width: 30%; }
+    .lp-desc { width: 24%; }
+    .lp-estado { width: 12%; text-align: center; }
     .badge {
         display: inline-block;
         padding: 2px 8px;
@@ -195,7 +195,7 @@ foreach ($registros as $row) {
                     <th class="lp-num">#</th>
                     <th class="lp-code">Llave</th>
                     <th class="lp-prog">Programa / Proyecto / Actividad</th>
-                    <th class="lp-org">Organizacional</th>
+                    <th class="lp-desc">Descripción</th>
                     <th class="lp-estado">Estado</th>
                 </tr>
                 </thead>
@@ -213,13 +213,12 @@ foreach ($registros as $row) {
                         . (($proyecto['Codigo'] ?? '') ? ' · Py ' . $proyecto['Codigo'] : '')
                         . (($actividad['Codigo'] ?? '') ? ' · A ' . $actividad['Codigo'] : '')
                     );
-                    $org = (($row['esOrganizacional'] ?? 0) == 1) ? 'Sí' : 'No';
                     ?>
                     <tr>
                         <td class="lp-num"><?= $i + 1 ?></td>
                         <td class="lp-code"><?= Html::encode($row['Llave'] ?? '') ?></td>
                         <td class="lp-prog"><?= Html::encode($detalle) ?></td>
-                        <td class="lp-org"><?= $org ?></td>
+                        <td class="lp-desc"><?= Html::encode($row['Descripcion'] ?? '') ?></td>
                         <td class="lp-estado">
                             <span class="badge <?= $estadoClase ?>"><?= $estadoTexto ?></span>
                         </td>

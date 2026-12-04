@@ -5,7 +5,7 @@ use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\formModels\PeiForm;
 use app\modules\Planificacion\dao\PeiDao;
-use app\modules\Planificacion\models\Pei;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucional;
 use yii\db\StaleObjectException;
 use common\models\Estado;
 use yii\db\Exception;
@@ -22,7 +22,7 @@ class PeiService
      */
     public  function listarTodo(): array
     {
-        $data = Pei::listAll()
+        $data = PlanEstrategicoInstitucional::listAll()
             ->asArray()
             ->all();
         return ResponseHelper::success($data,'Listado de PEIs obtenido.');
@@ -32,11 +32,11 @@ class PeiService
      * Obtiene un pei en base a un codigo.
      *
      * @param string $id
-     * @return Pei|null
+     * @return PlanEstrategicoInstitucional|null
      */
-    public  function listarUno(string $id): ?Pei
+    public  function listarUno(string $id): ?PlanEstrategicoInstitucional
     {
-        return Pei::listOne($id);
+        return PlanEstrategicoInstitucional::listOne($id);
     }
 
     /**
@@ -49,16 +49,16 @@ class PeiService
      */
     public function guardar(PeiForm $form): array
     {
-        $modelo = new Pei([
+        $modelo = new PlanEstrategicoInstitucional([
             'Descripcion'  => trim($form->descripcion),
             'FechaAprobacion' => date("d/m/Y", strtotime($form->fechaAprobacion)),
             'GestionInicio'   => $form->gestionInicio,
             'GestionFin'      => $form->gestionFin,
             'CodigoEstado'    => Estado::ESTADO_CADUCO,
-            'CodigoUsuario'   => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario'       => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
-        $transaction = Pei::getDb()->beginTransaction();
+        $transaction = PlanEstrategicoInstitucional::getDb()->beginTransaction();
 
         $resultado = $this->validarProcesarModelo($modelo);
         try {
@@ -111,7 +111,7 @@ class PeiService
         $modelo->GestionInicio = $form->gestionInicio;
         $modelo->GestionFin = $form->gestionFin;
 
-        $transaction = Pei::getDb()->beginTransaction();
+        $transaction = PlanEstrategicoInstitucional::getDb()->beginTransaction();
 
         try {
         if ($cambioRango) {
@@ -151,7 +151,7 @@ class PeiService
     public function cambiarEstado(string $id): array
     {
         $modelo = $this->obtenerModeloValidado($id);
-        $transaction = Pei::getDb()->beginTransaction();
+        $transaction = PlanEstrategicoInstitucional::getDb()->beginTransaction();
 
         try {
             if ($modelo->CodigoEstado === Estado::ESTADO_VIGENTE) {
@@ -226,10 +226,10 @@ class PeiService
      * Obtiene el modelo según el codigo enviado y válida si existe.
      *
      * @param string $id
-     * @return Pei|null
+     * @return PlanEstrategicoInstitucional|null
      * @throws ValidationException
      */
-    private function obtenerModeloValidado(string $id): ?Pei
+    private function obtenerModeloValidado(string $id): ?PlanEstrategicoInstitucional
     {
         $model = $this->listarUno($id);
         if (!$model) {
@@ -241,19 +241,19 @@ class PeiService
     /**
      *  Recibe un modelo lo valida y realiza el guardado del mismo.
      *
-     * @param Pei $model
+     * @param PlanEstrategicoInstitucional $model
      * @return array ['message' => string, 'data' => string]
      * @throws Exception
      * @throws ValidationException
      */
-    public function validarProcesarModelo(Pei $model): array
+    public function validarProcesarModelo(PlanEstrategicoInstitucional $model): array
     {
         if (!$model->validate()) {
             throw new ValidationException(Yii::$app->params['ERROR_VALIDACION_MODELO'],$model->getErrors(),500);
         }
 
         if (!$model->save(false)) {
-            Yii::error("Error al guardar el cambio de estado del PEI $model->IdPei", __METHOD__);
+            Yii::error("Error al guardar el cambio de estado del PlanEstrategicoInstitucional $model->IdPei", __METHOD__);
             throw new ValidationException(Yii::$app->params['ERROR_EJECUCION_SQL'],$model->getErrors(),500);
         }
 

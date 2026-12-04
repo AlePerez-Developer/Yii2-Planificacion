@@ -91,7 +91,7 @@ class ProyectoService
             'Codigo' => trim($form->codigo),
             'Descripcion' => mb_strtoupper(trim($form->descripcion)),
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario'   => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario'     => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);

@@ -57,6 +57,10 @@ function ocultarCargaTablaDa() {
     $('#dticTableContainer').fadeIn(250)
 }
 
+function daEsUnidadCentral(valor) {
+    return valor === 1 || valor === true || valor === '1'
+}
+
 function daIniciales(descripcion) {
     if (!descripcion) {
         return 'DA'
@@ -227,6 +231,9 @@ $(document).ready(function () {
                     }
 
                     const estado = daEstadoMeta(row['CodigoEstado'])
+                    const badgeUc = daEsUnidadCentral(row['UnidadCentral'])
+                        ? ' <span class="code-badge" title="Unidad central">UC</span>'
+                        : ''
 
                     return `
                         <div class="card-row">
@@ -234,7 +241,7 @@ $(document).ready(function () {
                             <div class="patient">
                                 <div class="avatar" style="background:${estado.colorAvatar}">${daIniciales(row['Descripcion'])}</div>
                                 <div>
-                                    <p class="patient-name">${row['Descripcion']} <span class="code-badge">${row['Da']}</span></p>
+                                    <p class="patient-name">${row['Descripcion']} <span class="code-badge">${row['Da']}</span>${badgeUc}</p>
                                     <p class="patient-meta">Código DA: ${row['Da']}</p>
                                 </div>
                             </div>
@@ -250,6 +257,7 @@ $(document).ready(function () {
             {data: 'Da', visible: false},
             {data: 'Descripcion', visible: false},
             {data: 'CodigoEstado', visible: false},
+            {data: 'UnidadCentral', visible: false},
             {data: 'IdDa', visible: false, searchable: false}
         ]
     })

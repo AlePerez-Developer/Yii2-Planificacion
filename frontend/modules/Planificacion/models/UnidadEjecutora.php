@@ -5,23 +5,25 @@ namespace app\modules\Planificacion\models;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 use yii\db\Expression;
 
 /**
- * This is the model class for table "UnidadesEjecutoras".
+ * This is the model class for table "pei.UnidadesEjecutoras".
  *
- * @property string $IdUnidadEjecutora
+ * @property string $IdUe
  * @property string $IdDa
  * @property string $Ue
  * @property string $Descripcion
+ * @property bool $Organizacional
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
- * @property Da $das
+ * @property Usuario $usuario
+ * @property Da $da
+ * @property LlavePresupuestaria[] $llavesPresupuestarias
  */
 class UnidadEjecutora extends ActiveRecord
 {
@@ -30,7 +32,7 @@ class UnidadEjecutora extends ActiveRecord
      */
     public static function tableName(): string
     {
-        return 'UnidadesEjecutoras';
+        return 'pei.UnidadesEjecutoras';
     }
 
     /**
@@ -39,17 +41,19 @@ class UnidadEjecutora extends ActiveRecord
     public function rules(): array
     {
         return [
-            [['IdUnidadEjecutora', 'IdDa'], 'string', 'max' => 36],
-            [['IdDa', 'Ue', 'Descripcion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
+            [['IdUe', 'IdDa', 'IdUsuario'], 'string', 'max' => 36],
+            [['IdDa', 'Ue', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['Organizacional'], 'boolean'],
+            [['Organizacional'], 'default', 'value' => 0],
             [['Ue'], 'validateUniqueActiva', 'skipOnError' => true],
             [['FechaHoraRegistro'], 'safe'],
-            [['Ue', 'CodigoUsuario'], 'string', 'max' => 3],
+            [['Ue'], 'string', 'max' => 3],
             [['Ue'], 'match', 'pattern' => '/^\d{3}$/', 'message' => 'La Unidad Ejecutora debe contener exactamente 3 dígitos numéricos.'],
             [['Descripcion'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['IdUnidadEjecutora'], 'unique'],
+            [['IdUe'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
             [['IdDa'], 'exist', 'skipOnError' => true, 'targetClass' => Da::class, 'targetAttribute' => ['IdDa' => 'IdDa']],
         ];
     }
@@ -67,7 +71,7 @@ class UnidadEjecutora extends ActiveRecord
             return;
         }
 
-        $id = $this->IdUnidadEjecutora == null ? '00000000-0000-0000-0000-000000000000' : $this->IdUnidadEjecutora;
+        $id = $this->IdUe == null ? '00000000-0000-0000-0000-000000000000' : $this->IdUe;
 
         $exists = self::find()
             ->where([
@@ -75,7 +79,7 @@ class UnidadEjecutora extends ActiveRecord
                 'IdDa' => $this->IdDa,
                 'CodigoEstado' => 'V',
             ])
-            ->andWhere(['<>', 'IdUnidadEjecutora', $id]) // Evita conflicto consigo mismo en update
+            ->andWhere(['<>', 'IdUe', $id])
             ->exists();
 
         if ($exists) {
@@ -89,54 +93,61 @@ class UnidadEjecutora extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'IdUnidadEjecutora' => 'Id Unidad Ejecutora',
-            'idDa' => 'Id Da',
+            'IdUe' => 'Id Ue',
+            'IdDa' => 'Id Da',
             'Ue' => 'Ue',
             'Descripcion' => 'Descripcion',
+            'Organizacional' => 'Organizacional',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
-            'UeTemp' => 'Ue Temp',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
     /**
-     * Busca un programa específico por código, excluyendo eliminados
-     *
-     * @param string $id
-     * @return UnidadEjecutora|null
+     * Busca una UE por id, excluyendo eliminados.
      */
     public static function listOne(string $id): ?UnidadEjecutora
     {
-        return self::findOne(['IdUnidadEjecutora' => $id, ['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdUe' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
     /**
      * Obtiene todas las unidades ejecutoras activas (no eliminadas)
-     *
-     * @param string $search
-     * @return ActiveQuery
      */
     public static function listAll(string $search = ""): ActiveQuery
     {
         return self::find()->alias('u')
             ->select([
-                'u.IdUnidadEjecutora',
+                'u.IdUe',
                 'd.IdDa',
                 'u.Ue',
                 'u.Descripcion',
+                'u.Organizacional',
                 'u.CodigoEstado',
-                'u.CodigoUsuario',
+                'u.IdUsuario',
                 'd.Da',
-                new Expression("CONCAT(d.Da, '-', Ue) AS [[Compuesto]]")
+                new Expression("CONCAT(d.Da, '-', u.Ue) AS [[Compuesto]]"),
             ])
-            ->joinWith('das d', true, 'INNER JOIN')
+            ->joinWith('da d', true, 'INNER JOIN')
             ->where(['!=', 'u.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andwhere(['like', 'u.Descripcion', $search])
-            ->groupBy(['u.IdUnidadEjecutora', 'd.IdDa', 'd.Da', 'u.Ue', 'u.Descripcion', 'u.CodigoEstado', 'u.CodigoUsuario'])
+            ->andWhere(['like', 'u.Descripcion', $search])
+            ->groupBy([
+                'u.IdUe',
+                'd.IdDa',
+                'd.Da',
+                'u.Ue',
+                'u.Descripcion',
+                'u.Organizacional',
+                'u.CodigoEstado',
+                'u.IdUsuario',
+            ])
             ->orderBy([
                 'd.Da' => SORT_ASC,
-                'Ue' => SORT_ASC,
+                'u.Ue' => SORT_ASC,
             ]);
     }
 
@@ -147,7 +158,7 @@ class UnidadEjecutora extends ActiveRecord
 
     public function usaIngresosGlobales(): bool
     {
-        $codigoDa = (string)($this->das->Da ?? '');
+        $codigoDa = (string)($this->da->Da ?? '');
         return (int)$codigoDa >= 4;
     }
 
@@ -165,9 +176,6 @@ class UnidadEjecutora extends ActiveRecord
 
     /**
      * Alterna el estado del modelo V/C, o fuerza un estado si se envía.
-     *
-     * @param string|null $codigoEstado
-     * @return void
      */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
@@ -183,54 +191,29 @@ class UnidadEjecutora extends ActiveRecord
 
     /**
      * realiza el soft delete de un registro.
-     *
-     * @return void
      */
     public function eliminar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
-
-    /**
-     * Gets query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets query for [[Das]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
-    public function getDas(): ActiveQuery
+    public function getDa(): ActiveQuery
     {
         return $this->hasOne(Da::class, ['IdDa' => 'IdDa']);
     }
 
-    /**
-     * Gets query for [[LlavesPresupuestarias]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getLlavesPresupuestarias(): ActiveQuery
     {
-        return $this->hasMany(LlavePresupuestaria::class, ['IdUnidadEjecutora' => 'IdUnidadEjecutora']);
+        return $this->hasMany(LlavePresupuestaria::class, ['IdUe' => 'IdUe']);
     }
 }

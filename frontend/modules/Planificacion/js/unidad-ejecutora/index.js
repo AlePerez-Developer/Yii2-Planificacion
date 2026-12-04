@@ -73,7 +73,7 @@ function initUeListadoFiltros() {
         const compuesto = (row.Compuesto || '').toLowerCase()
         const descripcion = (row.Descripcion || '').toLowerCase()
         const da = (row.Da || '').toLowerCase()
-        const daDesc = ((row.das && row.das.Descripcion) ? row.das.Descripcion : '').toLowerCase()
+        const daDesc = ((row.da && row.da.Descripcion) ? row.da.Descripcion : '').toLowerCase()
 
         return ue.indexOf(termino) !== -1
             || compuesto.indexOf(termino) !== -1
@@ -129,6 +129,7 @@ $(document).ready(function () {
         if (typeof unidadEjecutora_s2Da !== 'undefined') {
             unidadEjecutora_s2Da.val(null).trigger('change')
         }
+        $('#organizacional').prop('checked', false)
         $('#formUe').trigger('reset')
         idUe = ID_EMPTY_GUID
     }
@@ -161,10 +162,11 @@ $(document).ready(function () {
         }
 
         const datos = new FormData()
-        datos.append('idUnidadEjecutora', idUe)
+        datos.append('idUe', idUe)
         datos.append('idDa', $('#idDa').val())
         datos.append('ue', $('#ue').val())
         datos.append('descripcion', $('#descripcion').val())
+        datos.append('organizacional', $('#organizacional').is(':checked') ? 1 : 0)
 
         const esEdicion = idUe !== ID_EMPTY_GUID
         const accion = esEdicion ? 'actualizar' : 'guardar'
@@ -260,7 +262,7 @@ $(document).ready(function () {
         }
 
         const datos = new FormData()
-        datos.append('idUnidadEjecutora', dt_row.IdUnidadEjecutora)
+        datos.append('idUe', dt_row.IdUe)
         datos.append('codigoEstado', codigoNuevo)
 
         try {
@@ -282,10 +284,10 @@ $(document).ready(function () {
     dtEvents.on('click', '.btn-action-new.delete', function () {
         const objectBtn = $(this)
         const dt_row = dt_ue.row(objectBtn.closest('tr')).data()
-        const idUnidad = dt_row.IdUnidadEjecutora
+        const idUnidad = dt_row.IdUe
 
         const datos = new FormData()
-        datos.append('idUnidadEjecutora', idUnidad)
+        datos.append('idUe', idUnidad)
 
         Swal.fire({
             icon: 'warning',
@@ -319,10 +321,10 @@ $(document).ready(function () {
     dtEvents.on('click', '.btn-action-new.edit', async function () {
         const objectBtn = $(this)
         const dt_row = dt_ue.row(objectBtn.closest('tr')).data()
-        idUe = dt_row.IdUnidadEjecutora
+        idUe = dt_row.IdUe
 
         const datos = new FormData()
-        datos.append('idUnidadEjecutora', idUe)
+        datos.append('idUe', idUe)
 
         try {
             await ajaxPromise({
@@ -336,6 +338,7 @@ $(document).ready(function () {
                 }
                 $('#ue').val(registro.Ue)
                 $('#descripcion').val(registro.Descripcion)
+                $('#organizacional').prop('checked', parseInt(registro.Organizacional, 10) === 1)
                 abrirModalUe(true)
             })
         } catch (err) {
@@ -366,7 +369,7 @@ $(document).ready(function () {
                         ue: function () {
                             return $('#ue').val()
                         },
-                        idUnidadEjecutora: function () {
+                        idUe: function () {
                             return idUe
                         }
                     }

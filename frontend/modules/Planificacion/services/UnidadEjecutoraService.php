@@ -51,8 +51,9 @@ class UnidadEjecutoraService
             'IdDa' => trim($form->idDa),
             'Ue' => trim($form->ue),
             'Descripcion' => mb_strtoupper(trim($form->descripcion), 'UTF-8'),
+            'Organizacional' => (int)$form->organizacional,
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);
@@ -74,6 +75,7 @@ class UnidadEjecutoraService
         $modelo->IdDa = trim($form->idDa);
         $modelo->Ue = trim($form->ue);
         $modelo->Descripcion = mb_strtoupper(trim($form->descripcion), 'UTF-8');
+        $modelo->Organizacional = (int)$form->organizacional;
 
         return $this->validarProcesarModelo($modelo);
     }
@@ -145,7 +147,7 @@ class UnidadEjecutoraService
 
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
-            'data' => $modelo->getAttributes(array('IdUnidadEjecutora', 'IdDa', 'Ue', 'Descripcion')),
+            'data' => $modelo->getAttributes(['IdUe', 'IdDa', 'Ue', 'Descripcion', 'Organizacional']),
         ];
     }
 

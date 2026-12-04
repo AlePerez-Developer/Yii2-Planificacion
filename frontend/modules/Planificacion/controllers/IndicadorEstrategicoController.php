@@ -69,7 +69,7 @@ class IndicadorEstrategicoController extends BaseController
 
     public function actionIndex(): string
     {
-        return $this->render('indicadorEstrategico');
+        return $this->render('index');
     }
 
     /**
@@ -95,7 +95,6 @@ class IndicadorEstrategicoController extends BaseController
             $request = Yii::$app->request;
 
             $form = new IndicadorEstrategicoForm();
-            $form->idPei = yii::$app->contexto->getPei();
             if (!$form->load($request->post(), '') || !$form->validate()) {
                 throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], $form->getErrors(), 400);
             }
@@ -117,7 +116,6 @@ class IndicadorEstrategicoController extends BaseController
 
             $id = $this->obtenerId();
             $form = new IndicadorEstrategicoForm();
-            $form->idPei = yii::$app->contexto->getPei();
             if (!$form->load($request->post(), '') || !$form->validate()) {
                 throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], $form->getErrors(), 400);
             }
@@ -202,7 +200,12 @@ class IndicadorEstrategicoController extends BaseController
             return false;
         }
 
-        return $this->service->verificarCodigo($id,$codigo);
+        $idObjEstrategico = Yii::$app->request->post('idObjEstrategico');
+        if (!$idObjEstrategico) {
+            return false;
+        }
+
+        return $this->service->verificarCodigo($id, $idObjEstrategico, (int)$codigo);
     }
 
     /**

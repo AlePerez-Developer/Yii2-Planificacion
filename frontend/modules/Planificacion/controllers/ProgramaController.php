@@ -84,7 +84,7 @@ class ProgramaController extends BaseController
      */
     public function actionIndex(): string
     {
-        return $this->render('programa');
+        return $this->render('index');
     }
 
     /**

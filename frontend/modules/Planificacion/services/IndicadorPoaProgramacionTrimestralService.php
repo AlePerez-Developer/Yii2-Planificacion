@@ -8,7 +8,7 @@ use app\modules\Planificacion\models\Indicador;
 use app\modules\Planificacion\models\IndicadorPoa;
 use app\modules\Planificacion\models\LlavePresupuestaria;
 use app\modules\Planificacion\models\ObjetivoEspecifico;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorPoaGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorPoaTrimestre;
 use common\models\Estado;
@@ -94,7 +94,7 @@ class IndicadorPoaProgramacionTrimestralService
                 'MetaTercerTrimestre' => 'COALESCE(PT.MetaTercerTrimestre, 0)',
                 'MetaCuartoTrimestre' => 'COALESCE(PT.MetaCuartoTrimestre, 0)',
             ])
-            ->innerJoin(['G' => PeiGestion::tableName()], 'G.IdGestion = PG.IdGestion')
+            ->innerJoin(['G' => PlanEstrategicoInstitucionalGestion::tableName()], 'G.IdGestion = PG.IdGestion')
             ->innerJoin(['LP' => LlavePresupuestaria::tableName()], 'LP.IdLlavePresupuestaria = PG.IdLlavePresupuestaria')
             ->innerJoin(['P' => IndicadorPoa::tableName()], 'P.IdIndicador = PG.IdIndicadorPoa')
             ->innerJoin(['I' => Indicador::tableName()], 'I.IdIndicador = P.IdIndicador')

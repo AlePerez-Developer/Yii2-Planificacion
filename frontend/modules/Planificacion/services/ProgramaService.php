@@ -77,7 +77,7 @@ class ProgramaService
             'Codigo'          => trim($form->codigo),
             'Descripcion'     => mb_strtoupper(trim($form->descripcion), 'UTF-8'),
             'CodigoEstado'    => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario'   => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario'       => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);

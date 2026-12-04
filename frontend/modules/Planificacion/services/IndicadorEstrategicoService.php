@@ -59,7 +59,7 @@ class IndicadorEstrategicoService
     public function listarTodobyObj(string $id): array
     {
         $data = IndicadorEstrategico::listAll()
-            ->andWhere(['I.IdObjEstrategico' => $id])
+            ->andWhere(['IE.IdObjEstrategico' => $id])
             ->orderBy(['Codigo' => SORT_ASC])
             ->asArray()->all();
 
@@ -122,7 +122,7 @@ class IndicadorEstrategicoService
                 'IdCategoriaIndicador' => $form->idCategoriaIndicador,
                 'IdUnidadIndicador' => $form->idUnidadIndicador,
                 'CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario ?? null,
+                'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
             ]);
 
             if (!$indicador->validate()) {
@@ -140,7 +140,6 @@ class IndicadorEstrategicoService
 
             $indicadorEstrategico = new IndicadorEstrategico([
                 'IdIndicador' => $indicador->IdIndicador,
-                'IdPei' => $form->idPei,
                 'IdObjEstrategico' => $form->idObjEstrategico,
                 'IdAccionEstrategica' => $form->idAccionEstrategica,
                 'Codigo' => $form->codigo,
@@ -225,7 +224,7 @@ class IndicadorEstrategicoService
             $indicador->IdTipoResultado = $form->idTipoResultado;
             $indicador->IdCategoriaIndicador = $form->idCategoriaIndicador;
             $indicador->IdUnidadIndicador = $form->idUnidadIndicador;
-            $indicador->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario ?? null;
+            $indicador->IdUsuario = Yii::$app->user->identity->IdUsuario ?? null;
 
             if (!$indicador->validate()) {
                 throw new ValidationException(
@@ -248,7 +247,6 @@ class IndicadorEstrategicoService
                 );
             }
 
-            $indicadorEstrategico->IdPei = $form->idPei;
             $indicadorEstrategico->IdObjEstrategico = $form->idObjEstrategico;
             $indicadorEstrategico->IdAccionEstrategica = $form->idAccionEstrategica;
             $indicadorEstrategico->Codigo = $form->codigo;
@@ -452,9 +450,9 @@ class IndicadorEstrategicoService
      * @param int $codigo
      * @return bool
      */
-    public function verificarCodigo(string $id, int $codigo): bool
+    public function verificarCodigo(string $id, string $idObjEstrategico, int $codigo): bool
     {
-        return IndicadorEstrategicoDao::verificarCodigo($id, $codigo);
+        return IndicadorEstrategicoDao::verificarCodigo($id, $idObjEstrategico, $codigo);
     }
 
     /**

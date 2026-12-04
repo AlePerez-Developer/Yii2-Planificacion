@@ -244,7 +244,7 @@ class UnidadEjecutoraController extends BaseController
      */
     private function obtenerId(): string
     {
-        $id = Yii::$app->request->post('idUnidadEjecutora');
+        $id = Yii::$app->request->post('idUe');
         if (!$id) {
             throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], 'Código Ue no enviado.', 404);
         }
@@ -259,7 +259,7 @@ class UnidadEjecutoraController extends BaseController
      */
     public function actionVerificarCodigo(): bool
     {
-        $id = Yii::$app->request->post('idUnidadEjecutora');
+        $id = Yii::$app->request->post('idUe');
         if (!isset($id)) {
             return false;
         }

@@ -1,6 +1,6 @@
 let llaveFiltroTexto = ''
 let llaveFiltroCodigoEstado = ''
-let llaveFiltroIdUnidadEjecutora = ''
+let llaveFiltroIdUe = ''
 
 function codigoEstadoDesdeEtiquetaLlave(etiqueta) {
     const texto = (etiqueta || '').trim().toLowerCase()
@@ -74,7 +74,7 @@ function initLlaveListadoFiltros() {
 
         const ue = typeof llaveDatosUnidad === 'function' ? llaveDatosUnidad(row) : {}
 
-        if (llaveFiltroIdUnidadEjecutora && (ue.id || row.IdUnidadEjecutora) !== llaveFiltroIdUnidadEjecutora) {
+        if (llaveFiltroIdUe && (ue.id || row.IdUe) !== llaveFiltroIdUe) {
             return false
         }
 
@@ -88,12 +88,14 @@ function initLlaveListadoFiltros() {
 
         const termino = llaveFiltroTexto.toLowerCase()
         const llave = (row.Llave || '').toLowerCase()
+        const descripcionLlave = (row.Descripcion || '').toLowerCase()
         const programa = (row.proyecto && row.proyecto.programa) || {}
         const proyecto = row.proyecto || {}
         const actividad = row.actividad || {}
 
         return coincideBusquedaUnidadLlave(ue, termino)
             || llave.indexOf(termino) !== -1
+            || descripcionLlave.indexOf(termino) !== -1
             || ((programa.Codigo || '').toLowerCase().indexOf(termino) !== -1)
             || ((programa.Descripcion || '').toLowerCase().indexOf(termino) !== -1)
             || ((proyecto.Codigo || '').toLowerCase().indexOf(termino) !== -1)
@@ -126,7 +128,7 @@ function initLlaveListadoFiltros() {
     })
 
     $('#filtroUnidadEjecutora').on('change', function () {
-        llaveFiltroIdUnidadEjecutora = $(this).val() || ''
+        llaveFiltroIdUe = $(this).val() || ''
         aplicarFiltrosTablaLlave()
     })
 }
@@ -158,8 +160,8 @@ $(document).ready(function () {
         if (typeof llavePresupuestaria_s2Actividad !== 'undefined') {
             llavePresupuestaria_s2Actividad.val(null).trigger('change').prop('disabled', true)
         }
-        $('#organizacional').prop('checked', false)
         $('#llave').val('00-000-000-0000-000').removeClass('is-invalid is-valid')
+        $('#descripcion').val('')
         $('#formLlavePresupuestaria').trigger('reset')
         idLlavePresupuestaria = ID_EMPTY_GUID
     }
@@ -191,7 +193,7 @@ $(document).ready(function () {
 
     function actualizarLlave() {
         const partes = [
-            obtenerValorLlave('#idUnidadEjecutora'),
+            obtenerValorLlave('#idUe'),
             obtenerValorLlave('#idPrograma'),
             obtenerValorLlave('#idProyecto'),
             obtenerValorLlave('#idActividad')
@@ -221,12 +223,12 @@ $(document).ready(function () {
 
         const datos = new FormData()
         datos.append('idLlavePresupuestaria', idLlavePresupuestaria)
-        datos.append('idUnidadEjecutora', $('#idUnidadEjecutora').val())
+        datos.append('idUe', $('#idUe').val())
         datos.append('idPrograma', $('#idPrograma').val())
         datos.append('idProyecto', $('#idProyecto').val())
         datos.append('idActividad', $('#idActividad').val())
         datos.append('llave', $('#llave').val())
-        datos.append('esOrganizacional', $('#organizacional').is(':checked') ? '1' : '0')
+        datos.append('descripcion', $('#descripcion').val())
         datos.append('fechaInicio', $('#fechaInicio').val())
 
         const esEdicion = idLlavePresupuestaria !== ID_EMPTY_GUID
@@ -311,7 +313,7 @@ $(document).ready(function () {
         actualizarLlave()
     })
 
-    $('#idUnidadEjecutora, #idPrograma, #idProyecto, #idActividad').on('change', function () {
+    $('#idUe, #idPrograma, #idProyecto, #idActividad').on('change', function () {
         actualizarLlave()
         if (todosLosSelectsTienenValor()) {
             $('#formLlavePresupuestaria').validate().element('#idActividad')
@@ -419,7 +421,7 @@ $(document).ready(function () {
                 spinnerBtn: objectBtn,
             }).then(async function (data) {
                 const obj = data.data
-                llavePresupuestaria_s2UnidadEjecutora.val(obj.IdUnidadEjecutora).trigger('change.select2')
+                llavePresupuestaria_s2UnidadEjecutora.val(obj.IdUe).trigger('change.select2')
 
                 llavePresupuestaria_s2Programa.val(obj.IdPrograma).trigger('change.select2')
 
@@ -429,10 +431,14 @@ $(document).ready(function () {
                 await populateS2Proyectos(obj.IdPrograma, llavePresupuestaria_s2Proyecto, obj.IdProyecto)
                 await populateS2Actividades(obj.IdPrograma, llavePresupuestaria_s2Actividad, obj.IdActividad)
 
-                $('#organizacional').prop('checked', obj.esOrganizacional === 1 || obj.esOrganizacional === '1')
+                $('#descripcion').val(obj.Descripcion || '')
                 const fechaInicio = obj.FechaInicio || ''
                 $('#fechaInicio').val(fechaInicio.split(' ')[0])
-                actualizarLlave()
+                if (obj.Llave) {
+                    $('#llave').val(obj.Llave)
+                } else {
+                    actualizarLlave()
+                }
                 abrirModalLlave(true)
             })
         } catch (err) {
@@ -443,7 +449,7 @@ $(document).ready(function () {
     $('#formLlavePresupuestaria').validate({
         ignore: [],
         rules: {
-            idUnidadEjecutora: {
+            idUe: {
                 required: true
             },
             idPrograma: {
@@ -460,8 +466,8 @@ $(document).ready(function () {
                     type: 'post',
                     dataType: 'json',
                     data: {
-                        idUnidadEjecutora: function () {
-                            return $('#idUnidadEjecutora').val()
+                        idUe: function () {
+                            return $('#idUe').val()
                         },
                         idPrograma: function () {
                             return $('#idPrograma').val()
@@ -480,10 +486,13 @@ $(document).ready(function () {
             },
             fechaInicio: {
                 required: true
+            },
+            descripcion: {
+                maxlength: 500
             }
         },
         messages: {
-            idUnidadEjecutora: {
+            idUe: {
                 required: 'Debe seleccionar una unidad ejecutora'
             },
             idPrograma: {

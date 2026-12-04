@@ -2,59 +2,49 @@
 
 namespace app\modules\Planificacion\models;
 
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 use common\models\Estado;
 use yii\db\ActiveRecord;
 use yii\db\ActiveQuery;
-use Yii;
 
 /**
- * This is the model class for table "PeiGestion".
+ * Modelo para la tabla "pei.PlanesEstrategicosInstitucionales_Gestiones".
  *
  * @property string $IdGestion
  * @property string $IdPei
  * @property int $Gestion
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
- * @property Pei $idPei
+ * @property Usuario $usuario
+ * @property PlanEstrategicoInstitucional $planEstrategicoInstitucional
  */
-class PeiGestion extends ActiveRecord
+class PlanEstrategicoInstitucionalGestion extends ActiveRecord
 {
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName(): string
     {
-        return 'PeiGestion';
+        return 'pei.PlanesEstrategicosInstitucionales_Gestiones';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules(): array
     {
         return [
-            [['IdGestion', 'IdPei'], 'string'],
-            [['IdPei', 'Gestion', 'CodigoUsuario'], 'required'],
+            [['IdGestion', 'IdPei', 'IdUsuario'], 'string'],
+            [['IdPei', 'Gestion', 'IdUsuario'], 'required'],
             [['Gestion'], 'integer'],
             [['FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
+            [['IdGestion', 'IdPei', 'IdUsuario'], 'string', 'max' => 36],
             [['IdGestion'], 'unique'],
             [['IdPei', 'Gestion'], 'unique', 'targetAttribute' => ['IdPei', 'Gestion'], 'message' => 'ya existe una programacion de gestion con esos datos'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
-            [['IdPei'], 'exist', 'skipOnError' => true, 'targetClass' => PeI::class, 'targetAttribute' => ['IdPei' => 'IdPei']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
+            [['IdPei'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucional::class, 'targetAttribute' => ['IdPei' => 'IdPei']],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels(): array
     {
         return [
@@ -63,12 +53,12 @@ class PeiGestion extends ActiveRecord
             'Gestion' => 'Gestion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
     /**
-     * @return ActiveQuery<PeiGestion>
+     * @return ActiveQuery<PlanEstrategicoInstitucionalGestion>
      */
     public static function listAll(): ActiveQuery
     {
@@ -76,28 +66,30 @@ class PeiGestion extends ActiveRecord
             ->select([
                 'G.IdGestion',
                 'IdPei',
-                'Gestion'
+                'Gestion',
             ])
             ->where(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->groupBy(['G.IdGestion','G.IdPei','G.Gestion'])
+            ->groupBy(['G.IdGestion', 'G.IdPei', 'G.Gestion'])
             ->orderBy(['G.Gestion' => SORT_ASC]);
     }
 
     /**
-     * Gets query for [[IdPei]].
-     *
-     * @return ActiveQuery
+     * @noinspection PhpUnused
+     */
+    public function getPlanEstrategicoInstitucional(): ActiveQuery
+    {
+        return $this->hasOne(PlanEstrategicoInstitucional::class, ['IdPei' => 'IdPei']);
+    }
+
+    /**
      * @noinspection PhpUnused
      */
     public function getIdPei(): ActiveQuery
     {
-        return $this->hasOne(Pei::class, ['IdPei' => 'IdPei']);
+        return $this->hasOne(PlanEstrategicoInstitucional::class, ['IdPei' => 'IdPei']);
     }
 
     /**
-     * Gets a query for [[GestionProgramacion]].
-     *
-     * @return ActiveQuery
      * @noinspection PhpUnused
      */
     public function getGestionProgramacion(): ActiveQuery
@@ -110,23 +102,13 @@ class PeiGestion extends ActiveRecord
         return $this->hasMany(ItemGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets a query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 }

@@ -17,7 +17,7 @@ $this->registerJsFile("@planificacionModule/js/obj-estrategico/dt-declaration.js
         ]
 ]);
 
-$this->registerJsFile("@planificacionModule/js/obj-estrategico/ObjEstrategico.js", [
+$this->registerJsFile("@planificacionModule/js/obj-estrategico/index.js", [
         'depends' => [
                 JqueryAsset::class
         ]

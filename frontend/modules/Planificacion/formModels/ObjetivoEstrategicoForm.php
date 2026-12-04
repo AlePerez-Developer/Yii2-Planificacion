@@ -4,6 +4,8 @@ namespace app\modules\Planificacion\formModels;
 use yii\base\Model;
 
 /**
+ * idAreaEstrategica: solo UX / validación de cascada; no se persiste.
+ *
  * @property string $idAreaEstrategica
  * @property string $idPoliticaEstrategica
  * @property integer $codigo

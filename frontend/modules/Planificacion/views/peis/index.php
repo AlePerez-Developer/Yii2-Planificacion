@@ -1,18 +1,21 @@
 <?php
+
+use frontend\assets\AppAsset;
 use yii\web\JqueryAsset;
 
 app\modules\Planificacion\assets\PlanificacionAsset::register($this);
 
 $this->registerJsFile("@planificacionModule/js/peis/index.js", [
     'depends' => [
-        JqueryAsset::class
-    ]
+        JqueryAsset::class,
+        AppAsset::class,
+    ],
 ]);
 
 $this->registerJsFile("@planificacionModule/js/peis/dt-declaration.js", [
     'depends' => [
-        JqueryAsset::class
-    ]
+        JqueryAsset::class,
+    ],
 ]);
 
 $this->title = 'Planificación Institucional';
@@ -38,7 +41,7 @@ $this->params['actions'] =
      </button>';
 
 $this->params['breadcrumbs'][] = [
-    'label' => '/ Peis'
+    'label' => '/ Peis',
 ];
 ?>
 

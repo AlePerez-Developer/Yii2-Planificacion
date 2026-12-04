@@ -109,6 +109,7 @@ $(document).ready(function () {
             $(this).removeClass('is-invalid is-valid');
         });
         $('#formDa').trigger("reset");
+        $('#unidadCentral').prop('checked', false)
         idDa = '00000000-0000-0000-0000-000000000000';
     }
 
@@ -143,6 +144,7 @@ $(document).ready(function () {
         datos.append('idDa', idDa)
         datos.append('da', $('#da').val())
         datos.append('descripcion', $('#descripcion').val())
+        datos.append('unidadCentral', $('#unidadCentral').is(':checked') ? 1 : 0)
 
         const esEdicion = idDa !== '00000000-0000-0000-0000-000000000000'
         const accion = esEdicion ? 'actualizar' : 'guardar'
@@ -317,6 +319,7 @@ $(document).ready(function () {
                 const registro = data.data
                 $('#da').val(registro.Da)
                 $('#descripcion').val(registro.Descripcion)
+                $('#unidadCentral').prop('checked', parseInt(registro.UnidadCentral, 10) === 1)
                 abrirModalDa(true)
             });
         } catch (err) {

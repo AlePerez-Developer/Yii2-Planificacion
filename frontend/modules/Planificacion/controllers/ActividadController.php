@@ -77,7 +77,7 @@ class ActividadController extends BaseController
 
     public function actionIndex(): string
     {
-        return $this->render('actividad');
+        return $this->render('index');
     }
 
     /**

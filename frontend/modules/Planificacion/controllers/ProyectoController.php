@@ -78,7 +78,7 @@ class ProyectoController extends BaseController
 
     public function actionIndex(): string
     {
-        return $this->render('proyecto');
+        return $this->render('index');
     }
 
     /**

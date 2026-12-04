@@ -6,7 +6,7 @@ use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\formModels\ProgramacionIndicadorMetaAnualGlobalForm;
 use app\modules\Planificacion\models\IndicadorEstrategico;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorMetaAnualGlobal;
 use app\modules\Planificacion\models\ProgramacionIndicadorTrimestre;
@@ -36,7 +36,7 @@ class ProgramacionIndicadorMetaAnualGlobalService
                 'pg.IdIndicador',
                 'MetaProgramada' => new Expression('ISNULL(SUM(pg.Meta), 0)'),
             ])
-            ->innerJoin(['g' => PeiGestion::tableName()], 'g.IdGestion = pg.IdGestion')
+            ->innerJoin(['g' => PlanEstrategicoInstitucionalGestion::tableName()], 'g.IdGestion = pg.IdGestion')
             ->where(['g.IdPei' => $idPei])
             ->andWhere(['<>', 'g.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->groupBy(['pg.IdIndicador'])
@@ -73,7 +73,7 @@ class ProgramacionIndicadorMetaAnualGlobalService
             );
         }
 
-        $gestiones = PeiGestion::listAll()
+        $gestiones = PlanEstrategicoInstitucionalGestion::listAll()
             ->andWhere(['G.IdPei' => $idPei])
             ->orderBy(['G.Gestion' => SORT_ASC])
             ->asArray()
@@ -180,7 +180,7 @@ class ProgramacionIndicadorMetaAnualGlobalService
 
         $metaProgramada = (float)ProgramacionIndicadorMetaAnualGlobal::find()
             ->alias('pg')
-            ->innerJoin(['g' => PeiGestion::tableName()], 'g.IdGestion = pg.IdGestion')
+            ->innerJoin(['g' => PlanEstrategicoInstitucionalGestion::tableName()], 'g.IdGestion = pg.IdGestion')
             ->where(['pg.IdIndicador' => $form->idIndicador])
             ->andWhere(['g.IdPei' => Yii::$app->contexto->getPei()])
             ->andWhere(['<>', 'g.CodigoEstado', Estado::ESTADO_ELIMINADO])
@@ -253,9 +253,9 @@ class ProgramacionIndicadorMetaAnualGlobalService
     /**
      * @throws ValidationException
      */
-    private function obtenerGestionValidada(string $idGestion): PeiGestion
+    private function obtenerGestionValidada(string $idGestion): PlanEstrategicoInstitucionalGestion
     {
-        $modelo = PeiGestion::find()
+        $modelo = PlanEstrategicoInstitucionalGestion::find()
             ->where(['IdGestion' => $idGestion])
             ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->one();

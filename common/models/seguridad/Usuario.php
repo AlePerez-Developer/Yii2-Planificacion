@@ -1,10 +1,11 @@
 <?php
 
 namespace common\models\seguridad;
+use app\modules\Planificacion\models\Da;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use common\models\seguridad\EstadosPoa;
 use app\modules\Planificacion\models\LlavePresupuestaria;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use common\models\Estado;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
@@ -112,7 +113,7 @@ class Usuario extends ActiveRecord implements IdentityInterface
 
     public function getGestionesPermitidas()
     {
-        return PeiGestion::find()
+        return PlanEstrategicoInstitucionalGestion::find()
             ->alias('g')
             ->innerJoin(
                 'seguridad.UsuarioUnidadGestionEstado uge',
@@ -151,16 +152,16 @@ class Usuario extends ActiveRecord implements IdentityInterface
     {
         return UnidadEjecutora::find()
             ->select([
-                'l.IdUnidadEjecutora',
+                'l.IdUe',
                 new Expression("CONCAT(d.Da, '-', Ue, ' : ', l.Descripcion) AS [[Compuesto]]")
             ])
             ->alias('l')
             ->innerJoin(
                 'seguridad.UsuarioUnidadGestionEstado uge',
-                'uge.IdUnidadEjecutora = l.IdUnidadEjecutora'
+                'uge.IdUnidadEjecutora = l.IdUe'
             )
             ->innerJoin(
-                'Das d',
+                ['d' => Da::tableName()],
                 'd.IdDa = l.IdDa'
             )
             ->where([

@@ -20,7 +20,7 @@ use yii\db\ActiveQuery;
  *
  * @property Estado $codigoEstado
  * @property Usuario $codigoUsuario
- * @property PeiGestion $idGestion
+ * @property PlanEstrategicoInstitucionalGestion $idGestion
  * @property IndicadorEstrategico $idIndicadorEstrategico
  */
 
@@ -50,7 +50,7 @@ class IndicadorEstrategicoProgramacionGestion extends ActiveRecord
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
             [['IdIndicadorEstrategico'], 'exist', 'skipOnError' => true, 'targetClass' => IndicadorEstrategico::class, 'targetAttribute' => ['IdIndicadorEstrategico' => 'IdIndicadorEstrategico']],
-            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PeiGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
         ];
     }
 
@@ -98,7 +98,7 @@ class IndicadorEstrategicoProgramacionGestion extends ActiveRecord
      */
     public function getIdGestion(): ActiveQuery
     {
-        return $this->hasOne(PeiGestion::class, ['IdGestion' => 'IdGestion']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
     /**

@@ -6,7 +6,7 @@ use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\formModels\UsuarioAsignacionForm;
 use app\modules\Planificacion\formModels\UsuarioSeguridadForm;
-use app\modules\Planificacion\models\PeiGestion;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use common\models\Estado;
 use common\models\seguridad\EstadosPoa;
@@ -49,7 +49,7 @@ class UsuarioSeguridadService
                 ->orderBy(['Orden' => SORT_ASC])
                 ->asArray()
                 ->all(),
-            'gestiones' => PeiGestion::find()
+            'gestiones' => PlanEstrategicoInstitucionalGestion::find()
                 ->select(['IdGestion', 'Gestion'])
                 ->where(['CodigoEstado' => Estado::ESTADO_VIGENTE])
                 ->orderBy(['Gestion' => SORT_DESC])
@@ -167,7 +167,7 @@ class UsuarioSeguridadService
             ])
             ->innerJoin(['UE' => UnidadEjecutora::tableName()], 'UE.IdUnidadEjecutora = A.IdUnidadEjecutora')
             ->innerJoin(['D' => 'Das'], 'D.IdDa = UE.IdDa')
-            ->innerJoin(['G' => PeiGestion::tableName()], 'G.IdGestion = A.IdGestion')
+            ->innerJoin(['G' => PlanEstrategicoInstitucionalGestion::tableName()], 'G.IdGestion = A.IdGestion')
             ->innerJoin(['E' => EstadosPoa::tableName()], 'E.IdEstadoPoa = A.IdEstadoPoa')
             ->where(['A.IdUsuario' => $id])
             ->andWhere(['<>', 'A.CodigoEstado', Estado::ESTADO_ELIMINADO])
