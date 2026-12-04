@@ -97,6 +97,14 @@ class PlanEstrategicoInstitucionalGestion extends ActiveRecord
         return $this->hasMany(ProgramacionIndicadorGestion::class, ['IdGestion' => 'IdGestion']);
     }
 
+    /**
+     * @noinspection PhpUnused
+     */
+    public function getProgramacionesMetasGestiones(): ActiveQuery
+    {
+        return $this->hasMany(ProgramacionIndicadorMetaGestion::class, ['IdGestion' => 'IdGestion']);
+    }
+
     public function getItemsGestiones(): ActiveQuery
     {
         return $this->hasMany(ItemGestion::class, ['IdGestion' => 'IdGestion']);

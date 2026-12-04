@@ -4,22 +4,21 @@ namespace app\modules\Planificacion\services;
 
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
-use app\modules\Planificacion\formModels\ProgramacionIndicadorMetaAnualGlobalForm;
+use app\modules\Planificacion\formModels\ProgramacionIndicadorMetaGestionForm;
 use app\modules\Planificacion\models\IndicadorEstrategico;
 use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
-use app\modules\Planificacion\models\ProgramacionIndicadorMetaAnualGlobal;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaGestion;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaLlave;
 use app\modules\Planificacion\models\ProgramacionIndicadorTrimestre;
 use common\models\Estado;
 use Yii;
 use yii\db\Exception;
 use yii\db\Expression;
+use yii\db\Query;
 
-class ProgramacionIndicadorMetaAnualGlobalService
+class ProgramacionIndicadorMetaGestionService
 {
-    /**
-     * Lista indicadores estratégicos con meta total y meta programada global.
-     */
     public function listarIndicadores(): array
     {
         $idPei = Yii::$app->contexto->getPei();
@@ -30,7 +29,7 @@ class ProgramacionIndicadorMetaAnualGlobalService
             ->asArray()
             ->all();
 
-        $sumas = ProgramacionIndicadorMetaAnualGlobal::find()
+        $sumas = ProgramacionIndicadorMetaGestion::find()
             ->alias('pg')
             ->select([
                 'pg.IdIndicador',
@@ -45,11 +44,11 @@ class ProgramacionIndicadorMetaAnualGlobalService
 
         $map = [];
         foreach ($sumas as $suma) {
-            $map[$suma['IdIndicador']] = (float)$suma['MetaProgramada'];
+            $map[$suma['IdIndicador']] = (int)$suma['MetaProgramada'];
         }
 
         foreach ($data as &$row) {
-            $row['MetaProgramada'] = $map[$row['IdIndicador']] ?? 0.0;
+            $row['MetaProgramada'] = $map[$row['IdIndicador']] ?? 0;
         }
         unset($row);
 
@@ -57,8 +56,6 @@ class ProgramacionIndicadorMetaAnualGlobalService
     }
 
     /**
-     * Lista gestiones del PEI activo con la meta asignada al indicador.
-     *
      * @throws ValidationException
      */
     public function listarGestionesPorIndicador(string $idIndicador): array
@@ -79,8 +76,8 @@ class ProgramacionIndicadorMetaAnualGlobalService
             ->asArray()
             ->all();
 
-        $programadas = ProgramacionIndicadorMetaAnualGlobal::find()
-            ->select(['IdGestion', 'IdProgramcion', 'Meta'])
+        $programadas = ProgramacionIndicadorMetaGestion::find()
+            ->select(['IdGestion', 'IdProgramacionMetagestion', 'Meta'])
             ->where(['IdIndicador' => $idIndicador])
             ->asArray()
             ->all();
@@ -90,15 +87,16 @@ class ProgramacionIndicadorMetaAnualGlobalService
             $porGestion[$item['IdGestion']] = $item;
         }
 
-        $metaIndicador = (float)($indicador->indicador->Meta ?? 0);
-        $totalProgramado = 0.0;
+        $metaIndicador = (int)($indicador->indicador->Meta ?? 0);
+        $totalProgramado = 0;
 
         foreach ($gestiones as &$gestion) {
             $prog = $porGestion[$gestion['IdGestion']] ?? null;
-            $meta = $prog ? (float)$prog['Meta'] : 0.0;
+            $meta = $prog ? (int)$prog['Meta'] : 0;
             $totalProgramado += $meta;
             $gestion['Meta'] = $meta;
-            $gestion['IdProgramcion'] = $prog['IdProgramcion'] ?? null;
+            $gestion['IdProgramacionMetagestion'] = $prog['IdProgramacionMetagestion'] ?? null;
+            $gestion['IdProgramcion'] = $gestion['IdProgramacionMetagestion'];
             $gestion['TieneProgramacion'] = $prog ? 1 : 0;
         }
         unset($gestion);
@@ -112,17 +110,15 @@ class ProgramacionIndicadorMetaAnualGlobalService
     }
 
     /**
-     * Guarda o actualiza la meta de una gestión para un indicador.
-     *
      * @throws Exception
      * @throws ValidationException
      */
-    public function guardarMeta(ProgramacionIndicadorMetaAnualGlobalForm $form): array
+    public function guardarMeta(ProgramacionIndicadorMetaGestionForm $form): array
     {
         $indicador = $this->obtenerIndicadorValidado($form->idIndicador);
         $gestion = $this->obtenerGestionValidada($form->idGestion);
 
-        $metaNueva = (float)$form->meta;
+        $metaNueva = (int)$form->meta;
         if ($metaNueva < 0) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
@@ -131,13 +127,13 @@ class ProgramacionIndicadorMetaAnualGlobalService
             );
         }
 
-        $metaIndicador = (float)($indicador->indicador->Meta ?? 0);
-        $sumaOtras = (float)ProgramacionIndicadorMetaAnualGlobal::find()
+        $metaIndicador = (int)($indicador->indicador->Meta ?? 0);
+        $sumaOtras = (int)ProgramacionIndicadorMetaGestion::find()
             ->where(['IdIndicador' => $form->idIndicador])
             ->andWhere(['<>', 'IdGestion', $form->idGestion])
             ->sum('Meta');
 
-        if (($sumaOtras + $metaNueva) > $metaIndicador + 0.00001) {
+        if (($sumaOtras + $metaNueva) > $metaIndicador) {
             $disponible = max(0, $metaIndicador - $sumaOtras);
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
@@ -146,15 +142,15 @@ class ProgramacionIndicadorMetaAnualGlobalService
             );
         }
 
-        $modelo = ProgramacionIndicadorMetaAnualGlobal::listOne($form->idIndicador, $form->idGestion);
-        $metaActual = $modelo ? (float)$modelo->Meta : 0.0;
+        $modelo = ProgramacionIndicadorMetaGestion::listOne($form->idIndicador, $form->idGestion);
+        $metaActual = $modelo ? (int)$modelo->Meta : 0;
 
-        if ($metaNueva < $metaActual - 0.00001) {
+        if ($metaNueva < $metaActual) {
             $this->validarReduccionMeta($form->idIndicador, $form->idGestion);
         }
 
         if (!$modelo) {
-            $modelo = new ProgramacionIndicadorMetaAnualGlobal([
+            $modelo = new ProgramacionIndicadorMetaGestion([
                 'IdIndicador' => $form->idIndicador,
                 'IdGestion' => $gestion->IdGestion,
             ]);
@@ -178,7 +174,7 @@ class ProgramacionIndicadorMetaAnualGlobalService
             );
         }
 
-        $metaProgramada = (float)ProgramacionIndicadorMetaAnualGlobal::find()
+        $metaProgramada = (int)ProgramacionIndicadorMetaGestion::find()
             ->alias('pg')
             ->innerJoin(['g' => PlanEstrategicoInstitucionalGestion::tableName()], 'g.IdGestion = pg.IdGestion')
             ->where(['pg.IdIndicador' => $form->idIndicador])
@@ -189,7 +185,8 @@ class ProgramacionIndicadorMetaAnualGlobalService
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
             'data' => [
-                'idProgramcion' => $modelo->IdProgramcion,
+                'idProgramacionMetagestion' => $modelo->IdProgramacionMetagestion,
+                'idProgramcion' => $modelo->IdProgramacionMetagestion,
                 'meta' => $metaNueva,
                 'metaIndicador' => $metaIndicador,
                 'metaProgramada' => $metaProgramada,
@@ -200,20 +197,31 @@ class ProgramacionIndicadorMetaAnualGlobalService
     }
 
     /**
-     * No permite reducir la meta global si ya hay programación anual o trimestral.
-     *
      * @throws ValidationException
      */
     private function validarReduccionMeta(string $idIndicador, string $idGestion): void
     {
-        $tieneAnual = ProgramacionIndicadorGestion::find()
+        $tieneAnual = ProgramacionIndicadorMetaLlave::find()
+            ->alias('pl')
+            ->innerJoin(['mg' => ProgramacionIndicadorMetaGestion::tableName()], 'mg.IdProgramacionMetagestion = pl.IdProgramacionMetagestion')
             ->where([
-                'IdIndicadorEstrategico' => $idIndicador,
-                'IdGestion' => $idGestion,
+                'mg.IdIndicador' => $idIndicador,
+                'mg.IdGestion' => $idGestion,
+            ])
+            ->andWhere(['<>', 'pl.CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->exists();
+
+        $tieneTrimestralNueva = (new Query())
+            ->from(['t' => 'pei.Programaciones_Indicadores_Trimestrales'])
+            ->innerJoin(['pl' => ProgramacionIndicadorMetaLlave::tableName()], 'pl.IdProgramacionMetaLLlave = t.IdProgramacionMetaLLlave')
+            ->innerJoin(['mg' => ProgramacionIndicadorMetaGestion::tableName()], 'mg.IdProgramacionMetagestion = pl.IdProgramacionMetagestion')
+            ->where([
+                'mg.IdIndicador' => $idIndicador,
+                'mg.IdGestion' => $idGestion,
             ])
             ->exists();
 
-        $tieneTrimestral = ProgramacionIndicadorTrimestre::find()
+        $tieneTrimestralLegacy = ProgramacionIndicadorTrimestre::find()
             ->alias('t')
             ->innerJoin(
                 ['p' => ProgramacionIndicadorGestion::tableName()],
@@ -225,7 +233,7 @@ class ProgramacionIndicadorMetaAnualGlobalService
             ])
             ->exists();
 
-        if ($tieneAnual || $tieneTrimestral) {
+        if ($tieneAnual || $tieneTrimestralNueva || $tieneTrimestralLegacy) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_EN_USO'],
                 'No se puede reducir la programación global porque ya existe programación anual y/o trimestral. Primero elimine o reinicie esas programaciones.',
@@ -279,11 +287,8 @@ class ProgramacionIndicadorMetaAnualGlobalService
         return $modelo;
     }
 
-    private function formatoMeta(float $valor): string
+    private function formatoMeta(int $valor): string
     {
-        if (floor($valor) == $valor) {
-            return (string)(int)$valor;
-        }
-        return rtrim(rtrim(number_format($valor, 2, '.', ''), '0'), '.');
+        return (string)$valor;
     }
 }

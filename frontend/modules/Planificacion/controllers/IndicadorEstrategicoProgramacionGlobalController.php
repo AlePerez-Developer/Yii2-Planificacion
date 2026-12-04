@@ -4,8 +4,8 @@ namespace app\modules\Planificacion\controllers;
 
 use app\controllers\BaseController;
 use app\modules\Planificacion\common\exceptions\ValidationException;
-use app\modules\Planificacion\formModels\ProgramacionIndicadorMetaAnualGlobalForm;
-use app\modules\Planificacion\services\ProgramacionIndicadorMetaAnualGlobalService;
+use app\modules\Planificacion\formModels\ProgramacionIndicadorMetaGestionForm;
+use app\modules\Planificacion\services\ProgramacionIndicadorMetaGestionService;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\web\BadRequestHttpException;
@@ -18,9 +18,9 @@ class IndicadorEstrategicoProgramacionGlobalController extends BaseController
 {
     protected array $accionesSinValidacion = ['index'];
 
-    private ProgramacionIndicadorMetaAnualGlobalService $service;
+    private ProgramacionIndicadorMetaGestionService $service;
 
-    public function __construct($id, $module, ProgramacionIndicadorMetaAnualGlobalService $service, $config = [])
+    public function __construct($id, $module, ProgramacionIndicadorMetaGestionService $service, $config = [])
     {
         $this->service = $service;
         parent::__construct($id, $module, $config);
@@ -101,7 +101,7 @@ class IndicadorEstrategicoProgramacionGlobalController extends BaseController
     public function actionGuardarMeta(): array
     {
         return $this->withTryCatch(function () {
-            $form = new ProgramacionIndicadorMetaAnualGlobalForm();
+            $form = new ProgramacionIndicadorMetaGestionForm();
             if (!$form->load(Yii::$app->request->post(), '') || !$form->validate()) {
                 throw new ValidationException(
                     Yii::$app->params['ERROR_ENVIO_DATOS'],

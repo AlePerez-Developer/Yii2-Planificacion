@@ -11,7 +11,7 @@ $this->registerJsFile('@planificacionModule/js/indicador-estrategico-programacio
 $this->registerJsFile('@planificacionModule/js/indicador-estrategico-programacion-anual/s2-declaration.js', [
     'depends' => [JqueryAsset::class],
 ]);
-$this->registerJsFile('@planificacionModule/js/indicador-estrategico-programacion-anual/programacion.js', [
+$this->registerJsFile('@planificacionModule/js/indicador-estrategico-programacion-anual/index.js', [
     'depends' => [JqueryAsset::class],
 ]);
 $this->registerCssFile('@planificacionModule/css/indicador-estrategico-programacion-anual/style.css', [

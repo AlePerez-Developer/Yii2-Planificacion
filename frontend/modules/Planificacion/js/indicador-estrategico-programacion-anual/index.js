@@ -81,7 +81,7 @@ $(document).ready(function () {
         const gestion = objectBtn.data('gestion')
         const dt_table = tabla.DataTable()
         const dt_row = dt_table.row(objectBtn.closest('tr')).data()
-        const rowId = dt_row.IdProgramacionIndicadorGestion
+        const rowId = dt_row.IdProgramacionMetaLLlave || dt_row.IdProgramacionIndicadorGestion
         const idIndicadorEstrategico = dt_row.IdIndicador
 
         const datos = new FormData()
@@ -141,7 +141,7 @@ $(document).ready(function () {
             return
         }
 
-        const rowId = dt_row.IdProgramacionIndicadorGestion
+        const rowId = dt_row.IdProgramacionMetaLLlave || dt_row.IdProgramacionIndicadorGestion
         const idIndicadorEstrategico = dt_row.IdIndicador
         const codigo = objectInput.data('codigoindicador')
         const gestion = objectInput.data('gestion')

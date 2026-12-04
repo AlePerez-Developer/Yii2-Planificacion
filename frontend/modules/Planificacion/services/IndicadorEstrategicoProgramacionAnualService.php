@@ -3,8 +3,8 @@
 namespace app\modules\Planificacion\services;
 
 use app\modules\Planificacion\common\exceptions\ValidationException;
-use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
-use app\modules\Planificacion\models\ProgramacionIndicadorMetaAnualGlobal;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaGestion;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaLlave;
 use app\modules\Planificacion\models\AsignacionIndicadorDireccionAdministrativa;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\models\IndicadorEstrategico;
@@ -30,36 +30,48 @@ class IndicadorEstrategicoProgramacionAnualService
 
     public function listarTodo(string $idGestion): array
     {
-        $data = ProgramacionIndicadorGestion::listAllbyGestion()
-            ->andWhere(['IdGestion' => $idGestion])
+        $data = ProgramacionIndicadorMetaLlave::listAllByGestion()
+            ->andWhere(['G.IdGestion' => $idGestion])
             ->asArray()
             ->all();
         return ResponseHelper::success($data, 'Listado de PEIs obtenido.');
     }
 
-    public function listarUno(string $id): ?ProgramacionIndicadorGestion
+    public function listarUno(string $id): ?ProgramacionIndicadorMetaLlave
     {
-        return ProgramacionIndicadorGestion::listOne($id);
+        return ProgramacionIndicadorMetaLlave::listOne($id);
     }
 
-    /**
-     * Indicadores del objetivo con meta global (MetaAnualGlobal) y meta programada en llaves.
-     */
     public function listarIndicadoresbyObjConProgramacion(string $id): array
     {
         $idPei = Yii::$app->contexto->getPei();
 
         $data = IndicadorEstrategico::listAll()
-            ->addSelect([
-                'MetaProgramada' => new Expression('ISNULL(SUM(Ip.MetaProgramada), 0)'),
-            ])
-            ->joinWith('programacionesIndicadoresGestiones Ip')
-            ->andWhere(['I.IdObjEstrategico' => $id])
-            ->orderBy(['Codigo' => SORT_ASC])
+            ->andWhere(['IE.IdObjEstrategico' => $id])
+            ->orderBy(['IE.Codigo' => SORT_ASC])
             ->asArray()
             ->all();
 
-        $metasGlobales = ProgramacionIndicadorMetaAnualGlobal::find()
+        $sumasProgramadas = ProgramacionIndicadorMetaLlave::find()
+            ->alias('pl')
+            ->select([
+                'mg.IdIndicador',
+                'MetaProgramada' => new Expression('ISNULL(SUM(pl.Meta), 0)'),
+            ])
+            ->innerJoin(['mg' => ProgramacionIndicadorMetaGestion::tableName()], 'mg.IdProgramacionMetagestion = pl.IdProgramacionMetagestion')
+            ->innerJoin(['ie' => IndicadorEstrategico::tableName()], 'ie.IdIndicador = mg.IdIndicador')
+            ->where(['ie.IdObjEstrategico' => $id])
+            ->andWhere(['<>', 'pl.CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->groupBy(['mg.IdIndicador'])
+            ->asArray()
+            ->all();
+
+        $mapProgramada = [];
+        foreach ($sumasProgramadas as $item) {
+            $mapProgramada[$item['IdIndicador']] = (int)$item['MetaProgramada'];
+        }
+
+        $metasGlobales = ProgramacionIndicadorMetaGestion::find()
             ->alias('mg')
             ->select([
                 'mg.IdIndicador',
@@ -74,14 +86,13 @@ class IndicadorEstrategicoProgramacionAnualService
 
         $mapGlobal = [];
         foreach ($metasGlobales as $item) {
-            $mapGlobal[$item['IdIndicador']] = (float)$item['MetaGlobal'];
+            $mapGlobal[$item['IdIndicador']] = (int)$item['MetaGlobal'];
         }
 
         foreach ($data as &$row) {
-            $row['MetaGlobal'] = $mapGlobal[$row['IdIndicador']] ?? 0.0;
-            // Compatibilidad con UI previa que leía Meta
+            $row['MetaGlobal'] = $mapGlobal[$row['IdIndicador']] ?? 0;
             $row['Meta'] = $row['MetaGlobal'];
-            $row['MetaProgramada'] = (float)($row['MetaProgramada'] ?? 0);
+            $row['MetaProgramada'] = $mapProgramada[$row['IdIndicador']] ?? 0;
         }
         unset($row);
 
@@ -92,22 +103,21 @@ class IndicadorEstrategicoProgramacionAnualService
     {
         $data = PlanEstrategicoInstitucionalGestion::listAll()
             ->addSelect([
-                'MetaProgramada' => new Expression('ISNULL(SUM(Ip.MetaProgramada), 0)'),
-                'MetaGlobal' => new Expression('ISNULL(MAX(Mg.Meta), 0)'),
-            ])
-            ->joinWith([
-                'gestionProgramacion Ip' => function ($query) use ($idIndicadorEstrategico) {
-                    $query->andOnCondition([
-                        'Ip.IdIndicadorEstrategico' => $idIndicadorEstrategico,
-                    ]);
-                },
+                'MetaProgramada' => new Expression('ISNULL(SUM(pl.Meta), 0)'),
+                'MetaGlobal' => new Expression('ISNULL(MAX(mg.Meta), 0)'),
             ])
             ->leftJoin(
-                ['Mg' => ProgramacionIndicadorMetaAnualGlobal::tableName()],
-                'Mg.IdGestion = G.IdGestion AND Mg.IdIndicador = :idIndicadorMeta',
+                ['mg' => ProgramacionIndicadorMetaGestion::tableName()],
+                'mg.IdGestion = G.IdGestion AND mg.IdIndicador = :idIndicadorMeta',
                 [':idIndicadorMeta' => $idIndicadorEstrategico]
             )
+            ->leftJoin(
+                ['pl' => ProgramacionIndicadorMetaLlave::tableName()],
+                'pl.IdProgramacionMetagestion = mg.IdProgramacionMetagestion AND pl.CodigoEstado <> :estadoEliminadoPl',
+                [':estadoEliminadoPl' => Estado::ESTADO_ELIMINADO]
+            )
             ->andWhere(['G.IdPei' => $id])
+            ->groupBy(['G.IdGestion', 'G.IdPei', 'G.Gestion'])
             ->orderBy(['G.Gestion' => SORT_ASC])
             ->asArray()
             ->all();
@@ -123,9 +133,9 @@ class IndicadorEstrategicoProgramacionAnualService
         $idIndicador = $this->obtenerIdIndicador($codigoIndicador, $pei);
         $idGestion = $this->obtenerIdGestion($gestion, $pei);
 
-        $data = ProgramacionIndicadorGestion::listAllbyGestion()
+        $data = ProgramacionIndicadorMetaLlave::listAllByGestion()
             ->andWhere(['I.IdIndicador' => $idIndicador])
-            ->andWhere(['P.IdGestion' => $idGestion])
+            ->andWhere(['G.IdGestion' => $idGestion])
             ->asArray()
             ->all();
 
@@ -175,7 +185,7 @@ class IndicadorEstrategicoProgramacionAnualService
         );
 
         if ($modelo !== null) {
-            if (ProgramacionAnualDao::enUso($modelo)) {
+            if (ProgramacionAnualDao::enUsoMetaLlave($modelo)) {
                 throw new ValidationException(
                     Yii::$app->params['ERROR_REGISTRO_EN_USO'],
                     'No se puede eliminar la programación anual porque existe programación trimestral. Primero reinicie la programación trimestral.',
@@ -186,12 +196,21 @@ class IndicadorEstrategicoProgramacionAnualService
         } else {
             $this->validarLlaveAsignable($idIndicadorEstrategico, $idLlavePresupuestaria, $idGestion);
 
-            $modelo = new ProgramacionIndicadorGestion([
-                'IdIndicadorEstrategico' => $idIndicadorEstrategico,
-                'IdGestion' => $idGestion,
+            $metaGestion = ProgramacionIndicadorMetaGestion::findOrCreate($idIndicadorEstrategico, $idGestion);
+            if ($metaGestion->isNewRecord && !$metaGestion->save(false)) {
+                throw new ValidationException(
+                    Yii::$app->params['ERROR_EJECUCION_SQL'],
+                    $metaGestion->getErrors(),
+                    500
+                );
+            }
+
+            $modelo = new ProgramacionIndicadorMetaLlave([
+                'IdProgramacionMetagestion' => $metaGestion->IdProgramacionMetagestion,
                 'IdLlavePresupuestaria' => $idLlavePresupuestaria,
-                'MetaProgramada' => 0,
-                'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario ?? null,
+                'Meta' => 0,
+                'CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
             ]);
             $data = 1;
             if (!$modelo->save()) {
@@ -216,7 +235,7 @@ class IndicadorEstrategicoProgramacionAnualService
      */
     public function quitarProgramacion(string $idProgramacion): array
     {
-        $modelo = ProgramacionIndicadorGestion::findOne($idProgramacion);
+        $modelo = ProgramacionIndicadorMetaLlave::findOne($idProgramacion);
 
         if (!$modelo) {
             throw new ValidationException(
@@ -226,7 +245,7 @@ class IndicadorEstrategicoProgramacionAnualService
             );
         }
 
-        if (ProgramacionAnualDao::enUso($modelo)) {
+        if (ProgramacionAnualDao::enUsoMetaLlave($modelo)) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_EN_USO'],
                 'No se puede eliminar la programación anual porque existe programación trimestral. Primero reinicie la programación trimestral.',
@@ -257,7 +276,8 @@ class IndicadorEstrategicoProgramacionAnualService
 
         $this->validarMetaContraGlobal($modelo, $metaProgramada);
 
-        $modelo->MetaProgramada = $metaProgramada;
+        $modelo->Meta = $metaProgramada;
+        $modelo->IdUsuario = Yii::$app->user->identity->IdUsuario ?? $modelo->IdUsuario;
 
         return $this->validarProcesarModelo($modelo);
     }
@@ -268,11 +288,7 @@ class IndicadorEstrategicoProgramacionAnualService
     public function calcularMeta(string $codigo, string $pei): array
     {
         $idIndicadorEstrategico = $this->obtenerIdIndicador((int)$codigo, $pei);
-        $total = ProgramacionIndicadorGestion::find()
-            ->where([
-                'IdIndicadorEstrategico' => $idIndicadorEstrategico,
-            ])
-            ->sum('MetaProgramada') ?? 0;
+        $total = $this->sumarMetasIndicador($idIndicadorEstrategico);
 
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
@@ -286,12 +302,7 @@ class IndicadorEstrategicoProgramacionAnualService
     public function calcularMetaGestion(string $idIndicadorEstrategico, int $gestion, string $pei): array
     {
         $idGestion = $this->obtenerIdGestion($gestion, $pei);
-        $total = ProgramacionIndicadorGestion::find()
-            ->where([
-                'IdIndicadorEstrategico' => $idIndicadorEstrategico,
-                'IdGestion' => $idGestion,
-            ])
-            ->sum('MetaProgramada') ?? 0;
+        $total = $this->sumarMetasIndicadorGestion($idIndicadorEstrategico, $idGestion);
 
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
@@ -303,18 +314,25 @@ class IndicadorEstrategicoProgramacionAnualService
         string $idIndicadorEstrategico,
         string $idGestion,
         string $idLlavePresupuestaria
-    ): ?ProgramacionIndicadorGestion {
-        return ProgramacionIndicadorGestion::findOne([
-            'IdIndicadorEstrategico' => $idIndicadorEstrategico,
-            'IdGestion' => $idGestion,
-            'IdLlavePresupuestaria' => $idLlavePresupuestaria,
-        ]);
+    ): ?ProgramacionIndicadorMetaLlave {
+        $metaGestion = ProgramacionIndicadorMetaGestion::listOne($idIndicadorEstrategico, $idGestion);
+        if (!$metaGestion) {
+            return null;
+        }
+
+        return ProgramacionIndicadorMetaLlave::find()
+            ->where([
+                'IdProgramacionMetagestion' => $metaGestion->IdProgramacionMetagestion,
+                'IdLlavePresupuestaria' => $idLlavePresupuestaria,
+            ])
+            ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
     /**
      * @throws ValidationException
      */
-    private function obtenerModeloValidado(string $id): ProgramacionIndicadorGestion
+    private function obtenerModeloValidado(string $id): ProgramacionIndicadorMetaLlave
     {
         $model = $this->listarUno($id);
         if (!$model) {
@@ -331,7 +349,7 @@ class IndicadorEstrategicoProgramacionAnualService
      * @throws Exception
      * @throws ValidationException
      */
-    public function validarProcesarModelo(ProgramacionIndicadorGestion $model): array
+    public function validarProcesarModelo(ProgramacionIndicadorMetaLlave $model): array
     {
         if (!$model->validate()) {
             throw new ValidationException(
@@ -343,7 +361,7 @@ class IndicadorEstrategicoProgramacionAnualService
 
         if (!$model->save(false)) {
             Yii::error(
-                "Error al guardar el cambio de estado de la programacion  $model->IdProgramacionIndicadorGestion",
+                "Error al guardar la programación anual {$model->IdProgramacionMetaLLlave}",
                 __METHOD__
             );
             throw new ValidationException(
@@ -368,7 +386,8 @@ class IndicadorEstrategicoProgramacionAnualService
             ->alias('lp')
             ->innerJoin(
                 ['Un' => UnidadEjecutora::tableName()],
-                'Un.IdUnidadEjecutora = lp.IdUnidadEjecutora'
+                'Un.IdUe = lp.IdUe AND Un.CodigoEstado <> :estadoEliminado',
+                [':estadoEliminado' => Estado::ESTADO_ELIMINADO]
             )
             ->innerJoin(
                 ['pida' => AsignacionIndicadorDireccionAdministrativa::tableName()],
@@ -394,29 +413,27 @@ class IndicadorEstrategicoProgramacionAnualService
     }
 
     /**
-     * Valida que la meta de la llave no exceda MetaAnualGlobal de la gestión
-     * ni la meta global total del indicador.
-     *
      * @throws ValidationException
      */
-    private function validarMetaContraGlobal(ProgramacionIndicadorGestion $modelo, int $nuevaMeta): void
+    private function validarMetaContraGlobal(ProgramacionIndicadorMetaLlave $modelo, int $nuevaMeta): void
     {
-        $metaGlobalGestion = ProgramacionIndicadorMetaAnualGlobal::find()
-            ->where([
-                'IdIndicador' => $modelo->IdIndicadorEstrategico,
-                'IdGestion' => $modelo->IdGestion,
-            ])
-            ->one();
+        $metaGestion = $modelo->programacionMetaGestion;
+        if (!$metaGestion) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_ENVIO_DATOS'],
+                'No existe programación global para la gestión.',
+                400
+            );
+        }
 
-        $topeGestion = $metaGlobalGestion ? (float)$metaGlobalGestion->Meta : 0.0;
+        $topeGestion = (int)$metaGestion->Meta;
 
-        $sumaGestion = (float)(ProgramacionIndicadorGestion::find()
-            ->where([
-                'IdIndicadorEstrategico' => $modelo->IdIndicadorEstrategico,
-                'IdGestion' => $modelo->IdGestion,
-            ])
-            ->andWhere(['<>', 'IdProgramacionIndicadorGestion', $modelo->IdProgramacionIndicadorGestion])
-            ->sum('MetaProgramada') ?? 0);
+        $sumaGestion = (int)(ProgramacionIndicadorMetaLlave::find()
+            ->alias('pl')
+            ->where(['pl.IdProgramacionMetagestion' => $metaGestion->IdProgramacionMetagestion])
+            ->andWhere(['<>', 'pl.IdProgramacionMetaLLlave', $modelo->IdProgramacionMetaLLlave])
+            ->andWhere(['<>', 'pl.CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->sum('pl.Meta') ?? 0);
 
         $totalGestion = $sumaGestion + $nuevaMeta;
 
@@ -429,18 +446,16 @@ class IndicadorEstrategicoProgramacionAnualService
         }
 
         $idPei = Yii::$app->contexto->getPei();
-        $topeGlobal = (float)(ProgramacionIndicadorMetaAnualGlobal::find()
+        $topeGlobal = (int)(ProgramacionIndicadorMetaGestion::find()
             ->alias('mg')
             ->innerJoin(['g' => PlanEstrategicoInstitucionalGestion::tableName()], 'g.IdGestion = mg.IdGestion')
-            ->where(['mg.IdIndicador' => $modelo->IdIndicadorEstrategico])
+            ->where(['mg.IdIndicador' => $metaGestion->IdIndicador])
             ->andWhere(['g.IdPei' => $idPei])
             ->andWhere(['<>', 'g.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->sum('mg.Meta') ?? 0);
 
-        $sumaTotal = (float)(ProgramacionIndicadorGestion::find()
-            ->where(['IdIndicadorEstrategico' => $modelo->IdIndicadorEstrategico])
-            ->andWhere(['<>', 'IdProgramacionIndicadorGestion', $modelo->IdProgramacionIndicadorGestion])
-            ->sum('MetaProgramada') ?? 0);
+        $sumaTotal = $this->sumarMetasIndicador($metaGestion->IdIndicador)
+            - (int)($modelo->Meta ?? 0);
 
         $totalIndicador = $sumaTotal + $nuevaMeta;
         if ($totalIndicador > $topeGlobal) {
@@ -450,6 +465,29 @@ class IndicadorEstrategicoProgramacionAnualService
                 400
             );
         }
+    }
+
+    private function sumarMetasIndicador(string $idIndicador): int
+    {
+        return (int)ProgramacionIndicadorMetaLlave::find()
+            ->alias('pl')
+            ->innerJoin(['mg' => ProgramacionIndicadorMetaGestion::tableName()], 'mg.IdProgramacionMetagestion = pl.IdProgramacionMetagestion')
+            ->where(['mg.IdIndicador' => $idIndicador])
+            ->andWhere(['<>', 'pl.CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->sum('pl.Meta') ?? 0;
+    }
+
+    private function sumarMetasIndicadorGestion(string $idIndicador, string $idGestion): int
+    {
+        $metaGestion = ProgramacionIndicadorMetaGestion::listOne($idIndicador, $idGestion);
+        if (!$metaGestion) {
+            return 0;
+        }
+
+        return (int)ProgramacionIndicadorMetaLlave::find()
+            ->where(['IdProgramacionMetagestion' => $metaGestion->IdProgramacionMetagestion])
+            ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->sum('Meta') ?? 0;
     }
 
     /**

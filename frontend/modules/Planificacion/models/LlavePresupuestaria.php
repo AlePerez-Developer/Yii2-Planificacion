@@ -154,7 +154,7 @@ class LlavePresupuestaria extends ActiveRecord
                 'Da.IdDa',
                 'Estado' => new Expression("
                     CASE
-                        WHEN pig.IdProgramacionIndicadorGestion IS NOT NULL
+                        WHEN pml.IdProgramacionMetaLLlave IS NOT NULL
                         THEN 1
                         ELSE 0
                     END
@@ -181,14 +181,19 @@ class LlavePresupuestaria extends ActiveRecord
                 ]
             )
             ->leftJoin(
-                ['pig' => ProgramacionIndicadorGestion::tableName()],
-                'pig.IdLlavePresupuestaria = lp.IdLlavePresupuestaria
-                    AND pig.IdIndicadorEstrategico = :idIndicador
-                    AND pig.IdGestion = :idGestion',
+                ['mg' => ProgramacionIndicadorMetaGestion::tableName()],
+                'mg.IdIndicador = :idIndicador AND mg.IdGestion = :idGestion',
                 [
                     ':idIndicador' => $idIndicadorEstrategico,
                     ':idGestion' => $idGestion,
                 ]
+            )
+            ->leftJoin(
+                ['pml' => ProgramacionIndicadorMetaLlave::tableName()],
+                'pml.IdLlavePresupuestaria = lp.IdLlavePresupuestaria
+                    AND pml.IdProgramacionMetagestion = mg.IdProgramacionMetagestion
+                    AND pml.CodigoEstado <> :estadoEliminadoProg',
+                [':estadoEliminadoProg' => Estado::ESTADO_ELIMINADO]
             )
             ->where(['!=', 'lp.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->orderBy(['Da.Da' => SORT_ASC, 'lp.Llave' => SORT_ASC])

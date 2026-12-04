@@ -214,6 +214,11 @@ class IndicadorEstrategico extends ActiveRecord
         return $this->hasMany(ProgramacionIndicadorGestion::class, ['IdIndicadorEstrategico' => 'IdIndicador']);
     }
 
+    public function getProgramacionesMetasGestiones(): ActiveQuery
+    {
+        return $this->hasMany(ProgramacionIndicadorMetaGestion::class, ['IdIndicador' => 'IdIndicador']);
+    }
+
     public function getIndicadorEstrategicoProgramacionGestiones(): ActiveQuery
     {
         return $this->hasMany(IndicadorEstrategicoProgramacionGestion::class, ['IdIndicadorEstrategico' => 'IdIndicador']);

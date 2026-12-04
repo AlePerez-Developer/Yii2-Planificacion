@@ -7,9 +7,9 @@ use yii\base\Model;
 /**
  * @property string $idIndicador
  * @property string $idGestion
- * @property float|int|string $meta
+ * @property int|string $meta
  */
-class ProgramacionIndicadorMetaAnualGlobalForm extends Model
+class ProgramacionIndicadorMetaGestionForm extends Model
 {
     public string $idIndicador = '';
     public string $idGestion = '';
@@ -20,7 +20,7 @@ class ProgramacionIndicadorMetaAnualGlobalForm extends Model
         return [
             [['idIndicador', 'idGestion', 'meta'], 'required'],
             [['idIndicador', 'idGestion'], 'string', 'max' => 36],
-            [['meta'], 'number', 'min' => 0],
+            [['meta'], 'integer', 'min' => 0],
         ];
     }
 }
