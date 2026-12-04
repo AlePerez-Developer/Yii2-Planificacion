@@ -76,7 +76,7 @@ class AreaEstrategicaController extends BaseController
 
     public function actionIndex(): string
     {
-        return $this->render('AreasEstrategicas');
+        return $this->render('index');
     }
 
     /**

@@ -34,7 +34,7 @@ $usaIngresos = (bool)$unidad?->usaIngresosGlobales();
             <!-- Primera fila -->
             <div class="menu-row<?= $hayUnidad ? '' : ' menu-row-only' ?>">
 
-                <?php if ($ver('Planificacion/peis/index') || $ver('Planificacion/obj-estrategico/index') || $ver('Planificacion/area-estrategica/index') || $ver('Planificacion/politica-estrategica/index') || $ver('Planificacion/accion-estrategica/index') || $ver('Planificacion/indicador-estrategico-accion/index') || $ver('Planificacion/indicador-estrategico-da/index') || $ver('Planificacion/indicador-estrategico-programa/index')): ?>
+                <?php if ($ver('Planificacion/peis/index') || $ver('Planificacion/obj-estrategico/index') || $ver('Planificacion/area-estrategica/index') || $ver('Planificacion/politica-estrategica/index') || $ver('Planificacion/accion-estrategica/index') || $ver('Planificacion/indicador-estrategico-accion/index') || $ver('Planificacion/indicador-da/index') || $ver('Planificacion/indicador-programa-proyecto-actividad/index')): ?>
                     <div class="dropdown">
                         <button class="dropbtn">PEI ▾</button>
                         <div class="dropdown-content">
@@ -45,14 +45,14 @@ $usaIngresos = (bool)$unidad?->usaIngresosGlobales();
                                 href="<?= Url::to(['/Planificacion/area-estrategica/index']) ?>">Areas
                                     Estrategicas</a><?php endif; ?>
                             <?php if ($ver('Planificacion/politica-estrategica/index')): ?><a
-                                href="<?= Url::to(['/Planificacion/politica-estrategica/index']) ?>">Politicas de
-                                    Desarrollo Institucional</a><?php endif; ?>
+                                href="<?= Url::to(['/Planificacion/politica-estrategica/index']) ?>">Politicas
+                                    Estrategicas</a><?php endif; ?>
                             <div class="dropdown-divider"></div>
                             <?php if ($ver('Planificacion/obj-estrategico/index')): ?><a
                                 href="<?= Url::to(['/Planificacion/obj-estrategico/index']) ?>">Objetivos Estrategicos
                                     Institucionales</a><?php endif; ?>
                             <div class="dropdown-divider"></div>
-                            <?php if ($ver('Planificacion/indicador-estrategico-accion/index')): ?>
+                            <?php if ($ver('Planificacion/accion-estrategica/index') || $ver('Planificacion/indicador-estrategico-accion/index')): ?>
                                 <div class="submenu">
                                     <a href="#" class="submenu-btn">
                                         <span>Acciones Estratégicas Institucionales</span>
@@ -61,22 +61,21 @@ $usaIngresos = (bool)$unidad?->usaIngresosGlobales();
                                         </span>
                                     </a>
                                     <div class="submenu-content">
-
+                                        <?php if ($ver('Planificacion/accion-estrategica/index')): ?>
                                         <a href="<?= Url::to(['/Planificacion/accion-estrategica/index']) ?>">
                                             Crear Acciones Estrategicas Institucionales
                                         </a>
-
+                                        <?php endif; ?>
                                         <?php if ($ver('Planificacion/indicador-estrategico-accion/index')): ?><a
                                             href="<?= Url::to(['/Planificacion/indicador-estrategico-accion/index']) ?>">
                                                 Asignar Acciones Estrategicas</a><?php endif; ?>
-
                                     </div>
                                 </div>
                             <?php endif; ?>
 
                             <div class="dropdown-divider"></div>
 
-                            <?php if ($ver('Planificacion/indicador-estrategico/index') || $ver('Planificacion/indicador-estrategico-da/index') || $ver('Planificacion/indicador-estrategico-programa/index') || $ver('Planificacion/indicador-estrategico-programacion-global/index') || $ver('Planificacion/indicador-estrategico-programacion-anual/index')): ?>
+                            <?php if ($ver('Planificacion/indicador-estrategico/index') || $ver('Planificacion/indicador-da/index') || $ver('Planificacion/indicador-programa-proyecto-actividad/index') || $ver('Planificacion/indicador-estrategico-programacion-global/index') || $ver('Planificacion/indicador-estrategico-programacion-anual/index')): ?>
                                 <div class="submenu">
                                     <a href="#" class="submenu-btn">
                                         <span>Indicadores Estrategicos</span>
@@ -85,29 +84,25 @@ $usaIngresos = (bool)$unidad?->usaIngresosGlobales();
                                         </span>
                                     </a>
                                     <div class="submenu-content">
-
                                         <?php if ($ver('Planificacion/indicador-estrategico/index')): ?><a
                                             href="<?= Url::to(['/Planificacion/indicador-estrategico/index']) ?>">
-                                                Manejar Indicadores</a><?php endif; ?>
+                                                Crear Indicadores</a><?php endif; ?>
 
-                                        <?php if ($ver('Planificacion/indicador-estrategico-da/index')): ?>
-                                        <a href="<?= Url::to(['/Planificacion/indicador-estrategico-da/index']) ?>">
+                                        <?php if ($ver('Planificacion/indicador-da/index')): ?>
+                                        <a href="<?= Url::to(['/Planificacion/indicador-da/index', 'tipo' => 'estrategico']) ?>">
                                                 Asignacion de Da's </a><?php endif; ?>
 
-                                        <?php if ($ver('Planificacion/indicador-estrategico-programa/index')): ?>
-                                        <a href="<?= Url::to(['/Planificacion/indicador-estrategico-programa/index']) ?>">
+                                        <?php if ($ver('Planificacion/indicador-programa-proyecto-actividad/index')): ?>
+                                        <a href="<?= Url::to(['/Planificacion/indicador-programa-proyecto-actividad/index', 'tipo' => 'estrategico']) ?>">
                                                 Asignacion de Programa Proyecto Actividad </a><?php endif; ?>
 
-                                        <?php if ($ver('Planificacion/indicador-estrategico-programacion-global/index') || $ver('Planificacion/indicador-estrategico-programacion-anual/index')): ?>
-                                        <a
-                                                href="<?= Url::to(['/Planificacion/indicador-estrategico-programacion-global/index']) ?>">
+                                        <?php if ($ver('Planificacion/indicador-estrategico-programacion-global/index')): ?>
+                                        <a href="<?= Url::to(['/Planificacion/indicador-estrategico-programacion-global/index']) ?>">
                                                 Programacion Global</a><?php endif; ?>
 
                                         <?php if ($ver('Planificacion/indicador-estrategico-programacion-anual/index')): ?>
-                                        <a
-                                                href="<?= Url::to(['/Planificacion/indicador-estrategico-programacion-anual/index']) ?>">
+                                        <a href="<?= Url::to(['/Planificacion/indicador-estrategico-programacion-anual/index']) ?>">
                                                 Programacion Anual</a><?php endif; ?>
-
                                     </div>
                                 </div>
                             <?php endif; ?>
@@ -139,31 +134,20 @@ $usaIngresos = (bool)$unidad?->usaIngresosGlobales();
                     </div>
                 <?php endif; ?>
 
-                <?php if ($ver('Planificacion/indicador-estrategico/index') || $ver('Planificacion/indicador-estrategico-programacion-anual/index') || $ver('Planificacion/indicador-estrategico-programacion-trimestral/index')): ?>
+                <?php if ($ver('Planificacion/indicador-presupuestario/index') || $ver('Planificacion/indicador-da/index') || $ver('Planificacion/indicador-programa-proyecto-actividad/index') || $ver('Planificacion/indicador-poa-programacion-anual/index') || $ver('Planificacion/indicador-poa-programacion-trimestral/index')): ?>
                     <div class="dropdown">
-                        <button class="dropbtn">Indicadores Estrategicos ▾</button>
-                        <div class="dropdown-content">
-                            <?php if ($ver('Planificacion/indicador-estrategico/index')): ?><a
-                                href="<?= Url::to(['/Planificacion/indicador-estrategico/index']) ?>">Manejar
-                                    Indicadores</a><?php endif; ?>
-                            <div class="dropdown-divider"></div>
-                            <?php if ($ver('Planificacion/indicador-estrategico-programacion-anual/index')): ?><a
-                                href="<?= Url::to(['/Planificacion/indicador-estrategico-programacion-anual/index']) ?>">
-                                    Programacion Anual</a><?php endif; ?>
-                            <?php if ($ver('Planificacion/indicador-estrategico-programacion-trimestral/index')): ?><a
-                                href="<?= Url::to(['/Planificacion/indicador-estrategico-programacion-trimestral/index']) ?>">
-                                    Programacion Trimestral</a><?php endif; ?>
-                        </div>
-                    </div>
-                <?php endif; ?>
-
-                <?php if ($ver('Planificacion/indicador-presupuestario/index') || $ver('Planificacion/indicador-poa-programacion-anual/index') || $ver('Planificacion/indicador-poa-programacion-trimestral/index')): ?>
-                    <div class="dropdown">
-                        <button class="dropbtn">Indicadores POA ▾</button>
+                        <button class="dropbtn">Indicadores Presupuestarios ▾</button>
                         <div class="dropdown-content">
                             <?php if ($ver('Planificacion/indicador-presupuestario/index')): ?><a
-                                href="<?= Url::to(['/Planificacion/indicador-presupuestario/index']) ?>">Manejar
+                                href="<?= Url::to(['/Planificacion/indicador-presupuestario/index']) ?>">Crear
                                     Indicadores</a><?php endif; ?>
+                            <div class="dropdown-divider"></div>
+                            <?php if ($ver('Planificacion/indicador-da/index')): ?><a
+                                href="<?= Url::to(['/Planificacion/indicador-da/index', 'tipo' => 'presupuestario']) ?>">
+                                    Asignacion de Da</a><?php endif; ?>
+                            <?php if ($ver('Planificacion/indicador-programa-proyecto-actividad/index')): ?><a
+                                href="<?= Url::to(['/Planificacion/indicador-programa-proyecto-actividad/index', 'tipo' => 'presupuestario']) ?>">
+                                    Asignacion de Programa Proyecto Actividad</a><?php endif; ?>
                             <div class="dropdown-divider"></div>
                             <?php if ($ver('Planificacion/indicador-poa-programacion-anual/index')): ?><a
                                 href="<?= Url::to(['/Planificacion/indicador-poa-programacion-anual/index']) ?>">

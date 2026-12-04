@@ -2,51 +2,49 @@
 
 namespace app\modules\Planificacion\models;
 
-use common\models\Usuario;
 use common\models\Estado;
-use yii\db\ActiveRecord;
+use common\models\seguridad\Usuario;
 use yii\db\ActiveQuery;
+use yii\db\ActiveRecord;
 use Yii;
 
 /**
- * Modelo para la tabla "PoliticasEstrategicas".
+ * Modelo para la tabla "pei.PoliticasEstrategicas".
  *
  * @property string $IdPoliticaEstrategica
  * @property string $IdAreaEstrategica
  * @property int $Codigo
  * @property string $Descripcion
- *
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
- *
- * @property AreaEstrategica $idAreaEstrategica
+ * @property Usuario $usuario
+ * @property AreaEstrategica $areaEstrategica
+ * @property ObjetivoEstrategico[] $objetivosEstrategicos
  */
 class PoliticaEstrategica extends ActiveRecord
 {
     public static function tableName(): string
     {
-        return 'PoliticasEstrategicas';
+        return 'pei.PoliticasEstrategicas';
     }
 
     public function rules(): array
     {
         return [
-            [['IdPoliticaEstrategica', 'IdAreaEstrategica'], 'string'],
-            [['IdAreaEstrategica', 'Codigo', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['Codigo'], 'integer','min' => 1, 'max' => 9,],
+            [['IdPoliticaEstrategica', 'IdAreaEstrategica', 'IdUsuario'], 'string'],
+            [['IdAreaEstrategica', 'Codigo', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['Codigo'], 'integer', 'min' => 1, 'max' => 9],
             [['FechaHoraRegistro'], 'safe'],
-            [['IdAreaEstrategica','IdPoliticaEstrategica'], 'string', 'max' => 36],
+            [['IdAreaEstrategica', 'IdPoliticaEstrategica', 'IdUsuario'], 'string', 'max' => 36],
             [['Descripcion'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['IdPoliticaEstrategica'], 'unique'],
             [['Codigo'], 'validateUniqueActiva', 'skipOnError' => true],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
             [['IdAreaEstrategica'], 'exist', 'skipOnError' => true, 'targetClass' => AreaEstrategica::class, 'targetAttribute' => ['IdAreaEstrategica' => 'IdAreaEstrategica']],
         ];
     }
@@ -64,7 +62,7 @@ class PoliticaEstrategica extends ActiveRecord
             return;
         }
 
-        $id = $this->IdPoliticaEstrategica == null  ? '00000000-0000-0000-0000-000000000000' : $this->IdPoliticaEstrategica;
+        $id = $this->IdPoliticaEstrategica == null ? '00000000-0000-0000-0000-000000000000' : $this->IdPoliticaEstrategica;
 
         $exists = self::find()
             ->where([
@@ -72,7 +70,7 @@ class PoliticaEstrategica extends ActiveRecord
                 'IdAreaEstrategica' => $this->IdAreaEstrategica,
                 'CodigoEstado' => 'V',
             ])
-            ->andWhere(['<>', 'IdPoliticaEstrategica', $id]) // Evita conflicto consigo mismo en update
+            ->andWhere(['<>', 'IdPoliticaEstrategica', $id])
             ->exists();
 
         if ($exists) {
@@ -80,10 +78,6 @@ class PoliticaEstrategica extends ActiveRecord
         }
     }
 
-
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels(): array
     {
         return [
@@ -93,13 +87,16 @@ class PoliticaEstrategica extends ActiveRecord
             'Descripcion' => 'Descripcion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
     public static function listOne(string $id): ?PoliticaEstrategica
     {
-        return self::findOne(['IdPoliticaEstrategica' => $id, ['!=','CodigoEstado',Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdPoliticaEstrategica' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
     public static function listAll(): ActiveQuery
@@ -107,10 +104,10 @@ class PoliticaEstrategica extends ActiveRecord
         return self::find()->alias('P')
             ->select([
                 'P.IdPoliticaEstrategica',
-                'A.IdAreaEstrategica',
+                'P.IdAreaEstrategica',
                 'P.Codigo',
                 'P.Descripcion',
-                'P.CodigoUsuario',
+                'P.IdUsuario',
                 'P.CodigoEstado',
             ])
             ->joinWith('areaEstrategica A', true, 'INNER JOIN')
@@ -125,24 +122,19 @@ class PoliticaEstrategica extends ActiveRecord
         return self::find()->alias('P')
             ->select([
                 'P.IdPoliticaEstrategica',
-                'A.IdAreaEstrategica',
+                'P.IdAreaEstrategica',
                 'P.Codigo',
                 'P.Descripcion',
-                'P.CodigoUsuario',
+                'P.IdUsuario',
                 'P.CodigoEstado',
             ])
             ->joinWith('areaEstrategica A', true, 'INNER JOIN')
             ->Where(['A.IdAreaEstrategica' => $idAreaEstrategica])
-            ->andwhere(['like', 'P.Descripcion', $search,false])
+            ->andwhere(['like', 'P.Descripcion', $search, false])
+            ->andWhere(['!=', 'P.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->orderBy(['P.Codigo' => SORT_ASC]);
     }
 
-    /**
-     * Alterna el estado del modelo V/C, o fuerza un estado si se envía.
-     *
-     * @param string|null $codigoEstado
-     * @return void
-     */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
         if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
@@ -155,54 +147,28 @@ class PoliticaEstrategica extends ActiveRecord
             : Estado::ESTADO_VIGENTE;
     }
 
-    /**
-     * realiza el soft delete de un registro.
-     *
-     * @return void
-     */
     public function eliminar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
-    /**
-     * Gets a query for [[IdAreaEstrategica]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getAreaEstrategica(): ActiveQuery
     {
         return $this->hasOne(AreaEstrategica::class, ['IdAreaEstrategica' => 'IdAreaEstrategica']);
     }
 
-    /**
-     * Gets a query for [[ObjetivoEstrategico]].
-     *
-     * @return ActiveQuery
-     */
     public function getObjetivosEstrategicos(): ActiveQuery
     {
         return $this->hasMany(ObjetivoEstrategico::class, ['IdPoliticaEstrategica' => 'IdPoliticaEstrategica']);
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets a query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 }

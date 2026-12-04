@@ -1,11 +1,11 @@
-let dt_asignacion
+let dt_politica
 
-function aippaEsVigente(codigo) {
+function politicaEsVigente(codigo) {
     return codigo === ESTADO_VIGENTE
 }
 
-function aippaEstadoMeta(codigo) {
-    const vigente = aippaEsVigente(codigo)
+function politicaEstadoMeta(codigo) {
+    const vigente = politicaEsVigente(codigo)
     return {
         codigo: vigente ? ESTADO_VIGENTE : ESTADO_CADUCO,
         clase: vigente ? 'vigente' : 'cancelada',
@@ -14,7 +14,7 @@ function aippaEstadoMeta(codigo) {
     }
 }
 
-function numerarFilasAippa(api) {
+function numerarFilasPolitica(api) {
     if (!api) {
         return
     }
@@ -24,8 +24,8 @@ function numerarFilasAippa(api) {
     })
 }
 
-function actualizarContadoresAippa() {
-    if (typeof dt_asignacion === 'undefined' || !dt_asignacion) {
+function actualizarContadoresPolitica() {
+    if (typeof dt_politica === 'undefined' || !dt_politica) {
         return
     }
 
@@ -33,45 +33,45 @@ function actualizarContadoresAippa() {
     let vigentes = 0
     let caducos = 0
 
-    dt_asignacion.rows({search: 'none'}).data().each(function (row) {
+    dt_politica.rows({search: 'none'}).data().each(function (row) {
         total++
-        if (aippaEsVigente(row.CodigoEstado)) {
+        if (politicaEsVigente(row.CodigoEstado)) {
             vigentes++
         } else if (row.CodigoEstado === ESTADO_CADUCO) {
             caducos++
         }
     })
 
-    $('#aippaSubtitleTotal').text(total + ' asignaciones registradas')
-    $('#aippaCountVigentes').text(vigentes)
-    $('#aippaCountCaducos').text(caducos)
+    $('#politicaSubtitleTotal').text(total + ' políticas registradas')
+    $('#politicaCountVigentes').text(vigentes)
+    $('#politicaCountCaducos').text(caducos)
 }
 
-function mostrarCargaTablaAippa() {
+function mostrarCargaTablaPolitica() {
     $('#dticTableContainer').hide()
     $('#dticTableLoading').show()
 }
 
-function ocultarCargaTablaAippa() {
+function ocultarCargaTablaPolitica() {
     $('#dticTableLoading').hide()
     $('#dticTableContainer').fadeIn(250)
 }
 
-function aippaIniciales(texto) {
-    if (!texto) {
-        return 'IN'
+function politicaIniciales(descripcion) {
+    if (!descripcion) {
+        return 'PE'
     }
-    const palabras = String(texto).trim().split(/\s+/).slice(0, 2)
+    const palabras = descripcion.trim().split(/\s+/).slice(0, 2)
     return palabras.map(function (p) {
         return p.charAt(0)
     }).join('').toUpperCase()
 }
 
-function cerrarMenusEstadoAippa(excepto) {
+function cerrarMenusEstadoPolitica(excepto) {
     $('.estado-wrap').not(excepto).removeClass('open')
 }
 
-function rangoPaginasVisibleAippa(paginaActual, totalPaginas, ventana) {
+function rangoPaginasVisiblePolitica(paginaActual, totalPaginas, ventana) {
     const size = ventana || 5
     if (totalPaginas <= 0) {
         return {desde: 0, hasta: -1}
@@ -84,8 +84,8 @@ function rangoPaginasVisibleAippa(paginaActual, totalPaginas, ventana) {
     return {desde: desde, hasta: hasta}
 }
 
-function actualizarPaginacionAippa(api) {
-    const $paginacion = $('#aippaPagination')
+function actualizarPaginacionPolitica(api) {
+    const $paginacion = $('#politicaPagination')
     if (!$paginacion.length || !api) {
         return
     }
@@ -96,15 +96,15 @@ function actualizarPaginacionAippa(api) {
     const end = info.end
     const paginaActual = info.page
     const totalPaginas = info.pages
-    const rango = rangoPaginasVisibleAippa(paginaActual, totalPaginas, 5)
+    const rango = rangoPaginasVisiblePolitica(paginaActual, totalPaginas, 5)
 
     if (total === 0) {
         $paginacion.find('.pagination-info').html(
-            'Mostrando <strong>0</strong> de <strong>0</strong> asignaciones'
+            'Mostrando <strong>0</strong> de <strong>0</strong> políticas'
         )
     } else {
         $paginacion.find('.pagination-info').html(
-            'Mostrando <strong>' + start + '–' + end + '</strong> de <strong>' + total + '</strong> asignaciones'
+            'Mostrando <strong>' + start + '–' + end + '</strong> de <strong>' + total + '</strong> políticas'
         )
     }
 
@@ -145,10 +145,49 @@ function actualizarPaginacionAippa(api) {
     $nav.append($btnSiguiente)
 }
 
-function renderEstadoDropdownAippa(codigoActual) {
-    const actual = aippaEstadoMeta(codigoActual)
-    const vigente = aippaEstadoMeta(ESTADO_VIGENTE)
-    const caduco = aippaEstadoMeta(ESTADO_CADUCO)
+function popularFiltroAreaPolitica() {
+    const $filtro = $('#filtroArea')
+    if (!$filtro.length || typeof dt_politica === 'undefined' || !dt_politica) {
+        return
+    }
+
+    const valorActual = $filtro.val() || ''
+    const opciones = {}
+
+    dt_politica.rows({search: 'none'}).data().each(function (row) {
+        if (!row.IdAreaEstrategica) {
+            return
+        }
+        const codigo = (row.areaEstrategica && row.areaEstrategica.Codigo) ? row.areaEstrategica.Codigo : ''
+        const descripcion = (row.areaEstrategica && row.areaEstrategica.Descripcion) ? row.areaEstrategica.Descripcion : ''
+        opciones[row.IdAreaEstrategica] = {
+            id: row.IdAreaEstrategica,
+            texto: (codigo ? '(' + codigo + ') - ' : '') + descripcion
+        }
+    })
+
+    $filtro.empty().append('<option value="">Todas las áreas estratégicas</option>')
+
+    Object.keys(opciones).sort(function (a, b) {
+        return (opciones[a].texto || '').localeCompare(opciones[b].texto || '')
+    }).forEach(function (id) {
+        $filtro.append($('<option>', {
+            value: opciones[id].id,
+            text: opciones[id].texto
+        }))
+    })
+
+    if (valorActual && $filtro.find('option[value="' + valorActual + '"]').length) {
+        $filtro.val(valorActual)
+    } else {
+        $filtro.val('')
+    }
+}
+
+function renderEstadoDropdownPolitica(codigoActual) {
+    const actual = politicaEstadoMeta(codigoActual)
+    const vigente = politicaEstadoMeta(ESTADO_VIGENTE)
+    const caduco = politicaEstadoMeta(ESTADO_CADUCO)
 
     function opcion(meta) {
         const activo = meta.codigo === actual.codigo
@@ -174,15 +213,8 @@ function renderEstadoDropdownAippa(codigoActual) {
     `
 }
 
-function textoMetaAippa(row) {
-    const programa = '(' + (row.ProgramaCodigo || '') + ') ' + (row.ProgramaDescripcion || '')
-    const proyecto = '(' + (row.ProyectoCodigo || '') + ') ' + (row.ProyectoDescripcion || '')
-    const actividad = '(' + (row.ActividadCodigo || '') + ') ' + (row.ActividadDescripcion || '')
-    return 'Prog: ' + programa + ' · Proy: ' + proyecto + ' · Act: ' + actividad
-}
-
 $(document).ready(function () {
-    dt_asignacion = $('#tablaListaAsignaciones').DataTable({
+    dt_politica = $('#tablaListaPoliticas').DataTable({
         layout: {
             topStart: null,
             topEnd: null,
@@ -194,37 +226,30 @@ $(document).ready(function () {
         paging: true,
         info: false,
         language: {
-            emptyTable: 'No hay asignaciones registradas',
+            emptyTable: 'No hay políticas estratégicas registradas',
             zeroRecords: 'No se encontraron coincidencias'
         },
         order: [[1, 'asc']],
         initComplete: function () {
-            ocultarCargaTablaAippa()
-            actualizarContadoresAippa()
-            numerarFilasAippa(this.api())
-            actualizarPaginacionAippa(this.api())
-            if (typeof initAippaListadoFiltros === 'function') {
-                initAippaListadoFiltros()
+            ocultarCargaTablaPolitica()
+            actualizarContadoresPolitica()
+            numerarFilasPolitica(this.api())
+            actualizarPaginacionPolitica(this.api())
+            popularFiltroAreaPolitica()
+            if (typeof initPoliticaListadoFiltros === 'function') {
+                initPoliticaListadoFiltros()
             }
         },
         drawCallback: function () {
-            numerarFilasAippa(this.api())
-            actualizarContadoresAippa()
-            actualizarPaginacionAippa(this.api())
+            numerarFilasPolitica(this.api())
+            actualizarContadoresPolitica()
+            actualizarPaginacionPolitica(this.api())
         },
         ajax: {
             method: 'POST',
             dataType: 'json',
-            url: 'index.php?r=Planificacion/indicador-estrategico-programa/listar-todo',
-            dataSrc: 'data',
-            error: function (xhr) {
-                try {
-                    const data = JSON.parse(xhr.responseText)
-                    MostrarMensaje('error', GenerarMensajeError(data['mensaje'] || data['message']), data['errors'])
-                } catch (e) {
-                    MostrarMensaje('error', GenerarMensajeError('Error al cargar el listado'))
-                }
-            }
+            url: 'index.php?r=Planificacion/politica-estrategica/listar-todo',
+            dataSrc: 'data'
         },
         columns: [
             {
@@ -232,23 +257,25 @@ $(document).ready(function () {
                 orderable: false,
                 searchable: false,
                 render: function (data, type, row) {
-                    const descripcion = row.IndicadorDescripcion || ''
                     if (type !== 'display') {
-                        return descripcion
+                        return row.Descripcion
                     }
 
-                    const estado = aippaEstadoMeta(row.CodigoEstado)
+                    const estado = politicaEstadoMeta(row.CodigoEstado)
+                    const codigoArea = (row.areaEstrategica && row.areaEstrategica.Codigo) ? row.areaEstrategica.Codigo : ''
+                    const descArea = (row.areaEstrategica && row.areaEstrategica.Descripcion) ? row.areaEstrategica.Descripcion : ''
+
                     return `
                         <div class="card-row">
                             <span class="row-num"></span>
                             <div class="patient">
-                                <div class="avatar" style="background:${estado.colorAvatar}">${aippaIniciales(descripcion)}</div>
+                                <div class="avatar" style="background:${estado.colorAvatar}">${politicaIniciales(row.Descripcion)}</div>
                                 <div>
-                                    <p class="patient-name">${descripcion} <span class="code-badge">${row.IndicadorCodigo || ''}</span></p>
-                                    <p class="patient-meta">${textoMetaAippa(row)}</p>
+                                    <p class="patient-name">${row.Descripcion} <span class="code-badge">${row.Codigo}</span></p>
+                                    <p class="patient-meta">Área: ${codigoArea}${descArea ? ' — ' + descArea : ''}</p>
                                 </div>
                             </div>
-                            <div>${renderEstadoDropdownAippa(row.CodigoEstado)}</div>
+                            <div>${renderEstadoDropdownPolitica(row.CodigoEstado)}</div>
                             <div class="actions">
                                 <button type="button" class="btn-action-new edit">✏ Editar</button>
                                 <button type="button" class="btn-action-new delete">🗑 Eliminar</button>
@@ -257,28 +284,27 @@ $(document).ready(function () {
                     `
                 }
             },
-            {data: 'IndicadorCodigo', visible: false},
-            {data: 'IndicadorDescripcion', visible: false},
-            {data: 'ProgramaCodigo', visible: false},
-            {data: 'ProyectoCodigo', visible: false},
-            {data: 'ActividadCodigo', visible: false},
+            {data: 'Codigo', visible: false},
+            {data: 'Descripcion', visible: false},
+            {data: 'IdAreaEstrategica', visible: false, searchable: false},
             {data: 'CodigoEstado', visible: false},
-            {data: 'IdAsignacion', visible: false, searchable: false}
+            {data: 'IdPoliticaEstrategica', visible: false, searchable: false}
         ]
     })
 
     $(document).on('click', '#refreshTable', function () {
         const btn = $(this)
         btn.prop('disabled', true)
-        mostrarCargaTablaAippa()
-        dt_asignacion.ajax.reload(function () {
-            actualizarContadoresAippa()
-            ocultarCargaTablaAippa()
+        mostrarCargaTablaPolitica()
+        dt_politica.ajax.reload(function () {
+            actualizarContadoresPolitica()
+            popularFiltroAreaPolitica()
+            ocultarCargaTablaPolitica()
             btn.prop('disabled', false)
         }, false)
     })
 
     $(document).on('click', function () {
-        cerrarMenusEstadoAippa()
+        cerrarMenusEstadoPolitica()
     })
 })

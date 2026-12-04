@@ -2,58 +2,48 @@
 
 namespace app\modules\Planificacion\models;
 
-use common\models\Usuario;
 use common\models\Estado;
+use common\models\seguridad\Usuario;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
-
 /**
- * This is the model class for table "AccionesEstrategicas".
+ * Modelo para la tabla "pei.AccionesEstrategicas".
  *
  * @property string $IdAccionEstrategica
  * @property int $Codigo
  * @property string $Descripcion
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
+ * @property Usuario $usuario
+ * @property IndicadorEstrategico[] $indicadoresEstrategicos
  */
-
 class AccionEstrategica extends ActiveRecord
 {
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName(): string
     {
-        return 'AccionesEstrategicas';
+        return 'pei.AccionesEstrategicas';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules(): array
     {
         return [
-            [['IdAccionEstrategica'], 'string'],
-            [['Codigo', 'Descripcion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['Codigo'], 'integer', 'message' => 'El código debe ser un valor numérico.'],
+            [['IdAccionEstrategica', 'IdUsuario'], 'string'],
+            [['Codigo', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['Codigo'], 'integer', 'min' => 1, 'message' => 'El código debe ser un valor numérico.'],
             [['FechaHoraRegistro'], 'safe'],
+            [['IdAccionEstrategica', 'IdUsuario'], 'string', 'max' => 36],
             [['Descripcion'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['IdAccionEstrategica'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels(): array
     {
         return [
@@ -62,27 +52,18 @@ class AccionEstrategica extends ActiveRecord
             'Descripcion' => 'Descripcion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
-    /**
-     * Busca una Accion específica por id, excluyendo eliminados
-     *
-     * @param string $id
-     * @return AccionEstrategica|null
-     */
     public static function listOne(string $id): ?AccionEstrategica
     {
-        return self::findOne(['IdAccionEstrategica' => $id, ['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdAccionEstrategica' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
-    /**
-     * Obtiene todas las acciones activas (no eliminadas)
-     *
-     * @param string $search
-     * @return ActiveQuery
-     */
     public static function listAll(string $search = '%%'): ActiveQuery
     {
         return self::find()->alias('A')
@@ -91,19 +72,13 @@ class AccionEstrategica extends ActiveRecord
                 'A.Codigo',
                 'A.Descripcion',
                 'A.CodigoEstado',
-                'A.CodigoUsuario',
+                'A.IdUsuario',
             ])
             ->where(['!=', 'A.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andwhere(['like', 'A.Descripcion', $search, false])
             ->orderBy(['A.Codigo' => SORT_ASC]);
     }
 
-    /**
-     * Alterna el estado del modelo V/C, o fuerza un estado si se envía.
-     *
-     * @param string|null $codigoEstado
-     * @return void
-     */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
         if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
@@ -116,43 +91,23 @@ class AccionEstrategica extends ActiveRecord
             : Estado::ESTADO_VIGENTE;
     }
 
-    /**
-     * realiza el soft delete de un registro.
-     *
-     * @return void
-     */
     public function eliminar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
-    /**
-     * Gets a query for [[IndicadoresEstrategicos]].
-     *
-     * @return ActiveQuery
-     */
     public function getIndicadoresEstrategicos(): ActiveQuery
     {
         return $this->hasMany(IndicadorEstrategico::class, ['IdAccionEstrategica' => 'IdAccionEstrategica']);
     }
 
-    /**
-     * Gets query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 }
