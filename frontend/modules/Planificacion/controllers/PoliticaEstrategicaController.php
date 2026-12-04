@@ -78,7 +78,7 @@ class PoliticaEstrategicaController extends BaseController
 
     public function actionIndex(): string
     {
-        return $this->render('PoliticasEstrategicas');
+        return $this->render('index');
     }
 
     /**

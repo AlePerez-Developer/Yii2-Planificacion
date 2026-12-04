@@ -1,60 +1,53 @@
-<?php
+﻿<?php
 
 namespace app\modules\Planificacion\models;
 
-use common\models\Usuario;
 use common\models\Estado;
-use yii\db\ActiveRecord;
+use common\models\seguridad\Usuario;
 use yii\db\ActiveQuery;
+use yii\db\ActiveRecord;
 use Yii;
 
 /**
- * Modelo para la tabla "AreasEstrategicas".
+ * Modelo para la tabla "pei.AreasEstrategicas".
  *
  * @property string $IdAreaEstrategica
  * @property string $IdPei
  * @property int $Codigo
  * @property string $Descripcion
- *
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
- * @property Pei $idPei
- *
+ * @property Usuario $usuario
+ * @property PlanEstrategicoInstitucional $planEstrategicoInstitucional
  * @property PoliticaEstrategica[] $politicasEstrategicas
  */
-
 class AreaEstrategica extends ActiveRecord
 {
     public static function tableName(): string
     {
-        return 'AreasEstrategicas';
+        return 'pei.AreasEstrategicas';
     }
 
     public function rules(): array
     {
         return [
-            [['IdAreaEstrategica', 'IdPei'], 'string'],
-            [['IdPei', 'Codigo', 'Descripcion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['Codigo'], 'integer','min' => 1, 'max' => 9,],
+            [['IdAreaEstrategica', 'IdPei', 'IdUsuario'], 'string'],
+            [['IdPei', 'Codigo', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['Codigo'], 'integer', 'min' => 1, 'max' => 9],
             [['FechaHoraRegistro'], 'safe'],
-            [['IdPei'], 'string', 'max' => 36],
+            [['IdPei', 'IdAreaEstrategica', 'IdUsuario'], 'string', 'max' => 36],
             [['Descripcion'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['IdAreaEstrategica'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
-            [['IdPei'], 'exist', 'skipOnError' => true, 'targetClass' => Pei::class, 'targetAttribute' => ['IdPei' => 'IdPei']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
+            [['IdPei'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucional::class, 'targetAttribute' => ['IdPei' => 'IdPei']],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels(): array
     {
         return [
@@ -64,13 +57,16 @@ class AreaEstrategica extends ActiveRecord
             'Descripcion' => 'Descripcion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
     public static function listOne(string $id): ?AreaEstrategica
     {
-        return self::findOne(['IdAreaEstrategica' => $id, ['!=','CodigoEstado',Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdAreaEstrategica' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
     public static function listAll(string $search = '%%'): ActiveQuery
@@ -81,23 +77,17 @@ class AreaEstrategica extends ActiveRecord
                 'P.IdPei',
                 'A.Codigo',
                 'A.Descripcion',
-                'A.CodigoUsuario',
+                'A.IdUsuario',
                 'A.CodigoEstado',
             ])
-            ->joinWith('pei P', true, 'INNER JOIN')
+            ->joinWith('planEstrategicoInstitucional P', true, 'INNER JOIN')
             ->where(['!=', 'A.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andwhere(['like', 'A.Descripcion', $search,false])
+            ->andwhere(['like', 'A.Descripcion', $search, false])
             ->andWhere(['!=', 'P.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['A.IdPei' => Yii::$app->contexto->getPei()])
             ->orderBy(['A.Codigo' => SORT_ASC]);
     }
 
-    /**
-     * Alterna el estado del modelo V/C, o fuerza un estado si se envía.
-     *
-     * @param string|null $codigoEstado
-     * @return void
-     */
     public function cambiarEstado(?string $codigoEstado = null): void
     {
         if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
@@ -110,55 +100,34 @@ class AreaEstrategica extends ActiveRecord
             : Estado::ESTADO_VIGENTE;
     }
 
-    /**
-     * realiza el soft delete de un registro.
-     *
-     * @return void
-     */
     public function eliminar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
-    /**
-     * Gets query for [[PoliticaEstrategica]].
-     *
-     * @return ActiveQuery
-     */
     public function getPoliticasEstrategicas(): ActiveQuery
     {
         return $this->hasMany(PoliticaEstrategica::class, ['IdAreaEstrategica' => 'IdAreaEstrategica']);
     }
 
-    /**
-     * Gets query for [[IdPei]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     * /
-     */
-    public function getPei(): ActiveQuery
+    public function getPlanEstrategicoInstitucional(): ActiveQuery
     {
-        return $this->hasOne(Pei::class, ['IdPei' => 'IdPei']);
+        return $this->hasOne(PlanEstrategicoInstitucional::class, ['IdPei' => 'IdPei']);
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
+    /** @noinspection PhpUnused */
+    public function getPei(): ActiveQuery
+    {
+        return $this->getPlanEstrategicoInstitucional();
+    }
+
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets a query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 }
