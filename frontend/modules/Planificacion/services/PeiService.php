@@ -106,31 +106,32 @@ class PeiService
             );
         }
 
-        $modelo->Descripcion = $form->descripcion;
-        $modelo->FechaAprobacion = $form->fechaAprobacion;
+        $modelo->Descripcion = trim($form->descripcion);
+        $modelo->FechaAprobacion = date('d/m/Y', strtotime($form->fechaAprobacion));
         $modelo->GestionInicio = $form->gestionInicio;
         $modelo->GestionFin = $form->gestionFin;
 
         $transaction = PlanEstrategicoInstitucional::getDb()->beginTransaction();
 
         try {
-        if ($cambioRango) {
-            PeiDao::sincronizarGestionesPei(
-                $modelo,
-                $form->gestionInicio,
-                $form->gestionFin
-            );
-        }
+            // Primero persiste el PEI; luego sincroniza gestiones del nuevo rango.
+            $resultado = $this->validarProcesarModelo($modelo);
 
-        $resultado = $this->validarProcesarModelo($modelo);
+            if ($cambioRango) {
+                PeiDao::sincronizarGestionesPei(
+                    $modelo,
+                    $form->gestionInicio,
+                    $form->gestionFin
+                );
+            }
 
-        if ($resultado['message'] != 'ok') {
-            $transaction->rollBack();
+            if ($resultado['message'] != 'ok') {
+                $transaction->rollBack();
+                return $resultado;
+            }
+
+            $transaction->commit();
             return $resultado;
-        }
-
-        $transaction->commit();
-        return $resultado;
         } catch (Throwable $e) {
             $transaction->rollBack();
             throw $e;
@@ -169,6 +170,13 @@ class PeiService
             }
 
             $resultado = $this->validarProcesarModelo($modelo);
+
+            if ($modelo->CodigoEstado === Estado::ESTADO_VIGENTE) {
+                Yii::$app->contexto->setPei($modelo);
+            } elseif (Yii::$app->contexto->getPei() === (string)$modelo->IdPei) {
+                Yii::$app->contexto->setPeiVigente();
+            }
+
             $transaction->commit();
 
             return $resultado;
@@ -190,14 +198,38 @@ class PeiService
     {
         $modelo = $this->obtenerModeloValidado($id);
 
-        if (PeiDao::enUso($modelo)){
-            throw new ValidationException(Yii::$app->params['ERROR_REGISTRO_EN_USO'],'El PEI se encuentra asignado a un objetivo estrategico',500);
+        if (PeiDao::enUso($modelo)) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_REGISTRO_EN_USO'],
+                'El PEI se encuentra asignado a un objetivo estrategico',
+                500
+            );
         }
 
-        $modelo->eliminar();
-        PeiDao::eliminarGestionesPei($modelo);
+        if ($modelo->CodigoEstado === Estado::ESTADO_VIGENTE && !PeiDao::existeVigente($modelo->IdPei)) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_VALIDACION_MODELO'],
+                'No se puede eliminar el único PEI vigente.',
+                400
+            );
+        }
 
-        return $this->validarProcesarModelo($modelo);
+        $transaction = PlanEstrategicoInstitucional::getDb()->beginTransaction();
+        try {
+            $modelo->eliminar();
+            PeiDao::eliminarGestionesPei($modelo);
+            $resultado = $this->validarProcesarModelo($modelo);
+
+            if (Yii::$app->contexto->getPei() === (string)$modelo->IdPei) {
+                Yii::$app->contexto->setPeiVigente();
+            }
+
+            $transaction->commit();
+            return $resultado;
+        } catch (Throwable $e) {
+            $transaction->rollBack();
+            throw $e;
+        }
     }
 
     /**
@@ -215,9 +247,19 @@ class PeiService
             throw new ValidationException(Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],'Registro no encontrado',404);
         }
 
+        $fecha = $model->FechaAprobacion;
+        $ts = strtotime(str_replace('/', '-', (string)$fecha));
+        $fechaIso = $ts ? date('Y-m-d', $ts) : (string)$fecha;
+
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
-            'data' => $model->getAttributes(array('IdPei', 'Descripcion', 'FechaAprobacion', 'GestionInicio', 'GestionFin')),
+            'data' => [
+                'IdPei' => $model->IdPei,
+                'Descripcion' => $model->Descripcion,
+                'FechaAprobacion' => $fechaIso,
+                'GestionInicio' => $model->GestionInicio,
+                'GestionFin' => $model->GestionFin,
+            ],
         ];
     }
 

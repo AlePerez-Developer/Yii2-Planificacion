@@ -58,9 +58,19 @@ class PeiDao
         ];
     }
 
+    /**
+     * Soft-delete de gestiones del PEI (mantiene integridad referencial de permisos/programaciones).
+     */
     static function eliminarGestionesPei(PlanEstrategicoInstitucional $pei): void
     {
-        PlanEstrategicoInstitucionalGestion::deleteAll(['IdPei' => $pei->IdPei]);
+        PlanEstrategicoInstitucionalGestion::updateAll(
+            ['CodigoEstado' => Estado::ESTADO_ELIMINADO],
+            [
+                'and',
+                ['IdPei' => $pei->IdPei],
+                ['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO],
+            ]
+        );
     }
 
     /**
@@ -72,12 +82,36 @@ class PeiDao
     {
         $existentes = PlanEstrategicoInstitucionalGestion::find()
             ->where(['IdPei' => $pei->IdPei])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->indexBy('Gestion')
             ->all();
 
         for ($anio = $gestionInicio; $anio <= $gestionFin; $anio++) {
             if (!isset($existentes[$anio])) {
-                self::crearGestion($pei, $anio);
+                // Reactiva si existía eliminada; si no, crea.
+                $eliminada = PlanEstrategicoInstitucionalGestion::find()
+                    ->where([
+                        'IdPei' => $pei->IdPei,
+                        'Gestion' => $anio,
+                        'CodigoEstado' => Estado::ESTADO_ELIMINADO,
+                    ])
+                    ->one();
+                if ($eliminada) {
+                    $eliminada->CodigoEstado = Estado::ESTADO_VIGENTE;
+                    $eliminada->IdUsuario = $pei->IdUsuario;
+                    if (!$eliminada->save(false)) {
+                        throw new ValidationException(
+                            Yii::$app->params['ERROR_EJECUCION_SQL'],
+                            $eliminada->getErrors(),
+                            500
+                        );
+                    }
+                } else {
+                    self::crearGestion($pei, $anio);
+                }
+            } elseif ($existentes[$anio]->CodigoEstado !== Estado::ESTADO_VIGENTE) {
+                $existentes[$anio]->CodigoEstado = Estado::ESTADO_VIGENTE;
+                $existentes[$anio]->save(false);
             }
         }
 
@@ -86,7 +120,8 @@ class PeiDao
             if ($anio >= $gestionInicio && $anio <= $gestionFin) {
                 continue;
             }
-            if (!$gestion->delete()) {
+            $gestion->CodigoEstado = Estado::ESTADO_ELIMINADO;
+            if (!$gestion->save(false)) {
                 throw new ValidationException(
                     Yii::$app->params['ERROR_EJECUCION_SQL'],
                     $gestion->getErrors(),
@@ -122,6 +157,7 @@ class PeiDao
         $modelo = new PlanEstrategicoInstitucionalGestion();
         $modelo->IdPei = $pei->IdPei;
         $modelo->Gestion = $gestion;
+        $modelo->CodigoEstado = Estado::ESTADO_VIGENTE;
         $modelo->IdUsuario = $pei->IdUsuario;
 
         if (!$modelo->validate()) {

@@ -32,10 +32,11 @@ class PlanEstrategicoInstitucionalGestion extends ActiveRecord
     {
         return [
             [['IdGestion', 'IdPei', 'IdUsuario'], 'string'],
-            [['IdPei', 'Gestion', 'IdUsuario'], 'required'],
+            [['IdPei', 'Gestion', 'CodigoEstado', 'IdUsuario'], 'required'],
             [['Gestion'], 'integer'],
             [['FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
+            [['CodigoEstado'], 'default', 'value' => Estado::ESTADO_VIGENTE],
             [['IdGestion', 'IdPei', 'IdUsuario'], 'string', 'max' => 36],
             [['IdGestion'], 'unique'],
             [['IdPei', 'Gestion'], 'unique', 'targetAttribute' => ['IdPei', 'Gestion'], 'message' => 'ya existe una programacion de gestion con esos datos'],

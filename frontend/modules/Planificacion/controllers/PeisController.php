@@ -17,7 +17,10 @@ use Yii;
  */
 class PeisController extends BaseController
 {
+    protected array $accionesSinValidacion = ['index', 'reporte'];
+
     private PeiService $service;
+
     public function __construct($id, $module, PeiService $service, $config = [])
     {
         $this->service = $service;
@@ -68,7 +71,9 @@ class PeisController extends BaseController
      */
     public function actionIndex(): string
     {
-        Yii::$app->contexto->setPei('7A63BC03-07AA-F011-A58A-CA927C59A087');
+        if (Yii::$app->contexto->getPei() === '' || Yii::$app->contexto->pei() === null) {
+            Yii::$app->contexto->setPeiVigente();
+        }
         return $this->render('index');
     }
 

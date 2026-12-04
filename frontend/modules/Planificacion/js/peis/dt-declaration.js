@@ -1,115 +1,267 @@
 let dt_pei
+
+function peiEsVigente(codigo) {
+    return codigo === ESTADO_VIGENTE
+}
+
+function peiEstadoMeta(codigo) {
+    const vigente = peiEsVigente(codigo)
+    return {
+        codigo: vigente ? ESTADO_VIGENTE : ESTADO_CADUCO,
+        clase: vigente ? 'vigente' : 'cancelada',
+        texto: vigente ? 'Vigente' : 'Caduco',
+        colorAvatar: vigente ? '#10b981' : '#f43f5e'
+    }
+}
+
+function numerarFilasPei(api) {
+    if (!api) {
+        return
+    }
+    const start = parseInt(api.page.info().start, 10) || 0
+    api.column(0, {page: 'current', search: 'applied', order: 'applied'}).nodes().each(function (cell, i) {
+        $(cell).find('.row-num').text(start + i + 1)
+    })
+}
+
+function actualizarContadoresPei() {
+    if (typeof dt_pei === 'undefined' || !dt_pei) {
+        return
+    }
+
+    let total = 0
+    let vigentes = 0
+    let caducos = 0
+
+    dt_pei.rows({search: 'none'}).data().each(function (row) {
+        total++
+        if (peiEsVigente(row.CodigoEstado)) {
+            vigentes++
+        } else if (row.CodigoEstado === ESTADO_CADUCO) {
+            caducos++
+        }
+    })
+
+    $('#peiSubtitleTotal').text(total + ' planes registrados')
+    $('#peiCountVigentes').text(vigentes)
+    $('#peiCountCaducos').text(caducos)
+}
+
+function mostrarCargaTablaPei() {
+    $('#dticTableContainer').hide()
+    $('#dticTableLoading').show()
+}
+
+function ocultarCargaTablaPei() {
+    $('#dticTableLoading').hide()
+    $('#dticTableContainer').fadeIn(250)
+}
+
+function peiIniciales(descripcion) {
+    if (!descripcion) {
+        return 'PE'
+    }
+    const palabras = descripcion.trim().split(/\s+/).slice(0, 2)
+    return palabras.map(function (p) {
+        return p.charAt(0)
+    }).join('').toUpperCase()
+}
+
+function cerrarMenusEstadoPei(excepto) {
+    $('.estado-wrap').not(excepto).removeClass('open')
+}
+
+function rangoPaginasVisiblePei(paginaActual, totalPaginas, ventana) {
+    const size = ventana || 5
+    if (totalPaginas <= 0) {
+        return {desde: 0, hasta: -1}
+    }
+    if (totalPaginas <= size) {
+        return {desde: 0, hasta: totalPaginas - 1}
+    }
+    const hasta = Math.min(totalPaginas - 1, Math.max(paginaActual, size - 1))
+    const desde = Math.max(0, hasta - size + 1)
+    return {desde: desde, hasta: hasta}
+}
+
+function actualizarPaginacionPei(api) {
+    const $paginacion = $('#peiPagination')
+    if (!$paginacion.length || !api) {
+        return
+    }
+
+    const info = api.page.info()
+    const total = info.recordsDisplay
+    const start = total === 0 ? 0 : info.start + 1
+    const end = info.end
+    const paginaActual = info.page
+    const totalPaginas = info.pages
+    const rango = rangoPaginasVisiblePei(paginaActual, totalPaginas, 5)
+
+    if (total === 0) {
+        $paginacion.find('.pagination-info').html(
+            'Mostrando <strong>0</strong> de <strong>0</strong> planes'
+        )
+    } else {
+        $paginacion.find('.pagination-info').html(
+            'Mostrando <strong>' + start + '–' + end + '</strong> de <strong>' + total + '</strong> planes'
+        )
+    }
+
+    const $nav = $paginacion.find('.pagination-nav').empty()
+
+    const $btnAnterior = $('<button type="button" class="page-btn">‹ Anterior</button>')
+    if (paginaActual <= 0 || totalPaginas === 0) {
+        $btnAnterior.prop('disabled', true)
+    } else {
+        $btnAnterior.on('click', function () {
+            api.page('previous').draw('page')
+        })
+    }
+    $nav.append($btnAnterior)
+
+    for (let i = rango.desde; i <= rango.hasta; i++) {
+        const $btnPagina = $('<button type="button" class="page-btn"></button>').text(i + 1)
+        if (i === paginaActual) {
+            $btnPagina.addClass('current')
+        } else {
+            $btnPagina.on('click', (function (pageIndex) {
+                return function () {
+                    api.page(pageIndex).draw('page')
+                }
+            })(i))
+        }
+        $nav.append($btnPagina)
+    }
+
+    const $btnSiguiente = $('<button type="button" class="page-btn">Siguiente ›</button>')
+    if (paginaActual >= totalPaginas - 1 || totalPaginas === 0) {
+        $btnSiguiente.prop('disabled', true)
+    } else {
+        $btnSiguiente.on('click', function () {
+            api.page('next').draw('page')
+        })
+    }
+    $nav.append($btnSiguiente)
+}
+
+function renderEstadoDropdownPei(codigoActual) {
+    const actual = peiEstadoMeta(codigoActual)
+    const vigente = peiEstadoMeta(ESTADO_VIGENTE)
+    const caduco = peiEstadoMeta(ESTADO_CADUCO)
+
+    function opcion(meta) {
+        const activo = meta.codigo === actual.codigo
+        return `
+            <button type="button" class="estado-option ${meta.clase}${activo ? ' selected' : ''}" data-estado="${meta.codigo}">
+                <span class="dot"></span>
+                <span>${meta.texto}</span>
+                ${activo ? '<span class="check">✓</span>' : ''}
+            </button>
+        `
+    }
+
+    return `
+        <div class="estado-wrap">
+            <button type="button" class="estado ${actual.clase} estado-trigger" data-estado="${actual.codigo}">
+                <span class="dot"></span>${actual.texto}<span class="chevron">▾</span>
+            </button>
+            <div class="estado-menu">
+                ${opcion(vigente)}
+                ${opcion(caduco)}
+            </div>
+        </div>
+    `
+}
+
 $(document).ready(function () {
-    dt_pei = $("#tablaListaPeis").DataTable({
-        initComplete: function () {
-            $("div.dt-search").append(`
-            <button id="refreshTable" class="btn-refresh">
-                <i class="fas fa-sync-alt fa-spin"></i>
-            </button>`
-            );
-
-            $("#dticTableLoading").hide();
-            $("#dticTableContainer").fadeIn(250);
+    dt_pei = $('#tablaListaPeis').DataTable({
+        layout: {
+            topStart: null,
+            topEnd: null,
+            bottomStart: null,
+            bottomEnd: null,
+            bottom: null,
         },
-
-        ajax: {
-            method: "POST",
-            dataType: "json",
-            url: "index.php?r=Planificacion/peis/listar-todo",
-            dataSrc: "data",
-            error: function (xhr) {
-                const data = JSON.parse(xhr.responseText)
-                MostrarMensaje('error', GenerarMensajeError(data["mensaje"]), data["errors"])
-                dt_pei.processing(false);
+        pageLength: 10,
+        paging: true,
+        info: false,
+        language: {
+            emptyTable: 'No hay planes estratégicos registrados',
+            zeroRecords: 'No se encontraron coincidencias'
+        },
+        order: [[1, 'desc']],
+        initComplete: function () {
+            ocultarCargaTablaPei()
+            actualizarContadoresPei()
+            numerarFilasPei(this.api())
+            actualizarPaginacionPei(this.api())
+            if (typeof initPeiListadoFiltros === 'function') {
+                initPeiListadoFiltros()
             }
         },
-
+        drawCallback: function () {
+            numerarFilasPei(this.api())
+            actualizarContadoresPei()
+            actualizarPaginacionPei(this.api())
+        },
+        ajax: {
+            method: 'POST',
+            dataType: 'json',
+            url: 'index.php?r=Planificacion/peis/listar-todo',
+            dataSrc: 'data'
+        },
         columns: [
-
-            {
-                data: "CodigoUsuario",
-                className: "dt-dtic-text-center",
-                width: "60px",
-                orderable: false,
-                searchable: false,
-                render: function (data) {
-                    return `<div class="badge-codigo">${data}</div>`;
-                }
-            },
-
             {
                 data: null,
+                orderable: false,
+                searchable: false,
                 render: function (data, type, row) {
-
-                    if (type !== "display") {
-                        return row["Descripcion"];
+                    if (type !== 'display') {
+                        return row['Descripcion']
                     }
 
+                    const estado = peiEstadoMeta(row['CodigoEstado'])
                     return `
-                    <div class="dtic-item-main">
-                        ${row["Descripcion"]}
-                    </div>
-
-                    <div class="dtic-item-sub">
-                        Gestión ${row["GestionInicio"]} - ${row["GestionFin"]}
-                    </div>
-
-                    <div class="dtic-item-sub">
-                        Aprobación: ${row["FechaAprobacion"]}
-                    </div>
-                `;
+                        <div class="card-row">
+                            <span class="row-num"></span>
+                            <div class="patient">
+                                <div class="avatar" style="background:${estado.colorAvatar}">${peiIniciales(row['Descripcion'])}</div>
+                                <div>
+                                    <p class="patient-name">${row['Descripcion']}</p>
+                                    <p class="patient-meta">Gestión ${row['GestionInicio']} – ${row['GestionFin']} · Aprobación: ${row['FechaAprobacion']}</p>
+                                </div>
+                            </div>
+                            <div>${renderEstadoDropdownPei(row['CodigoEstado'])}</div>
+                            <div class="actions">
+                                <button type="button" class="btn-action-new edit">✏ Editar</button>
+                                <button type="button" class="btn-action-new delete">🗑 Eliminar</button>
+                            </div>
+                        </div>
+                    `
                 }
             },
-
-            {
-                data: "CodigoEstado",
-                className: "text-center",
-                width: "90px",
-                orderable: false,
-                searchable: false,
-                render: function (data, type, row) {
-                    return ((type === 'display') && (row["CodigoEstado"] === ESTADO_VIGENTE))
-                        ? '<button type="button" class="estado-on btn-toggle-estado" data-toggle="tooltip" title="Click! para cambiar el estado del registro">' +
-                        '    <span class="btn_ico"><i class="fas fa-check-circle"></i></span>' +
-                        '    <span class="btn_text">Vigente</span>' +
-                        '  </button>'
-                        : '<button type="button" class="estado-off btn-toggle-estado" data-toggle="tooltip" title="Click! para cambiar el estado del registro">' +
-                        '    <span class="btn_ico"><i class="fas fa-times-circle"></i></span>' +
-                        '    <span class="btn_text">Caducado</span>' +
-                        '  </button>';
-                },
-            },
-            {
-                data: "IdPei",
-                className: "text-center",
-                width: "140px",
-                orderable: false,
-                searchable: false,
-                render: function () {
-
-                    return `
-                    <button class="btn-action btn-edit ">
-                        <i class="fa fa-pen"></i>
-                    </button>
-
-                    <button class="btn-action btn-delete ">
-                        <i class="fa fa-trash"></i>
-                    </button>
-                `;
-                }
-            }
+            {data: 'GestionInicio', visible: false},
+            {data: 'Descripcion', visible: false},
+            {data: 'CodigoEstado', visible: false},
+            {data: 'GestionFin', visible: false},
+            {data: 'FechaAprobacion', visible: false},
+            {data: 'IdPei', visible: false, searchable: false}
         ]
-    });
+    })
 
+    $(document).on('click', '#refreshTable', function () {
+        const btn = $(this)
+        btn.prop('disabled', true)
+        mostrarCargaTablaPei()
+        dt_pei.ajax.reload(function () {
+            actualizarContadoresPei()
+            ocultarCargaTablaPei()
+            btn.prop('disabled', false)
+        }, false)
+    })
 
-    $(document).on("click", "#refreshTable", function () {
-        dt_pei.ajax.reload();
-    });
-
-    dt_pei.on('order.dt search.dt', function () {
-        let i = 1;
-        dt_pei.cells(null, 0, {search: 'applied', order: 'applied'}).every(function () {
-            this.data(i++);
-        });
-    }).draw();
+    $(document).on('click', function () {
+        cerrarMenusEstadoPei()
+    })
 })
