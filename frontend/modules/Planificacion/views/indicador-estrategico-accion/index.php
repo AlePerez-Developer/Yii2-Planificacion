@@ -17,7 +17,7 @@ $this->registerJsFile("@planificacionModule/js/indicador-estrategico-accion/s2-d
         ]
 ]);
 
-$this->registerJsFile("@planificacionModule/js/indicador-estrategico-accion/acciones.js", [
+$this->registerJsFile("@planificacionModule/js/indicador-estrategico-accion/index.js", [
         'depends' => [
                 JqueryAsset::class
         ]

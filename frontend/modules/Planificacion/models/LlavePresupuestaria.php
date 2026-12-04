@@ -171,10 +171,12 @@ class LlavePresupuestaria extends ActiveRecord
                 [':estadoEliminadoDa' => Estado::ESTADO_ELIMINADO]
             )
             ->innerJoin(
-                ['pida' => ProgramacionIndicadorDa::tableName()],
-                'pida.IdDa = Un.IdDa AND pida.IdIndicador = :idIndicadorDa AND pida.CodigoEstado <> :estadoEliminadoPida',
+                ['pida' => AsignacionIndicadorDireccionAdministrativa::tableName()],
+                'pida.IdDa = Un.IdDa AND pida.IdIndicador = :idIndicadorDa AND pida.IdGestion = :idGestionDa'
+                . ' AND pida.CodigoEstado <> :estadoEliminadoPida',
                 [
                     ':idIndicadorDa' => $idIndicadorEstrategico,
+                    ':idGestionDa' => $idGestion,
                     ':estadoEliminadoPida' => Estado::ESTADO_ELIMINADO,
                 ]
             )

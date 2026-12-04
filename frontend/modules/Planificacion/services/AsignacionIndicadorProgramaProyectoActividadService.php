@@ -7,6 +7,7 @@ use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\formModels\AsignacionIndicadorProgramaProyectoActividadForm;
 use app\modules\Planificacion\models\AsignacionIndicadorProgramaProyectoActividad;
 use app\modules\Planificacion\models\IndicadorEstrategico;
+use app\modules\Planificacion\models\IndicadorPresupuestario;
 use common\models\Estado;
 use Throwable;
 use Yii;
@@ -29,20 +30,30 @@ class AsignacionIndicadorProgramaProyectoActividadService
         $this->servicePrograma = $servicePrograma;
     }
 
-    public function listarTodo(): array
+    public function listarTodo(string $idGestion, string $tipo): array
     {
-        $data = AsignacionIndicadorProgramaProyectoActividad::listAll()
+        $data = AsignacionIndicadorProgramaProyectoActividad::listAll($idGestion, $tipo)
             ->asArray()
             ->all();
 
         return ResponseHelper::success($data, 'Listado de asignaciones obtenido.');
     }
 
-    public function listarIndicadoresS2(): array
+    public function listarIndicadoresS2(string $idGestion, string $tipo): array
     {
+        if ($tipo === AsignacionIndicadorProgramaProyectoActividadForm::TIPO_PRESUPUESTARIO) {
+            $data = IndicadorPresupuestario::listAllSimpleForGestion($idGestion)
+                ->andWhere(['IP.CodigoEstado' => Estado::ESTADO_VIGENTE])
+                ->orderBy(['IP.Codigo' => SORT_ASC])
+                ->asArray()
+                ->all();
+
+            return ResponseHelper::success($data, 'Listado de indicadores presupuestarios obtenido.');
+        }
+
         $data = IndicadorEstrategico::listAllSimple()
-            ->andWhere(['E.CodigoEstado' => Estado::ESTADO_VIGENTE])
-            ->orderBy(['E.Codigo' => SORT_ASC])
+            ->andWhere(['IE.CodigoEstado' => Estado::ESTADO_VIGENTE])
+            ->orderBy(['IE.Codigo' => SORT_ASC])
             ->asArray()
             ->all();
 
@@ -60,16 +71,18 @@ class AsignacionIndicadorProgramaProyectoActividadService
      */
     public function guardar(AsignacionIndicadorProgramaProyectoActividadForm $form): array
     {
-        $this->validarIndicadorEstrategico($form->idIndicador);
+        $this->validarIndicador($form->idIndicador, $form->idGestion, $form->tipo);
         $this->validarProgramaProyectoActividad($form);
         $this->validarDuplicado($form);
 
         $modelo = new AsignacionIndicadorProgramaProyectoActividad([
             'IdIndicador' => $form->idIndicador,
+            'IdGestion' => $form->idGestion,
+            'IdPrograma' => $form->idPrograma,
             'IdProyecto' => $form->idProyecto,
             'IdActividad' => $form->idActividad,
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         return $this->validarProcesarModelo($modelo);
@@ -85,11 +98,13 @@ class AsignacionIndicadorProgramaProyectoActividadService
     {
         $modelo = $this->obtenerModeloValidado($id);
 
-        $this->validarIndicadorEstrategico($form->idIndicador);
+        $this->validarIndicador($form->idIndicador, $form->idGestion, $form->tipo);
         $this->validarProgramaProyectoActividad($form);
         $this->validarDuplicado($form, $id);
 
         $modelo->IdIndicador = $form->idIndicador;
+        $modelo->IdGestion = $form->idGestion;
+        $modelo->IdPrograma = $form->idPrograma;
         $modelo->IdProyecto = $form->idProyecto;
         $modelo->IdActividad = $form->idActividad;
 
@@ -152,14 +167,13 @@ class AsignacionIndicadorProgramaProyectoActividadService
             );
         }
 
-        $idPrograma = $this->serviceProyecto->getIdPrograma($modelo->IdProyecto);
-
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
             'data' => [
                 'IdAsignacion' => $modelo->IdAsignacion,
                 'IdIndicador' => $modelo->IdIndicador,
-                'IdPrograma' => $idPrograma,
+                'IdGestion' => $modelo->IdGestion,
+                'IdPrograma' => $modelo->IdPrograma,
                 'IdProyecto' => $modelo->IdProyecto,
                 'IdActividad' => $modelo->IdActividad,
             ],
@@ -167,8 +181,6 @@ class AsignacionIndicadorProgramaProyectoActividadService
     }
 
     /**
-     * Valida que proyecto y actividad existan y pertenezcan al programa elegido.
-     *
      * @throws ValidationException
      */
     private function validarProgramaProyectoActividad(AsignacionIndicadorProgramaProyectoActividadForm $form): void
@@ -210,8 +222,20 @@ class AsignacionIndicadorProgramaProyectoActividadService
     /**
      * @throws ValidationException
      */
-    private function validarIndicadorEstrategico(string $idIndicador): void
+    private function validarIndicador(string $idIndicador, string $idGestion, string $tipo): void
     {
+        if ($tipo === AsignacionIndicadorProgramaProyectoActividadForm::TIPO_PRESUPUESTARIO) {
+            $modelo = IndicadorPresupuestario::listOne($idIndicador, $idGestion);
+            if (!$modelo) {
+                throw new ValidationException(
+                    Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],
+                    'Indicador presupuestario no encontrado para la gestión activa.',
+                    404
+                );
+            }
+            return;
+        }
+
         $modelo = IndicadorEstrategico::listOne($idIndicador);
         if (!$modelo) {
             throw new ValidationException(
@@ -232,6 +256,8 @@ class AsignacionIndicadorProgramaProyectoActividadService
         $query = AsignacionIndicadorProgramaProyectoActividad::find()
             ->where([
                 'IdIndicador' => $form->idIndicador,
+                'IdGestion' => $form->idGestion,
+                'IdPrograma' => $form->idPrograma,
                 'IdProyecto' => $form->idProyecto,
                 'IdActividad' => $form->idActividad,
             ])
@@ -244,7 +270,7 @@ class AsignacionIndicadorProgramaProyectoActividadService
         if ($query->exists()) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_EXISTE'],
-                'Ya existe una asignación vigente para ese indicador, proyecto y actividad.',
+                'Ya existe una asignación vigente para ese indicador, programa, proyecto y actividad.',
                 400
             );
         }

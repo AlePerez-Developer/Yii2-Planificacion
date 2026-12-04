@@ -5,7 +5,7 @@ namespace app\modules\Planificacion\services;
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorMetaAnualGlobal;
-use app\modules\Planificacion\models\ProgramacionIndicadorDa;
+use app\modules\Planificacion\models\AsignacionIndicadorDireccionAdministrativa;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\models\IndicadorEstrategico;
 use app\modules\Planificacion\models\LlavePresupuestaria;
@@ -140,8 +140,11 @@ class IndicadorEstrategicoProgramacionAnualService
         $idIndicador = $this->obtenerIdIndicador($codigoIndicador, $pei);
         $idGestion = $this->obtenerIdGestion($gestion, $pei);
 
-        $tieneDas = ProgramacionIndicadorDa::find()
-            ->where(['IdIndicador' => $idIndicador])
+        $tieneDas = AsignacionIndicadorDireccionAdministrativa::find()
+            ->where([
+                'IdIndicador' => $idIndicador,
+                'IdGestion' => $idGestion,
+            ])
             ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->exists();
 
@@ -181,7 +184,7 @@ class IndicadorEstrategicoProgramacionAnualService
             }
             $modelo->delete();
         } else {
-            $this->validarLlaveAsignable($idIndicadorEstrategico, $idLlavePresupuestaria);
+            $this->validarLlaveAsignable($idIndicadorEstrategico, $idLlavePresupuestaria, $idGestion);
 
             $modelo = new ProgramacionIndicadorGestion([
                 'IdIndicadorEstrategico' => $idIndicadorEstrategico,
@@ -359,7 +362,7 @@ class IndicadorEstrategicoProgramacionAnualService
     /**
      * @throws ValidationException
      */
-    private function validarLlaveAsignable(string $idIndicador, string $idLlavePresupuestaria): void
+    private function validarLlaveAsignable(string $idIndicador, string $idLlavePresupuestaria, string $idGestion): void
     {
         $llave = LlavePresupuestaria::find()
             ->alias('lp')
@@ -368,10 +371,12 @@ class IndicadorEstrategicoProgramacionAnualService
                 'Un.IdUnidadEjecutora = lp.IdUnidadEjecutora'
             )
             ->innerJoin(
-                ['pida' => ProgramacionIndicadorDa::tableName()],
-                'pida.IdDa = Un.IdDa AND pida.IdIndicador = :idIndicador AND pida.CodigoEstado <> :estadoEliminadoPida',
+                ['pida' => AsignacionIndicadorDireccionAdministrativa::tableName()],
+                'pida.IdDa = Un.IdDa AND pida.IdIndicador = :idIndicador AND pida.IdGestion = :idGestionPida'
+                . ' AND pida.CodigoEstado <> :estadoEliminadoPida',
                 [
                     ':idIndicador' => $idIndicador,
+                    ':idGestionPida' => $idGestion,
                     ':estadoEliminadoPida' => Estado::ESTADO_ELIMINADO,
                 ]
             )

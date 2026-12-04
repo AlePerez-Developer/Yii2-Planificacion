@@ -3,158 +3,116 @@
 namespace app\modules\Planificacion\models;
 
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 /**
- * This is the model class for table "ProgramacionIndicadorDa".
+ * Modelo para pei.Asignaciones_Indicadores_Direcciones_Administrativas.
  *
- * @property string $IdProgramcion
+ * @property string $IdAsignacion
  * @property string $IdIndicador
+ * @property string $IdGestion
  * @property string $IdDa
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
+ * @property Usuario $usuario
  * @property Da $da
  * @property Indicador $indicador
- * @property IndicadorEstrategico $indicadorEstrategico
+ * @property PlanEstrategicoInstitucionalGestion $gestion
  */
-class ProgramacionIndicadorDa extends ActiveRecord
+class AsignacionIndicadorDireccionAdministrativa extends ActiveRecord
 {
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName(): string
     {
-        return 'ProgramacionIndicadorDa';
+        return 'pei.Asignaciones_Indicadores_Direcciones_Administrativas';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules(): array
     {
         return [
-            [['IdProgramcion', 'IdIndicador', 'IdDa'], 'string', 'max' => 36],
-            [['IdIndicador', 'IdDa', 'CodigoEstado', 'CodigoUsuario'], 'required'],
+            [['IdAsignacion', 'IdIndicador', 'IdGestion', 'IdDa', 'IdUsuario'], 'string', 'max' => 36],
+            [['IdIndicador', 'IdGestion', 'IdDa', 'CodigoEstado', 'IdUsuario'], 'required'],
             [['FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
-            [['IdProgramcion'], 'unique'],
+            [['IdAsignacion'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['IdIndicador'], 'exist', 'skipOnError' => true, 'targetClass' => Indicador::class, 'targetAttribute' => ['IdIndicador' => 'IdIndicador']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['IdDa'], 'exist', 'skipOnError' => true, 'targetClass' => Da::class, 'targetAttribute' => ['IdDa' => 'IdDa']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels(): array
     {
         return [
-            'IdProgramcion' => 'Id Programcion',
+            'IdAsignacion' => 'Id Asignación',
             'IdIndicador' => 'Id Indicador',
-            'IdDa' => 'Id Da',
+            'IdGestion' => 'Id Gestión',
+            'IdDa' => 'Id DA',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
-    /**
-     * Busca la asignación vigente (no eliminada) por indicador y DA.
-     */
-    public static function listOne(string $idIndicador, string $idDa): ?self
+    public static function listOne(string $idIndicador, string $idDa, string $idGestion): ?self
     {
         return self::find()
             ->where([
                 'IdIndicador' => $idIndicador,
                 'IdDa' => $idDa,
+                'IdGestion' => $idGestion,
             ])
             ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->one();
     }
 
-    /**
-     * Busca la asignación por indicador y DA, incluyendo eliminadas.
-     */
-    public static function findByIndicadorDa(string $idIndicador, string $idDa): ?self
+    public static function findByIndicadorDaGestion(string $idIndicador, string $idDa, string $idGestion): ?self
     {
         return self::findOne([
             'IdIndicador' => $idIndicador,
             'IdDa' => $idDa,
+            'IdGestion' => $idGestion,
         ]);
     }
 
-    /**
-     * Soft delete de la asignación.
-     */
     public function eliminar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
-    /**
-     * Reactiva una asignación previamente eliminada.
-     */
     public function restaurar(): void
     {
         $this->CodigoEstado = Estado::ESTADO_VIGENTE;
     }
 
-    /**
-     * Gets query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets query for [[Da]].
-     *
-     * @return ActiveQuery
-     */
     public function getDa(): ActiveQuery
     {
         return $this->hasOne(Da::class, ['IdDa' => 'IdDa']);
     }
 
-    /**
-     * Gets query for [[Indicador]].
-     *
-     * @return ActiveQuery
-     */
     public function getIndicador(): ActiveQuery
     {
         return $this->hasOne(Indicador::class, ['IdIndicador' => 'IdIndicador']);
     }
 
-    /**
-     * Gets query for [[IndicadorEstrategico]].
-     *
-     * @return ActiveQuery
-     */
-    public function getIndicadorEstrategico(): ActiveQuery
+    public function getGestion(): ActiveQuery
     {
-        return $this->hasOne(IndicadorEstrategico::class, ['IdIndicador' => 'IdIndicador']);
+        return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
     }
 }

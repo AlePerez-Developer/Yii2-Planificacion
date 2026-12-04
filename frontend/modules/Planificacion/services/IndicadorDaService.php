@@ -4,11 +4,12 @@ namespace app\modules\Planificacion\services;
 
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
-use app\modules\Planificacion\formModels\ProgramacionIndicadorDaForm;
+use app\modules\Planificacion\formModels\AsignacionIndicadorDaForm;
+use app\modules\Planificacion\models\AsignacionIndicadorDireccionAdministrativa;
 use app\modules\Planificacion\models\Da;
 use app\modules\Planificacion\models\IndicadorEstrategico;
+use app\modules\Planificacion\models\IndicadorPresupuestario;
 use app\modules\Planificacion\models\LlavePresupuestaria;
-use app\modules\Planificacion\models\ProgramacionIndicadorDa;
 use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorTrimestre;
 use app\modules\Planificacion\models\UnidadEjecutora;
@@ -19,22 +20,61 @@ use yii\db\Exception;
 use yii\db\Expression;
 use yii\db\StaleObjectException;
 
-class ProgramacionIndicadorDaService
+class IndicadorDaService
 {
     /**
-     * Lista indicadores estratégicos con cantidad de DAs asignadas.
+     * Lista indicadores (estratégicos o presupuestarios) con cantidad de DAs asignadas en la gestión.
      */
-    public function listarIndicadores(): array
+    public function listarIndicadores(string $tipo, string $idGestion): array
     {
+        $asignacionTable = AsignacionIndicadorDireccionAdministrativa::tableName();
+
+        if ($tipo === AsignacionIndicadorDaForm::TIPO_PRESUPUESTARIO) {
+            $data = IndicadorPresupuestario::listAllForGestion($idGestion)
+                ->select([
+                    'IP.IdIndicador',
+                    'Codigo' => 'IP.Codigo',
+                    'IP.CodigoEstado',
+                    'DasAsignadas' => new Expression(
+                        '(SELECT COUNT(*) FROM ' . $asignacionTable
+                        . ' aida WHERE aida.IdIndicador = IP.IdIndicador'
+                        . ' AND aida.IdGestion = :idGestionDa'
+                        . " AND aida.CodigoEstado <> '" . Estado::ESTADO_ELIMINADO . "')"
+                    ),
+                ])
+                ->addSelect([
+                    'I.Meta',
+                    'I.Descripcion',
+                    'I.LineaBase',
+                ])
+                ->addParams([':idGestionDa' => $idGestion])
+                ->orderBy(['IP.Codigo' => SORT_ASC])
+                ->asArray()
+                ->all();
+
+            foreach ($data as &$row) {
+                $row['indicador'] = [
+                    'Descripcion' => $row['Descripcion'] ?? '',
+                    'Meta' => $row['Meta'] ?? null,
+                    'LineaBase' => $row['LineaBase'] ?? null,
+                ];
+            }
+            unset($row);
+
+            return ResponseHelper::success($data, 'Listado de indicadores presupuestarios obtenido.');
+        }
+
         $data = IndicadorEstrategico::listAll()
             ->addSelect([
                 'DasAsignadas' => new Expression(
-                    '(SELECT COUNT(*) FROM ' . ProgramacionIndicadorDa::tableName()
-                    . ' pid WHERE pid.IdIndicador = e.IdIndicador'
-                    . " AND pid.CodigoEstado <> '" . Estado::ESTADO_ELIMINADO . "')"
+                    '(SELECT COUNT(*) FROM ' . $asignacionTable
+                    . ' aida WHERE aida.IdIndicador = IE.IdIndicador'
+                    . ' AND aida.IdGestion = :idGestionDa'
+                    . " AND aida.CodigoEstado <> '" . Estado::ESTADO_ELIMINADO . "')"
                 ),
             ])
-            ->orderBy(['I.Codigo' => SORT_ASC])
+            ->addParams([':idGestionDa' => $idGestion])
+            ->orderBy(['IE.Codigo' => SORT_ASC])
             ->asArray()
             ->all();
 
@@ -42,13 +82,11 @@ class ProgramacionIndicadorDaService
     }
 
     /**
-     * Lista DAs vigentes y marca las asignadas al indicador.
-     *
      * @throws ValidationException
      */
-    public function listarDasPorIndicador(string $idIndicador): array
+    public function listarDasPorIndicador(string $idIndicador, string $idGestion, string $tipo): array
     {
-        $this->obtenerIndicadorValidado($idIndicador);
+        $this->obtenerIndicadorValidado($idIndicador, $idGestion, $tipo);
 
         $das = Da::find()
             ->select(['IdDa', 'Da', 'Descripcion', 'CodigoEstado'])
@@ -57,9 +95,12 @@ class ProgramacionIndicadorDaService
             ->asArray()
             ->all();
 
-        $asignadas = ProgramacionIndicadorDa::find()
+        $asignadas = AsignacionIndicadorDireccionAdministrativa::find()
             ->select(['IdDa'])
-            ->where(['IdIndicador' => $idIndicador])
+            ->where([
+                'IdIndicador' => $idIndicador,
+                'IdGestion' => $idGestion,
+            ])
             ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->column();
         $asignadasSet = array_flip($asignadas);
@@ -74,21 +115,23 @@ class ProgramacionIndicadorDaService
     }
 
     /**
-     * Inserta o reactiva la relación indicador–DA.
-     *
      * @throws Exception
      * @throws ValidationException
      */
-    public function asignar(ProgramacionIndicadorDaForm $form): array
+    public function asignar(AsignacionIndicadorDaForm $form): array
     {
-        $this->obtenerIndicadorValidado($form->idIndicador);
+        $this->obtenerIndicadorValidado($form->idIndicador, $form->idGestion, $form->tipo);
         $this->obtenerDaValidado($form->idDa);
 
-        $existente = ProgramacionIndicadorDa::findByIndicadorDa($form->idIndicador, $form->idDa);
+        $existente = AsignacionIndicadorDireccionAdministrativa::findByIndicadorDaGestion(
+            $form->idIndicador,
+            $form->idDa,
+            $form->idGestion
+        );
         if ($existente) {
             if ($existente->CodigoEstado === Estado::ESTADO_ELIMINADO) {
                 $existente->restaurar();
-                $existente->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario ?? $existente->CodigoUsuario;
+                $existente->IdUsuario = Yii::$app->user->identity->IdUsuario ?? $existente->IdUsuario;
                 $this->guardarModelo($existente);
             }
 
@@ -98,11 +141,12 @@ class ProgramacionIndicadorDaService
             ];
         }
 
-        $modelo = new ProgramacionIndicadorDa([
+        $modelo = new AsignacionIndicadorDireccionAdministrativa([
             'IdIndicador' => $form->idIndicador,
+            'IdGestion' => $form->idGestion,
             'IdDa' => $form->idDa,
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario ?? null,
+            'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
 
         $this->guardarModelo($modelo);
@@ -114,21 +158,25 @@ class ProgramacionIndicadorDaService
     }
 
     /**
-     * Soft delete de la relación indicador–DA.
-     *
      * @throws Exception
      * @throws StaleObjectException
      * @throws Throwable
      * @throws ValidationException
      */
-    public function eliminar(ProgramacionIndicadorDaForm $form): array
+    public function eliminar(AsignacionIndicadorDaForm $form): array
     {
-        $this->obtenerIndicadorValidado($form->idIndicador);
+        $this->obtenerIndicadorValidado($form->idIndicador, $form->idGestion, $form->tipo);
         $this->obtenerDaValidado($form->idDa);
 
-        $modelo = ProgramacionIndicadorDa::listOne($form->idIndicador, $form->idDa);
+        $modelo = AsignacionIndicadorDireccionAdministrativa::listOne(
+            $form->idIndicador,
+            $form->idDa,
+            $form->idGestion
+        );
         if ($modelo) {
-            $this->validarSinProgramacion($form->idIndicador, $form->idDa);
+            if ($form->tipo === AsignacionIndicadorDaForm::TIPO_ESTRATEGICO) {
+                $this->validarSinProgramacion($form->idIndicador, $form->idDa);
+            }
             $modelo->eliminar();
             $this->guardarModelo($modelo);
         }
@@ -140,9 +188,6 @@ class ProgramacionIndicadorDaService
     }
 
     /**
-     * Impide quitar la DA si aún tiene programación anual o trimestral
-     * en llaves de esa dirección administrativa.
-     *
      * @throws ValidationException
      */
     private function validarSinProgramacion(string $idIndicador, string $idDa): void
@@ -206,7 +251,7 @@ class ProgramacionIndicadorDaService
      * @throws Exception
      * @throws ValidationException
      */
-    private function guardarModelo(ProgramacionIndicadorDa $modelo): void
+    private function guardarModelo(AsignacionIndicadorDireccionAdministrativa $modelo): void
     {
         if (!$modelo->validate()) {
             throw new ValidationException(
@@ -228,8 +273,20 @@ class ProgramacionIndicadorDaService
     /**
      * @throws ValidationException
      */
-    private function obtenerIndicadorValidado(string $idIndicador): IndicadorEstrategico
+    private function obtenerIndicadorValidado(string $idIndicador, string $idGestion, string $tipo): void
     {
+        if ($tipo === AsignacionIndicadorDaForm::TIPO_PRESUPUESTARIO) {
+            $modelo = IndicadorPresupuestario::listOne($idIndicador, $idGestion);
+            if (!$modelo) {
+                throw new ValidationException(
+                    Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],
+                    'Indicador presupuestario no encontrado para la gestión activa.',
+                    404
+                );
+            }
+            return;
+        }
+
         $modelo = IndicadorEstrategico::listOne($idIndicador);
         if (!$modelo) {
             throw new ValidationException(
@@ -238,7 +295,6 @@ class ProgramacionIndicadorDaService
                 404
             );
         }
-        return $modelo;
     }
 
     /**

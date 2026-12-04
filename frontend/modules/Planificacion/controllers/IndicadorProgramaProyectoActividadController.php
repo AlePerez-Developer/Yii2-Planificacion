@@ -14,9 +14,11 @@ use yii\filters\VerbFilter;
 use yii\web\BadRequestHttpException;
 
 /**
+ * Asignación indicador ↔ programa / proyecto / actividad (estratégico o presupuestario).
+ *
  * @noinspection PhpUnused
  */
-class IndicadorEstrategicoProgramaController extends BaseController
+class IndicadorProgramaProyectoActividadController extends BaseController
 {
     protected array $accionesSinValidacion = ['index', 'reporte'];
 
@@ -39,16 +41,8 @@ class IndicadorEstrategicoProgramaController extends BaseController
                 'class' => AccessControl::class,
                 'only' => [],
                 'rules' => [
-                    [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['@'],
-                    ],
+                    ['actions' => [], 'allow' => true, 'roles' => ['?']],
+                    ['actions' => [], 'allow' => true, 'roles' => ['@']],
                 ],
             ],
             'verbs' => [
@@ -80,7 +74,10 @@ class IndicadorEstrategicoProgramaController extends BaseController
 
     public function actionIndex(): string
     {
-        return $this->render('index');
+        return $this->render('index', [
+            'tipo' => $this->resolverTipoDesdeRequest(false),
+            'idGestion' => $this->obtenerIdGestionContexto(),
+        ]);
     }
 
     /**
@@ -89,7 +86,9 @@ class IndicadorEstrategicoProgramaController extends BaseController
      */
     public function actionReporte(): void
     {
-        $listado = $this->service->listarTodo();
+        $tipo = $this->resolverTipoDesdeRequest(true);
+        $idGestion = $this->obtenerIdGestionContexto();
+        $listado = $this->service->listarTodo($idGestion, $tipo);
         $registros = $listado['data'] ?? [];
 
         $usuario = Yii::$app->user->identity;
@@ -124,6 +123,7 @@ class IndicadorEstrategicoProgramaController extends BaseController
         );
         $mpdf->WriteHTML($this->renderPartial('reporte', [
             'registros' => $registros,
+            'tipo' => $tipo,
         ]));
         $mpdf->Output('Asignacion-Indicador-Programa-Proyecto-Actividad.pdf', 'I');
     }
@@ -133,7 +133,11 @@ class IndicadorEstrategicoProgramaController extends BaseController
      */
     public function actionListarTodo(): array
     {
-        return $this->withTryCatch(fn() => $this->service->listarTodo());
+        return $this->withTryCatch(function () {
+            $tipo = $this->resolverTipoDesdeRequest(true);
+            $idGestion = $this->obtenerIdGestionContexto();
+            return $this->service->listarTodo($idGestion, $tipo);
+        });
     }
 
     /**
@@ -141,7 +145,11 @@ class IndicadorEstrategicoProgramaController extends BaseController
      */
     public function actionListarIndicadoresS2(): array
     {
-        return $this->withTryCatch(fn() => $this->service->listarIndicadoresS2());
+        return $this->withTryCatch(function () {
+            $tipo = $this->resolverTipoDesdeRequest(true);
+            $idGestion = $this->obtenerIdGestionContexto();
+            return $this->service->listarIndicadoresS2($idGestion, $tipo);
+        });
     }
 
     /**
@@ -223,6 +231,7 @@ class IndicadorEstrategicoProgramaController extends BaseController
     private function obtenerForm(): AsignacionIndicadorProgramaProyectoActividadForm
     {
         $form = new AsignacionIndicadorProgramaProyectoActividadForm();
+        $form->idGestion = $this->obtenerIdGestionContexto();
         if (!$form->load(Yii::$app->request->post(), '') || !$form->validate()) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
@@ -231,5 +240,49 @@ class IndicadorEstrategicoProgramaController extends BaseController
             );
         }
         return $form;
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function resolverTipoDesdeRequest(bool $permitirPost): string
+    {
+        $tipo = Yii::$app->request->get('tipo');
+        if ($permitirPost && !$tipo) {
+            $tipo = Yii::$app->request->post('tipo');
+        }
+        $tipo = $tipo ?: AsignacionIndicadorProgramaProyectoActividadForm::TIPO_ESTRATEGICO;
+
+        if (!in_array($tipo, [
+            AsignacionIndicadorProgramaProyectoActividadForm::TIPO_ESTRATEGICO,
+            AsignacionIndicadorProgramaProyectoActividadForm::TIPO_PRESUPUESTARIO,
+        ], true)) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_ENVIO_DATOS'],
+                'Tipo de indicador inválido. Use estrategico o presupuestario.',
+                400
+            );
+        }
+
+        return $tipo;
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function obtenerIdGestionContexto(): string
+    {
+        $contexto = Yii::$app->userContext->contexto();
+        $idGestion = $contexto?->IdGestion;
+
+        if (!$idGestion) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_ENVIO_DATOS'],
+                'No existe una gestión seleccionada en el contexto activo.',
+                400
+            );
+        }
+
+        return (string)$idGestion;
     }
 }

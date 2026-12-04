@@ -140,8 +140,7 @@ class IndicadorEstrategico extends ActiveRecord
             ->andWhere(['!=', 'C.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['!=', 'T.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['!=', 'U.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andWhere(['!=', 'Ac.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andWhere(['O.IdPei' => Yii::$app->contexto->getPei()]);
+            ->andWhere(['!=', 'Ac.CodigoEstado', Estado::ESTADO_ELIMINADO]);
     }
 
     public static function listAllSimple(): ActiveQuery
@@ -220,8 +219,8 @@ class IndicadorEstrategico extends ActiveRecord
         return $this->hasMany(IndicadorEstrategicoProgramacionGestion::class, ['IdIndicadorEstrategico' => 'IdIndicador']);
     }
 
-    public function getProgramacionesIndicadoresDas(): ActiveQuery
+    public function getAsignacionesIndicadoresDas(): ActiveQuery
     {
-        return $this->hasMany(ProgramacionIndicadorDa::class, ['IdIndicador' => 'IdIndicador']);
+        return $this->hasMany(AsignacionIndicadorDireccionAdministrativa::class, ['IdIndicador' => 'IdIndicador']);
     }
 }
