@@ -15,7 +15,7 @@ use common\models\Estado;
  * @property string|null $IdModulo
  * @property string|null $IdGestion
  * @property string|null $IdEstadoPoa
- * @property string|null $IdUnidadEjecutora
+ * @property string|null $IdUe
  * @property string|null $FechaHoraActualizacion
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
@@ -46,12 +46,11 @@ class UsuarioContextoActivo extends ActiveRecord
     {
         return [
             [['IdUsuario', 'CodigoEstado', 'Usuario'], 'required'],
-            [['IdUsuario', 'IdModulo', 'IdGestion', 'IdEstadoPoa', 'IdUnidadEjecutora', 'Usuario'], 'string', 'max' => 36],
+            [['IdUsuario', 'IdModulo', 'IdGestion', 'IdEstadoPoa', 'IdUe', 'Usuario'], 'string', 'max' => 36],
             [['FechaHoraActualizacion', 'FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdUsuario'], 'unique'],
-            // Columna de contexto: IdUnidadEjecutora; PK actual de UE: IdUe.
-            [['IdUnidadEjecutora'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUnidadEjecutora' => 'IdUe']],
+            [['IdUe'], 'exist', 'skipOnError' => true, 'targetClass' => UnidadEjecutora::class, 'targetAttribute' => ['IdUe' => 'IdUe']],
             [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
             [['IdModulo'], 'exist', 'skipOnError' => true, 'targetClass' => Modulo::class, 'targetAttribute' => ['IdModulo' => 'IdModulo']],
             [['IdEstadoPoa'], 'exist', 'skipOnError' => true, 'targetClass' => EstadosPoa::class, 'targetAttribute' => ['IdEstadoPoa' => 'IdEstadoPoa']],
@@ -71,7 +70,7 @@ class UsuarioContextoActivo extends ActiveRecord
             'IdModulo' => 'Id Modulo',
             'IdGestion' => 'Id Gestion',
             'IdEstadoPoa' => 'Id Estado Poa',
-            'IdUnidadEjecutora' => 'Unidad Ejecutora',
+            'IdUe' => 'Unidad Ejecutora',
             'FechaHoraActualizacion' => 'Fecha Hora Actualizacion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
@@ -80,14 +79,22 @@ class UsuarioContextoActivo extends ActiveRecord
     }
 
     /**
-     * Gets a query for [[IdUnidadEjecutora]].
+     * Compatibilidad con accesos legacy a $contexto->IdUnidadEjecutora.
+     */
+    public function getIdUnidadEjecutora(): ?string
+    {
+        return $this->IdUe;
+    }
+
+    /**
+     * Gets a query for [[IdUe]].
      *
      * @return ActiveQuery
      * @noinspection PhpUnused
      */
     public function getUnidadEjecutora(): ActiveQuery
     {
-        return $this->hasOne(UnidadEjecutora::class, ['IdUe' => 'IdUnidadEjecutora']);
+        return $this->hasOne(UnidadEjecutora::class, ['IdUe' => 'IdUe']);
     }
 
     /**

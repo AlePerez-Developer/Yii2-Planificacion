@@ -166,8 +166,9 @@ class SiteController extends Controller
         // Al entrar a un módulo, reafirma el PEI vigente.
         Yii::$app->contexto->setPeiVigente();
 
+        $dashboardRoute = trim((string)($modulo?->DashboardRoute ?? ''));
         return $this->redirect([
-            $modulo?->DashboardRoute ?: 'site/index',
+            $dashboardRoute !== '' ? '/' . ltrim($dashboardRoute, '/') : '/site/index',
         ]);
     }
 
@@ -202,7 +203,10 @@ class SiteController extends Controller
             return $this->redirect(['site/index']);
         }
 
-        return $this->redirect([$modulo->DashboardRoute]);
+        $dashboardRoute = trim((string)($modulo->DashboardRoute ?? ''));
+        return $this->redirect([
+            $dashboardRoute !== '' ? '/' . ltrim($dashboardRoute, '/') : '/site/index',
+        ]);
     }
 
     /**
@@ -231,11 +235,11 @@ class SiteController extends Controller
 
     private function esTokenPortalValido(string $token): bool
     {
-        // TokenPortal típico: GUID o cadena alfanumérica acotada (max 40 en modelo).
-        if (strlen($token) < 8 || strlen($token) > 40) {
+        // TokenPortal en seguridad.Usuarios admite hasta 500 caracteres.
+        if (strlen($token) < 8 || strlen($token) > 500) {
             return false;
         }
 
-        return (bool)preg_match('/^[A-Za-z0-9\-]+$/', $token);
+        return (bool)preg_match('/^[A-Za-z0-9\-_.]+$/', $token);
     }
 }

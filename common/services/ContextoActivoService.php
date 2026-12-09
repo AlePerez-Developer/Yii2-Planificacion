@@ -24,42 +24,43 @@ class ContextoActivoService
         $unidades = [];
 
         if ($moduloActivo && $usuario) {
+            $idModulo = (string)$moduloActivo->IdModulo;
+
             $gestiones = ArrayHelper::map(
-                $usuario->getGestionesPermitidas(),
+                $usuario->getGestionesPermitidas($idModulo),
                 'IdGestion',
                 'Gestion'
             );
 
             // Si la gestión guardada ya no es válida, limpia la cascada.
-            if ($contexto?->IdGestion && !isset($gestiones[$contexto->IdGestion])) {
+            if ($contexto?->IdGestion && !$this->contieneId($gestiones, (string)$contexto->IdGestion)) {
                 $this->resetCascadaDesdeGestion($contexto);
                 $contexto = Yii::$app->userContext->contexto();
             }
 
             if ($contexto?->IdGestion) {
                 $estadosPoa = ArrayHelper::map(
-                    $usuario->getEstadosPoaPermitidos($contexto->IdGestion),
+                    $usuario->getEstadosPoaPermitidos($contexto->IdGestion, $idModulo),
                     'IdEstadoPoa',
                     'Codigo'
                 );
 
-                if ($contexto->IdEstadoPoa && !isset($estadosPoa[$contexto->IdEstadoPoa])) {
+                if ($contexto->IdEstadoPoa && !$this->contieneId($estadosPoa, (string)$contexto->IdEstadoPoa)) {
                     $contexto->IdEstadoPoa = null;
-                    $contexto->IdUnidadEjecutora = null;
+                    $contexto->IdUe = null;
                     $this->guardarContexto($contexto);
                 }
             }
 
             if ($contexto?->IdGestion && $contexto?->IdEstadoPoa) {
-                // getLlavesPermitidas retorna IdUe (PK actual de UnidadesEjecutoras).
                 $unidades = ArrayHelper::map(
-                    $usuario->getLlavesPermitidas($contexto->IdGestion, $contexto->IdEstadoPoa),
+                    $usuario->getLlavesPermitidas($contexto->IdGestion, $contexto->IdEstadoPoa, $idModulo),
                     'IdUe',
                     'Compuesto'
                 );
 
-                if ($contexto->IdUnidadEjecutora && !isset($unidades[$contexto->IdUnidadEjecutora])) {
-                    $contexto->IdUnidadEjecutora = null;
+                if ($contexto->IdUe && !$this->contieneId($unidades, (string)$contexto->IdUe)) {
+                    $contexto->IdUe = null;
                     $this->guardarContexto($contexto);
                 }
             }
@@ -85,7 +86,7 @@ class ContextoActivoService
         }
 
         $permitidos = ArrayHelper::getColumn($usuario->getModulosPermitidos(), 'IdModulo');
-        if (!in_array($id, $permitidos, true)) {
+        if (!$this->estaEnLista($id, $permitidos)) {
             throw new ForbiddenHttpException('No tiene acceso al módulo seleccionado.');
         }
 
@@ -93,7 +94,7 @@ class ContextoActivoService
         $contexto->IdModulo = $id;
         $contexto->IdGestion = null;
         $contexto->IdEstadoPoa = null;
-        $contexto->IdUnidadEjecutora = null;
+        $contexto->IdUe = null;
         $contexto->CodigoEstado = Estado::ESTADO_VIGENTE;
         $contexto->FechaHoraActualizacion = date('Y-m-d H:i:s');
         $this->guardarContexto($contexto);
@@ -113,11 +114,11 @@ class ContextoActivoService
             return;
         }
 
-        $this->assertGestionPermitida($id);
+        $this->assertGestionPermitida($id, $contexto->IdModulo);
 
         $contexto->IdGestion = $id;
         $contexto->IdEstadoPoa = null;
-        $contexto->IdUnidadEjecutora = null;
+        $contexto->IdUe = null;
         $contexto->FechaHoraActualizacion = date('Y-m-d H:i:s');
         $this->guardarContexto($contexto);
     }
@@ -132,10 +133,10 @@ class ContextoActivoService
             return;
         }
 
-        $this->assertEstadoPoaPermitido($contexto->IdGestion, $id);
+        $this->assertEstadoPoaPermitido($contexto->IdGestion, $id, $contexto->IdModulo);
 
         $contexto->IdEstadoPoa = $id;
-        $contexto->IdUnidadEjecutora = null;
+        $contexto->IdUe = null;
         $contexto->FechaHoraActualizacion = date('Y-m-d H:i:s');
         $this->guardarContexto($contexto);
     }
@@ -150,51 +151,67 @@ class ContextoActivoService
             return;
         }
 
-        $this->assertUnidadPermitida($contexto->IdGestion, $contexto->IdEstadoPoa, $id);
+        $this->assertUnidadPermitida($contexto->IdGestion, $contexto->IdEstadoPoa, $id, $contexto->IdModulo);
 
-        $contexto->IdUnidadEjecutora = $id;
+        $contexto->IdUe = $id;
         $contexto->FechaHoraActualizacion = date('Y-m-d H:i:s');
         $this->guardarContexto($contexto);
     }
 
-    private function assertGestionPermitida(string $idGestion): void
+    private function assertGestionPermitida(string $idGestion, ?string $idModulo = null): void
     {
         /** @var Usuario $usuario */
         $usuario = Yii::$app->user->identity;
-        $ids = ArrayHelper::getColumn($usuario->getGestionesPermitidas(), 'IdGestion');
-        if (!in_array($idGestion, $ids, true)) {
+        $ids = ArrayHelper::getColumn($usuario->getGestionesPermitidas($idModulo), 'IdGestion');
+        if (!$this->estaEnLista($idGestion, $ids)) {
             throw new ForbiddenHttpException('Gestión no permitida para el usuario.');
         }
     }
 
-    private function assertEstadoPoaPermitido(string $idGestion, string $idEstadoPoa): void
+    private function assertEstadoPoaPermitido(string $idGestion, string $idEstadoPoa, ?string $idModulo = null): void
     {
         /** @var Usuario $usuario */
         $usuario = Yii::$app->user->identity;
-        $ids = ArrayHelper::getColumn($usuario->getEstadosPoaPermitidos($idGestion), 'IdEstadoPoa');
-        if (!in_array($idEstadoPoa, $ids, true)) {
+        $ids = ArrayHelper::getColumn($usuario->getEstadosPoaPermitidos($idGestion, $idModulo), 'IdEstadoPoa');
+        if (!$this->estaEnLista($idEstadoPoa, $ids)) {
             throw new ForbiddenHttpException('Estado POA no permitido para la gestión seleccionada.');
         }
     }
 
-    private function assertUnidadPermitida(string $idGestion, string $idEstadoPoa, string $idUe): void
+    private function assertUnidadPermitida(string $idGestion, string $idEstadoPoa, string $idUe, ?string $idModulo = null): void
     {
         /** @var Usuario $usuario */
         $usuario = Yii::$app->user->identity;
         $ids = ArrayHelper::getColumn(
-            $usuario->getLlavesPermitidas($idGestion, $idEstadoPoa),
+            $usuario->getLlavesPermitidas($idGestion, $idEstadoPoa, $idModulo),
             'IdUe'
         );
-        if (!in_array($idUe, $ids, true)) {
+        if (!$this->estaEnLista($idUe, $ids)) {
             throw new ForbiddenHttpException('Unidad ejecutora no permitida para el contexto actual.');
         }
+    }
+
+    private function estaEnLista(string $id, array $lista): bool
+    {
+        $needle = strtoupper(trim($id));
+        foreach ($lista as $item) {
+            if (strtoupper(trim((string)$item)) === $needle) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function contieneId(array $mapa, string $id): bool
+    {
+        return $this->estaEnLista($id, array_keys($mapa));
     }
 
     private function resetCascadaDesdeGestion(UsuarioContextoActivo $contexto): void
     {
         $contexto->IdGestion = null;
         $contexto->IdEstadoPoa = null;
-        $contexto->IdUnidadEjecutora = null;
+        $contexto->IdUe = null;
         $contexto->FechaHoraActualizacion = date('Y-m-d H:i:s');
         $this->guardarContexto($contexto);
     }

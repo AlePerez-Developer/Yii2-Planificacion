@@ -1,32 +1,38 @@
 <?php
 
 namespace common\models\seguridad;
+
 use app\modules\Planificacion\models\Da;
-use app\modules\Planificacion\models\UnidadEjecutora;
-use common\models\seguridad\EstadosPoa;
-use app\modules\Planificacion\models\LlavePresupuestaria;
+use app\modules\Planificacion\models\PlanEstrategicoInstitucional;
 use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
+use app\modules\Planificacion\models\UnidadEjecutora;
 use common\models\Estado;
+use common\models\Persona;
+use Yii;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
-use common\models\Persona;
 use yii\db\Expression;
 use yii\web\IdentityInterface;
-use Yii;
 
 /**
- * This is the model class for table "Usuarios".
+ * This is the model class for table "seguridad.Usuarios".
  *
  * @property string $IdUsuario
  * @property string $IdPersona
  * @property string $CodigoUsuario
- * @property string|null $Nick
- * @property string|null $TokenPortal
- * @property string|null $UltimoAcceso
+ * @property string $Nick
+ * @property string $TokenPortal
+ * @property string $UltimoAcceso
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
  *
-
+ * @property Persona $persona
+ * @property Estado $codigoEstado
+ * @property UsuarioModulo[] $usuarioModulos
+ * @property UsuarioRol[] $usuarioRoles
+ * @property Rol[] $roles
+ * @property UsuarioContextoActivo $usuarioContextoActivo
+ * @property UsuarioModuloGestionEstadoPoaUnidad[] $usuarioModuloGestionEstadoPoaUnidades
  */
 class Usuario extends ActiveRecord implements IdentityInterface
 {
@@ -44,15 +50,15 @@ class Usuario extends ActiveRecord implements IdentityInterface
     public function rules(): array
     {
         return [
-            [['IdUsuario'], 'string'],
-            [['IdPersona', 'CodigoUsuario', 'CodigoEstado'], 'required'],
-            [['UltimoAcceso', 'FechaHoraRegistro'], 'safe'],
-            [['IdPersona'], 'string', 'max' => 15],
-            [['CodigoUsuario'], 'string', 'max' => 50],
-            [['Nick'], 'string', 'max' => 100],
-            [['TokenPortal'], 'string', 'max' => 40],
+            [['IdUsuario'], 'string', 'max' => 36],
+            [['IdPersona', 'CodigoUsuario', 'Nick', 'TokenPortal', 'CodigoEstado'], 'required'],
+            [['UltimoAcceso'], 'default', 'value' => ''],
+            [['FechaHoraRegistro'], 'safe'],
+            [['IdPersona', 'CodigoUsuario'], 'string', 'max' => 50],
+            [['Nick', 'TokenPortal', 'UltimoAcceso'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdUsuario'], 'unique'],
+            [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
         ];
     }
 
@@ -64,13 +70,45 @@ class Usuario extends ActiveRecord implements IdentityInterface
         return [
             'IdUsuario' => 'Id Usuario',
             'IdPersona' => 'Id Persona',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'CodigoUsuario' => 'Código Usuario',
             'Nick' => 'Nick',
-            'TokenPortal' => 'TokenPortal',
-            'UltimoAcceso' => 'Ultimo Acceso',
-            'CodigoEstado' => 'Codigo Estado',
+            'TokenPortal' => 'Token Portal',
+            'UltimoAcceso' => 'Último Acceso',
+            'CodigoEstado' => 'Código Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
         ];
+    }
+
+    public static function listOne(string $id): ?self
+    {
+        return self::find()
+            ->where(['IdUsuario' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
+    }
+
+    public static function listAll(): ActiveQuery
+    {
+        return self::find()
+            ->where(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->orderBy(['CodigoUsuario' => SORT_ASC]);
+    }
+
+    public function cambiarEstado(?string $codigoEstado = null): void
+    {
+        if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
+            $this->CodigoEstado = $codigoEstado;
+            return;
+        }
+
+        $this->CodigoEstado = $this->CodigoEstado === Estado::ESTADO_VIGENTE
+            ? Estado::ESTADO_CADUCO
+            : Estado::ESTADO_VIGENTE;
+    }
+
+    public function eliminar(): void
+    {
+        $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
     }
 
     /**
@@ -85,6 +123,16 @@ class Usuario extends ActiveRecord implements IdentityInterface
     }
 
     /**
+     * Gets a query for [[CodigoEstado]].
+     *
+     * @return ActiveQuery
+     */
+    public function getCodigoEstado(): ActiveQuery
+    {
+        return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
+    }
+
+    /**
      * Gets a query for [[UsuarioModulo]].
      *
      * @return ActiveQuery
@@ -92,10 +140,51 @@ class Usuario extends ActiveRecord implements IdentityInterface
      */
     public function getUsuarioModulos(): ActiveQuery
     {
-        return $this->hasMany(
-            UsuarioModulo::class,
-            ['IdUsuario' => 'IdUsuario']
-        );
+        return $this->hasMany(UsuarioModulo::class, ['IdUsuario' => 'IdUsuario']);
+    }
+
+    /**
+     * Gets a query for [[UsuarioRoles]].
+     *
+     * @return ActiveQuery
+     * @noinspection PhpUnused
+     */
+    public function getUsuarioRoles(): ActiveQuery
+    {
+        return $this->hasMany(UsuarioRol::class, ['IdUsuario' => 'IdUsuario']);
+    }
+
+    /**
+     * Gets a query for [[Roles]].
+     *
+     * @return ActiveQuery
+     * @noinspection PhpUnused
+     */
+    public function getRoles(): ActiveQuery
+    {
+        return $this->hasMany(Rol::class, ['IdRol' => 'IdRol'])->via('usuarioRoles');
+    }
+
+    /**
+     * Gets a query for [[UsuarioContextoActivo]].
+     *
+     * @return ActiveQuery
+     * @noinspection PhpUnused
+     */
+    public function getUsuarioContextoActivo(): ActiveQuery
+    {
+        return $this->hasOne(UsuarioContextoActivo::class, ['IdUsuario' => 'IdUsuario']);
+    }
+
+    /**
+     * Gets a query for [[UsuarioModuloGestionEstadoPoaUnidades]].
+     *
+     * @return ActiveQuery
+     * @noinspection PhpUnused
+     */
+    public function getUsuarioModuloGestionEstadoPoaUnidades(): ActiveQuery
+    {
+        return $this->hasMany(UsuarioModuloGestionEstadoPoaUnidad::class, ['IdUsuario' => 'IdUsuario']);
     }
 
     public function getModulosPermitidos(): array
@@ -112,26 +201,25 @@ class Usuario extends ActiveRecord implements IdentityInterface
             ->all();
     }
 
-    public function getGestionesPermitidas()
+    public function getGestionesPermitidas(?string $idModulo = null)
     {
-        // Gestiones con permiso del usuario, del PEI vigente (o gestiones no eliminadas).
         $query = PlanEstrategicoInstitucionalGestion::find()
             ->alias('g')
             ->innerJoin(
-                'seguridad.UsuarioUnidadGestionEstado uge',
-                'uge.IdGestion = g.IdGestion'
+                ['ent' => UsuarioModuloGestionEstadoPoaUnidad::tableName()],
+                'ent.IdGestion = g.IdGestion'
             )
             ->leftJoin(
-                ['p' => \app\modules\Planificacion\models\PlanEstrategicoInstitucional::tableName()],
+                ['p' => PlanEstrategicoInstitucional::tableName()],
                 'p.IdPei = g.IdPei'
             )
             ->where([
-                'uge.IdUsuario' => $this->IdUsuario,
-                'uge.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'ent.IdUsuario' => $this->IdUsuario,
+                'ent.CodigoEstado' => Estado::ESTADO_VIGENTE,
             ])
             ->andWhere(['or',
                 ['g.CodigoEstado' => Estado::ESTADO_VIGENTE],
-                ['g.CodigoEstado' => null], // compatibilidad filas antiguas sin estado
+                ['g.CodigoEstado' => null],
             ])
             ->andWhere(['or',
                 ['p.CodigoEstado' => Estado::ESTADO_VIGENTE],
@@ -140,8 +228,10 @@ class Usuario extends ActiveRecord implements IdentityInterface
             ->distinct()
             ->orderBy(['g.Gestion' => SORT_DESC]);
 
-        // Prioriza gestiones del PEI activo; si no hay filas (permisos desfasados),
-        // cae a todas las gestiones permitidas no eliminadas.
+        if ($idModulo !== null && $idModulo !== '') {
+            $query->andWhere(['ent.IdModulo' => $idModulo]);
+        }
+
         $idPei = Yii::$app->contexto->getPei();
         if ($idPei !== '') {
             $delPei = (clone $query)->andWhere(['g.IdPei' => $idPei])->all();
@@ -153,61 +243,66 @@ class Usuario extends ActiveRecord implements IdentityInterface
         return $query->all();
     }
 
-    public function getEstadosPoaPermitidos($idGestion)
+    public function getEstadosPoaPermitidos($idGestion, ?string $idModulo = null)
     {
-        return EstadosPoa::find()
+        $query = EstadosPoa::find()
             ->alias('e')
             ->innerJoin(
-                'seguridad.UsuarioUnidadGestionEstado uge',
-                'uge.IdEstadoPoa = e.IdEstadoPoa'
+                ['ent' => UsuarioModuloGestionEstadoPoaUnidad::tableName()],
+                'ent.IdEstadoPoa = e.IdEstadoPoa'
             )
             ->where([
-                'uge.IdUsuario' => $this->IdUsuario,
-                'uge.IdGestion' => $idGestion,
-                'uge.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'ent.IdUsuario' => $this->IdUsuario,
+                'ent.IdGestion' => $idGestion,
+                'ent.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'e.CodigoEstado' => Estado::ESTADO_VIGENTE,
             ])
             ->distinct()
-            ->orderBy(['e.Codigo' => SORT_ASC])
-            ->all();
+            ->orderBy(['e.Orden' => SORT_ASC, 'e.Codigo' => SORT_ASC]);
+
+        if ($idModulo !== null && $idModulo !== '') {
+            $query->andWhere(['ent.IdModulo' => $idModulo]);
+        }
+
+        return $query->all();
     }
 
-    public function getLlavesPermitidas($idGestion, $idEstadoPoa)
+    public function getLlavesPermitidas($idGestion, $idEstadoPoa, ?string $idModulo = null)
     {
-        // La columna de seguridad sigue llamándose IdUnidadEjecutora, pero apunta al PK IdUe.
-        return UnidadEjecutora::find()
+        $query = UnidadEjecutora::find()
             ->select([
                 'l.IdUe',
                 new Expression("CONCAT(d.Da, '-', l.Ue, ' : ', l.Descripcion) AS [[Compuesto]]"),
             ])
             ->alias('l')
             ->innerJoin(
-                'seguridad.UsuarioUnidadGestionEstado uge',
-                'uge.IdUnidadEjecutora = l.IdUe'
+                ['ent' => UsuarioModuloGestionEstadoPoaUnidad::tableName()],
+                'ent.IdUe = l.IdUe'
             )
             ->innerJoin(
                 ['d' => Da::tableName()],
                 'd.IdDa = l.IdDa'
             )
             ->where([
-                'uge.IdUsuario' => $this->IdUsuario,
-                'uge.IdGestion' => $idGestion,
-                'uge.IdEstadoPoa' => $idEstadoPoa,
-                'uge.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'ent.IdUsuario' => $this->IdUsuario,
+                'ent.IdGestion' => $idGestion,
+                'ent.IdEstadoPoa' => $idEstadoPoa,
+                'ent.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'l.CodigoEstado' => Estado::ESTADO_VIGENTE,
             ])
             ->andWhere(['!=', 'd.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->orderBy(['d.Da' => SORT_ASC, 'l.Ue' => SORT_ASC])
-            ->asArray()
-            ->all();
+            ->distinct()
+            ->orderBy(['d.Da' => SORT_ASC, 'l.Ue' => SORT_ASC]);
+
+        if ($idModulo !== null && $idModulo !== '') {
+            $query->andWhere(['ent.IdModulo' => $idModulo]);
+        }
+
+        return $query->asArray()->all();
     }
 
     /**
-     * Finds an identity by the given ID.
-     * @param string $id the ID to be looked for
-     * @return IdentityInterface|null the identity object that matches the given ID.
-     * Null should be returned if such an identity cannot be found
-     * or the identity is not in an active state (disabled, deleted, etc.)
+     * {@inheritdoc}
      */
     public static function findIdentity($id): ?IdentityInterface
     {
@@ -215,13 +310,7 @@ class Usuario extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Finds an identity by the given token.
-     * @param mixed $token the token to be looked for
-     * @param mixed $type the type of the token. The value of this parameter depends on the implementation.
-     * For example, [[\yii\filters\auth\HttpBearerAuth]] will set this parameter to be `yii\filters\auth\HttpBearerAuth`.
-     * @return IdentityInterface|null the identity object that matches the given token.
-     * Null should be returned if such an identity cannot be found
-     * or the identity is not in an active state (disabled, deleted, etc.)
+     * {@inheritdoc}
      */
     public static function findIdentityByAccessToken($token, $type = null): ?IdentityInterface
     {
@@ -229,8 +318,7 @@ class Usuario extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Returns an ID that can uniquely identify a user identity.
-     * @return string|int an ID that uniquely identifies a user identity.
+     * {@inheritdoc}
      */
     public function getId(): int|string
     {
@@ -238,20 +326,7 @@ class Usuario extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Returns a key that can be used to check the validity of a given identity ID.
-     *
-     * The key should be unique for each user, and should be persistent
-     * so that it can be used to check the validity of the user identity.
-     *
-     * The space of such keys should be big enough to defeat potential identity attacks.
-     *
-     * The returned key is used to validate session and auto-login (if [[User::enableAutoLogin]] is enabled).
-     *
-     * Make sure to invalidate earlier issued authKeys when you implement force user logout, password change and
-     * other scenarios that require forceful access revocation for old sessions.
-     *
-     * @return string|null a key that is used to check the validity of a given identity ID.
-     * @see validateAuthKey()
+     * {@inheritdoc}
      */
     public function getAuthKey(): ?string
     {
@@ -259,11 +334,7 @@ class Usuario extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Validates the given auth key.
-     *
-     * @param string $authKey the given auth key
-     * @return bool|null whether the given auth key is valid.
-     * @see getAuthKey()
+     * {@inheritdoc}
      */
     public function validateAuthKey($authKey): ?bool
     {
@@ -272,7 +343,7 @@ class Usuario extends ActiveRecord implements IdentityInterface
 
     /**
      * @noinspection PhpUnused
-    */
+     */
     public static function findByCu($cu): array|ActiveRecord|null
     {
         return self::find()

@@ -14,8 +14,8 @@ $gestiones = $opcionesContexto['gestiones'];
 $estadosPoa = $opcionesContexto['estadosPoa'];
 $unidades = $opcionesContexto['unidades'];
 
-if ($moduloActivo) {
-    $dashboardUrl = [$moduloActivo->DashboardRoute];
+if ($moduloActivo && trim((string)$moduloActivo->DashboardRoute) !== '') {
+    $dashboardUrl = ['/' . ltrim(trim((string)$moduloActivo->DashboardRoute), '/')];
 }
 ?>
 <!-- Navbar -->
@@ -74,8 +74,8 @@ if ($moduloActivo) {
                     <div class="context-field context-field-lg">
                         <label>Unidad ejecutora</label>
                         <?= Html::dropDownList(
-                                'IdUnidadEjecutora',
-                                $contexto?->IdUnidadEjecutora,
+                                'IdUe',
+                                $contexto?->IdUe,
                                 $unidades,
                                 [
                                         'class' => 'form-control form-control-sm context-select',

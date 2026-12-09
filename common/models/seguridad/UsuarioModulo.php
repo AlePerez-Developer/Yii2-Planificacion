@@ -2,13 +2,12 @@
 
 namespace common\models\seguridad;
 
+use common\models\Estado;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
-use common\models\Estado;
-
 
 /**
- * This is the model class for table "UsuarioModulo".
+ * This is the model class for table "seguridad.UsuarioModulo".
  *
  * @property string $IdUsuarioModulo
  * @property string $IdUsuario
@@ -18,8 +17,8 @@ use common\models\Estado;
  * @property string $Usuario
  *
  * @property Modulo $idModulo
+ * @property Modulo $modulo
  * @property Usuario $idUsuario
- *
  * @property Estado $codigoEstado
  * @property Usuario $usuario
  */
@@ -57,53 +56,35 @@ class UsuarioModulo extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'IdUsuarioModulo' => 'Id Usuario Modulo',
+            'IdUsuarioModulo' => 'Id Usuario Módulo',
             'IdUsuario' => 'Id Usuario',
-            'IdModulo' => 'Id Modulo',
-            'CodigoEstado' => 'Codigo Estado',
+            'IdModulo' => 'Id Módulo',
+            'CodigoEstado' => 'Código Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'Usuario' => 'Usuario',
+            'Usuario' => 'Usuario Registro',
         ];
     }
 
-    /**
-     * Gets query for [[IdModulo]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getIdModulo(): ActiveQuery
     {
         return $this->hasOne(Modulo::class, ['IdModulo' => 'IdModulo']);
     }
 
-    /**
-     * Gets query for [[IdUsuario]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
+    public function getModulo(): ActiveQuery
+    {
+        return $this->hasOne(Modulo::class, ['IdModulo' => 'IdModulo']);
+    }
+
     public function getIdUsuario(): ActiveQuery
     {
         return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets query for [[Usuario]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getUsuario(): ActiveQuery
     {
         return $this->hasOne(Usuario::class, ['IdUsuario' => 'Usuario']);
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);

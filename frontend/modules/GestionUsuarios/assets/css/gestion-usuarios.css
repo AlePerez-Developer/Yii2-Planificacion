@@ -1,0 +1,309 @@
+/* =====================================================
+   ESTILOS DE MODALES Y CRUDS - GESTION DE USUARIOS
+   Misma línea visual que CRUD base DA (dt_style.css)
+   Anula height:100%/90% de Planificacion.css
+===================================================== */
+
+#modalUsuario.modal .modal-dialog,
+#modalRol.modal .modal-dialog,
+#modalModulo.modal .modal-dialog,
+#modalMenu.modal .modal-dialog,
+#modalEstadoPoa.modal .modal-dialog,
+#modalPermiso.modal .modal-dialog,
+#modalEntorno.modal .modal-dialog {
+    width: 100%;
+    max-width: 480px;
+    margin: 1.75rem auto;
+    height: auto !important;
+    max-height: none !important;
+}
+
+#modalModulo.modal .modal-dialog,
+#modalMenu.modal .modal-dialog,
+#modalEntorno.modal .modal-dialog {
+    max-width: 620px;
+}
+
+#modalUsuario .modal-content,
+#modalUsuario .da-modal-content,
+#modalRol .modal-content,
+#modalRol .da-modal-content,
+#modalModulo .modal-content,
+#modalModulo .da-modal-content,
+#modalMenu .modal-content,
+#modalMenu .da-modal-content,
+#modalEstadoPoa .modal-content,
+#modalEstadoPoa .da-modal-content,
+#modalPermiso .modal-content,
+#modalPermiso .da-modal-content,
+#modalEntorno .modal-content,
+#modalEntorno .da-modal-content {
+    display: block;
+    height: auto !important;
+    max-height: none !important;
+    flex: none;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: visible;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, .12);
+}
+
+#modalUsuario .modal-header,
+#modalRol .modal-header,
+#modalModulo .modal-header,
+#modalMenu .modal-header,
+#modalEstadoPoa .modal-header,
+#modalPermiso .modal-header,
+#modalEntorno .modal-header {
+    border-bottom: 1px solid #e2e8f0;
+    padding: 12px 16px;
+    background: #f8fafc;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+}
+
+#modalUsuario .modal-title,
+#modalRol .modal-title,
+#modalModulo .modal-title,
+#modalMenu .modal-title,
+#modalEstadoPoa .modal-title,
+#modalPermiso .modal-title,
+#modalEntorno .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+}
+
+#modalUsuario .modal-body,
+#modalRol .modal-body,
+#modalModulo .modal-body,
+#modalMenu .modal-body,
+#modalEstadoPoa .modal-body,
+#modalPermiso .modal-body,
+#modalEntorno .modal-body {
+    padding: 14px 16px !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    flex: none !important;
+}
+
+#modalUsuario .da-form-group,
+#modalRol .da-form-group,
+#modalModulo .da-form-group,
+#modalMenu .da-form-group,
+#modalEstadoPoa .da-form-group,
+#modalPermiso .da-form-group,
+#modalEntorno .da-form-group {
+    margin-bottom: 12px;
+}
+
+#modalUsuario .da-form-group:last-child,
+#modalRol .da-form-group:last-child,
+#modalModulo .da-form-group:last-child,
+#modalMenu .da-form-group:last-child,
+#modalEstadoPoa .da-form-group:last-child,
+#modalPermiso .da-form-group:last-child,
+#modalEntorno .da-form-group:last-child {
+    margin-bottom: 0;
+}
+
+#modalUsuario .control-label,
+#modalRol .control-label,
+#modalModulo .control-label,
+#modalMenu .control-label,
+#modalEstadoPoa .control-label,
+#modalPermiso .control-label,
+#modalEntorno .control-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 6px;
+}
+
+#modalUsuario .form-control,
+#modalRol .form-control,
+#modalModulo .form-control,
+#modalMenu .form-control,
+#modalEstadoPoa .form-control,
+#modalPermiso .form-control,
+#modalEntorno .form-control {
+    width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: #1e293b;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+
+#modalUsuario textarea.form-control,
+#modalRol textarea.form-control,
+#modalModulo textarea.form-control,
+#modalMenu textarea.form-control,
+#modalEstadoPoa textarea.form-control,
+#modalPermiso textarea.form-control,
+#modalEntorno textarea.form-control {
+    min-height: 56px;
+    height: auto;
+    resize: vertical;
+}
+
+#modalUsuario .form-control:focus,
+#modalRol .form-control:focus,
+#modalModulo .form-control:focus,
+#modalMenu .form-control:focus,
+#modalEstadoPoa .form-control:focus,
+#modalPermiso .form-control:focus,
+#modalEntorno .form-control:focus {
+    outline: 2px solid #7dd3fc;
+    border-color: transparent;
+}
+
+#modalUsuario .modal-footer,
+#modalUsuario .da-modal-footer,
+#modalRol .modal-footer,
+#modalRol .da-modal-footer,
+#modalModulo .modal-footer,
+#modalModulo .da-modal-footer,
+#modalMenu .modal-footer,
+#modalMenu .da-modal-footer,
+#modalEstadoPoa .modal-footer,
+#modalEstadoPoa .da-modal-footer,
+#modalPermiso .modal-footer,
+#modalPermiso .da-modal-footer,
+#modalEntorno .modal-footer,
+#modalEntorno .da-modal-footer {
+    border-top: 1px solid #e2e8f0;
+    padding: 10px 16px;
+    gap: 8px;
+    flex-wrap: wrap;
+    height: auto !important;
+}
+
+#modalUsuario .btn-modal,
+#modalRol .btn-modal,
+#modalModulo .btn-modal,
+#modalMenu .btn-modal,
+#modalEstadoPoa .btn-modal,
+#modalPermiso .btn-modal,
+#modalEntorno .btn-modal {
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all .2s;
+}
+
+#modalUsuario .btn-modal-cancel,
+#modalRol .btn-modal-cancel,
+#modalModulo .btn-modal-cancel,
+#modalMenu .btn-modal-cancel,
+#modalEstadoPoa .btn-modal-cancel,
+#modalPermiso .btn-modal-cancel,
+#modalEntorno .btn-modal-cancel {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    color: #64748b;
+}
+
+#modalUsuario .btn-modal-cancel:hover,
+#modalRol .btn-modal-cancel:hover,
+#modalModulo .btn-modal-cancel:hover,
+#modalMenu .btn-modal-cancel:hover,
+#modalEstadoPoa .btn-modal-cancel:hover,
+#modalPermiso .btn-modal-cancel:hover,
+#modalEntorno .btn-modal-cancel:hover {
+    background: #f8fafc;
+    color: #334155;
+}
+
+#modalUsuario .btn-modal-continue,
+#modalRol .btn-modal-continue,
+#modalModulo .btn-modal-continue,
+#modalMenu .btn-modal-continue,
+#modalEstadoPoa .btn-modal-continue,
+#modalPermiso .btn-modal-continue,
+#modalEntorno .btn-modal-continue {
+    background: #f0f9ff;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+}
+
+#modalUsuario .btn-modal-continue:hover,
+#modalRol .btn-modal-continue:hover,
+#modalModulo .btn-modal-continue:hover,
+#modalMenu .btn-modal-continue:hover,
+#modalEstadoPoa .btn-modal-continue:hover,
+#modalPermiso .btn-modal-continue:hover,
+#modalEntorno .btn-modal-continue:hover {
+    background: #e0f2fe;
+}
+
+#modalUsuario .btn-modal-save,
+#modalRol .btn-modal-save,
+#modalModulo .btn-modal-save,
+#modalMenu .btn-modal-save,
+#modalEstadoPoa .btn-modal-save,
+#modalPermiso .btn-modal-save,
+#modalEntorno .btn-modal-save {
+    background: #0284c7;
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+}
+
+#modalUsuario .btn-modal-save:hover,
+#modalRol .btn-modal-save:hover,
+#modalModulo .btn-modal-save:hover,
+#modalMenu .btn-modal-save:hover,
+#modalEstadoPoa .btn-modal-save:hover,
+#modalPermiso .btn-modal-save:hover,
+#modalEntorno .btn-modal-save:hover {
+    background: #0369a1;
+}
+
+#modalUsuario .invalid-feedback,
+#modalRol .invalid-feedback,
+#modalModulo .invalid-feedback,
+#modalMenu .invalid-feedback,
+#modalEstadoPoa .invalid-feedback,
+#modalPermiso .invalid-feedback,
+#modalEntorno .invalid-feedback {
+    font-size: 12px;
+    margin-top: 4px;
+    color: #e11d48;
+}
+
+#modalMenu .select2-container,
+#modalEntorno .select2-container {
+    width: 100% !important;
+}
+
+#modalMenu .select2-container--bootstrap4 .select2-selection,
+#modalEntorno .select2-container--bootstrap4 .select2-selection {
+    min-height: 38px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+#modalModulo .form-switch,
+#modalEstadoPoa .form-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 0;
+}
+
+#modalModulo .form-switch .form-check-input,
+#modalEstadoPoa .form-switch .form-check-input {
+    margin: 0;
+}
+
+#modalModulo .form-switch .control-label,
+#modalEstadoPoa .form-switch .control-label {
+    margin-bottom: 0;
+}
