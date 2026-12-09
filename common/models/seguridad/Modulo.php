@@ -2,34 +2,34 @@
 
 namespace common\models\seguridad;
 
+use common\models\Estado;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
-use common\models\Estado;
 
 /**
- * This is the model class for table "Modulos".
+ * This is the model class for table "seguridad.Modulos".
  *
  * @property string $IdModulo
  * @property string $Codigo
  * @property string $Nombre
  * @property string|null $RoutePrefix
  * @property string|null $DashboardRoute
- * @property string|null $Color
- * @property string|null $Icono
- * @property int|null $Orden
- * @property int|null $Visible
+ * @property string $Color
+ * @property string $Icono
+ * @property int $Orden
+ * @property int $Visible
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
  * @property string $IdUsuario
  *
  * @property Usuario $idUsuario
+ * @property Usuario $usuario
  * @property Estado $codigoEstado
  * @property Menu[] $menus
  * @property UsuarioContextoActivo[] $usuarioContextoActivos
  * @property UsuarioModulo[] $usuarioModulos
- *
+ * @property UsuarioModuloGestionEstadoPoaUnidad[] $usuarioModuloGestionEstadoPoaUnidades
  */
-
 class Modulo extends ActiveRecord
 {
     /**
@@ -47,13 +47,12 @@ class Modulo extends ActiveRecord
     {
         return [
             [['IdModulo', 'IdUsuario'], 'string', 'max' => 36],
-            [['Codigo', 'Nombre', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['Codigo', 'Nombre', 'Color', 'Icono', 'Orden', 'Visible', 'CodigoEstado', 'IdUsuario'], 'required'],
             [['Orden', 'Visible'], 'integer'],
+            [['Visible'], 'in', 'range' => [0, 1]],
             [['FechaHoraRegistro'], 'safe'],
-            [['Codigo'], 'string', 'max' => 50],
-            [['Nombre', 'RoutePrefix', 'Icono'], 'string', 'max' => 100],
-            [['DashboardRoute'], 'string', 'max' => 300],
-            [['Color'], 'string', 'max' => 20],
+            [['Codigo', 'Color', 'Icono'], 'string', 'max' => 50],
+            [['Nombre', 'RoutePrefix', 'DashboardRoute'], 'string', 'max' => 500],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdModulo'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
@@ -67,73 +66,85 @@ class Modulo extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'IdModulo' => 'Id Modulo',
-            'Codigo' => 'Codigo',
+            'IdModulo' => 'Id Módulo',
+            'Codigo' => 'Código',
             'Nombre' => 'Nombre',
-            'RoutePrefix' => 'Route Prefix',
-            'DashboardRoute' => 'Dashboard Route',
+            'RoutePrefix' => 'Prefijo de Ruta',
+            'DashboardRoute' => 'Ruta Dashboard',
             'Color' => 'Color',
-            'Icono' => 'Icono',
+            'Icono' => 'Ícono',
             'Orden' => 'Orden',
             'Visible' => 'Visible',
-            'CodigoEstado' => 'Codigo Estado',
+            'CodigoEstado' => 'Código Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
             'IdUsuario' => 'Id Usuario',
         ];
     }
 
-    /**
-     * Gets a query for [[Menus]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
+    public static function listOne(string $id): ?self
+    {
+        return self::find()
+            ->where(['IdModulo' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
+    }
+
+    public static function listAll(): ActiveQuery
+    {
+        return self::find()
+            ->where(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->orderBy(['Orden' => SORT_ASC, 'Nombre' => SORT_ASC]);
+    }
+
+    public function cambiarEstado(?string $codigoEstado = null): void
+    {
+        if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
+            $this->CodigoEstado = $codigoEstado;
+            return;
+        }
+
+        $this->CodigoEstado = $this->CodigoEstado === Estado::ESTADO_VIGENTE
+            ? Estado::ESTADO_CADUCO
+            : Estado::ESTADO_VIGENTE;
+    }
+
+    public function eliminar(): void
+    {
+        $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
+    }
+
     public function getMenus(): ActiveQuery
     {
         return $this->hasMany(Menu::class, ['IdModulo' => 'IdModulo']);
     }
 
-    /**
-     * Gets query for [[UsuarioContextoActivos]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getUsuarioContextoActivos(): ActiveQuery
     {
         return $this->hasMany(UsuarioContextoActivo::class, ['IdModulo' => 'IdModulo']);
     }
 
-    /**
-     * Gets a query for [[UsuarioModulos]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getUsuarioModulos(): ActiveQuery
     {
         return $this->hasMany(UsuarioModulo::class, ['IdModulo' => 'IdModulo']);
     }
 
-    /**
-     * Gets query for [[IdUsuario]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
+    public function getUsuarioModuloGestionEstadoPoaUnidades(): ActiveQuery
+    {
+        return $this->hasMany(UsuarioModuloGestionEstadoPoaUnidad::class, ['IdModulo' => 'IdModulo']);
+    }
+
     public function getIdUsuario(): ActiveQuery
     {
         return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
+    public function getUsuario(): ActiveQuery
+    {
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
+    }
+
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
-
 }

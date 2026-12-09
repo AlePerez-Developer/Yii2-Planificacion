@@ -2,13 +2,14 @@
 use yii\helpers\Html;
 
 $usuario = Yii::$app->user->identity;
-//dd($usuario);
-$persona = $usuario->persona;
-//dd($persona);
-$nombreCompleto =
-    $persona->Nombres . ' ' .
-    $persona->Paterno . ' ' .
-    $persona->Materno;
+$persona = $usuario?->persona;
+$nombreCompleto = $persona
+    ? trim(($persona->Nombres ?? '') . ' ' . ($persona->Paterno ?? '') . ' ' . ($persona->Materno ?? ''))
+    : '';
+if ($nombreCompleto === '') {
+    $nombreCompleto = (string)($usuario?->Nick ?: $usuario?->CodigoUsuario ?: 'Usuario');
+}
+$idPersonaFoto = trim((string)($persona->IdPersona ?? $usuario?->IdPersona ?? ''));
 $colorModulo = Yii::$app->userContext->colorModulo();
 $modulo = Yii::$app->userContext->moduloActivo();
 
@@ -19,7 +20,7 @@ $modulo = Yii::$app->userContext->moduloActivo();
     <div class="image">
 
         <img
-                src="http://201.131.45.4/declaracionjurada/archivos/fotografias/F_A_<?=trim($persona->IdPersona)?>.jpg"
+                src="http://201.131.45.4/declaracionjurada/archivos/fotografias/F_A_<?= Html::encode($idPersonaFoto) ?>.jpg"
                 class="img-circle elevation-2"
                 alt="Usuario"
         >
@@ -36,7 +37,7 @@ $modulo = Yii::$app->userContext->moduloActivo();
 
             <div>
                 CI:
-                <?= Html::encode($persona->IdPersona ?? '-') ?>
+                <?= Html::encode($persona->IdPersona ?? $usuario?->IdPersona ?? '-') ?>
             </div>
 
             <div>

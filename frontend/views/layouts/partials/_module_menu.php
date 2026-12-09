@@ -4,14 +4,53 @@ use app\modules\Planificacion\common\helpers\MenuPermisoHelper;
 use yii\helpers\Url;
 
 $modulo = Yii::$app->userContext->moduloActivo();
+$moduleIdActual = Yii::$app->controller?->module?->id ?? '';
 
+$esGestionUsuarios = $moduleIdActual === 'GestionUsuarios'
+    || ($modulo && (
+        strcasecmp((string)$modulo->RoutePrefix, 'GestionUsuarios') === 0
+        || strcasecmp((string)$modulo->Codigo, 'GestionUsuarios') === 0
+        || stripos((string)$modulo->DashboardRoute, 'GestionUsuarios/') === 0
+    ));
+
+if ($esGestionUsuarios) {
+    ?>
+    <nav class="module-navbar">
+        <div class="form-navigation">
+            <div class="menu-row menu-row-only">
+                <div class="dropdown">
+                    <button class="dropbtn">Usuarios ▾</button>
+                    <div class="dropdown-content">
+                        <a href="<?= Url::to(['/GestionUsuarios/usuario/index']) ?>">Administrar Usuarios</a>
+                        <a href="<?= Url::to(['/GestionUsuarios/usuario-modulo/index']) ?>">Asignar Módulos</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="<?= Url::to(['/GestionUsuarios/rol-menu-permiso/index']) ?>">Asignar Permisos Rol</a>
+                        <a href="<?= Url::to(['/GestionUsuarios/usuario-entorno/index']) ?>">Asignar Permisos Entorno</a>
+                    </div>
+                </div>
+
+                <div class="dropdown">
+                    <button class="dropbtn">Catálogos ▾</button>
+                    <div class="dropdown-content">
+                        <a href="<?= Url::to(['/GestionUsuarios/rol/index']) ?>">Manejar Roles</a>
+                        <a href="<?= Url::to(['/GestionUsuarios/modulo/index']) ?>">Manejar Módulos</a>
+                        <a href="<?= Url::to(['/GestionUsuarios/menu/index']) ?>">Manejar Menú</a>
+                        <a href="<?= Url::to(['/GestionUsuarios/estado-poa/index']) ?>">Estado POA</a>
+                        <a href="<?= Url::to(['/GestionUsuarios/permiso/index']) ?>">Crear Permisos</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <?php
+} else {
 if (!$modulo) {
     return;
 }
 
 $contexto = Yii::$app->userContext->contexto();
 $hayGestion = (string)($contexto?->IdGestion ?? '') !== '';
-$hayUnidad = (string)($contexto?->IdUnidadEjecutora ?? '') !== '';
+$hayUnidad = (string)($contexto?->IdUe ?? '') !== '';
 
 if (!$hayGestion && !$hayUnidad) {
     return;
@@ -263,6 +302,7 @@ $usaIngresos = (bool)$unidad?->usaIngresosGlobales();
     </div>
 
 </nav>
+<?php } ?>
 
 <style>
     .module-navbar {

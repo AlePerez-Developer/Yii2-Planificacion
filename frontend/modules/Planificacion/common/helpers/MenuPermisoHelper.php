@@ -130,7 +130,7 @@ class MenuPermisoHelper
         }
 
         $idUsuario = (string)$usuario->IdUsuario;
-        $idUnidad = (string)($contexto->IdUnidadEjecutora ?? '');
+        $idUnidad = (string)($contexto->IdUe ?? '');
         $idGestion = (string)($contexto->IdGestion ?? '');
         $idEstado = (string)($contexto->IdEstadoPoa ?? '');
         if ($idGestion === '') {

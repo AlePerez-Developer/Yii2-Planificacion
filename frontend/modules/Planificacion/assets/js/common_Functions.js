@@ -581,4 +581,160 @@ function htmlAccionesPoa() {
     return html;
 }
 
+function populateS2Usuarios(select2, val = null) {
+    return $.ajax({
+        method: "POST",
+        dataType: 'json',
+        cache: true,
+        url: 'index.php?r=GestionUsuarios/usuario/listar-s2',
+        success: function(data){
+            select2.empty();
+
+            $.each(data["data"], function(index, item) {
+                const nombre = item["NombrePersona"] ? ' - ' + item["NombrePersona"] : '';
+                select2.append(
+                    $('<option>', {
+                        value: item["IdUsuario"],
+                        text: '(' + item["CodigoUsuario"] + ') ' + (item["Nick"] || '') + nombre
+                    })
+                );
+            });
+
+            if (val) {
+                select2.val(val).trigger('change');
+            } else {
+                select2.val(null).trigger('change');
+            }
+        },
+        error: function (xhr) {
+            const data = JSON.parse(xhr.responseText)
+            MostrarMensaje('error', GenerarMensajeError(data["message"]), data["errors"])
+        },
+    });
+}
+
+function populateS2Modulos(select2, val = null) {
+    return $.ajax({
+        method: "POST",
+        dataType: 'json',
+        cache: true,
+        url: 'index.php?r=GestionUsuarios/modulo/listar-s2',
+        success: function(data){
+            select2.empty();
+
+            $.each(data["data"], function(index, item) {
+                select2.append(
+                    $('<option>', {
+                        value: item["IdModulo"],
+                        text: '(' + item["Codigo"] + ') - ' + item["Nombre"]
+                    })
+                );
+            });
+
+            if (val) {
+                select2.val(val).trigger('change');
+            } else {
+                select2.val(null).trigger('change');
+            }
+        },
+        error: function (xhr) {
+            const data = JSON.parse(xhr.responseText)
+            MostrarMensaje('error', GenerarMensajeError(data["message"]), data["errors"])
+        },
+    });
+}
+
+function populateS2Roles(select2, val = null) {
+    return $.ajax({
+        method: "POST",
+        dataType: 'json',
+        cache: true,
+        url: 'index.php?r=GestionUsuarios/rol/listar-s2',
+        success: function(data){
+            select2.empty();
+
+            $.each(data["data"], function(index, item) {
+                select2.append(
+                    $('<option>', {
+                        value: item["IdRol"],
+                        text: item["Rol"]
+                    })
+                );
+            });
+
+            if (val) {
+                select2.val(val).trigger('change');
+            } else {
+                select2.val(null).trigger('change');
+            }
+        },
+        error: function (xhr) {
+            const data = JSON.parse(xhr.responseText)
+            MostrarMensaje('error', GenerarMensajeError(data["message"]), data["errors"])
+        },
+    });
+}
+
+function populateS2EstadosPoaSeguridad(select2, val = null) {
+    return $.ajax({
+        method: "POST",
+        dataType: 'json',
+        cache: true,
+        url: 'index.php?r=GestionUsuarios/estado-poa/listar-s2',
+        success: function(data){
+            select2.empty();
+
+            $.each(data["data"], function(index, item) {
+                select2.append(
+                    $('<option>', {
+                        value: item["IdEstadoPoa"],
+                        text: '(' + item["Codigo"] + ') - ' + item["Descripcion"]
+                    })
+                );
+            });
+
+            if (val) {
+                select2.val(val).trigger('change');
+            } else {
+                select2.val(null).trigger('change');
+            }
+        },
+        error: function (xhr) {
+            const data = JSON.parse(xhr.responseText)
+            MostrarMensaje('error', GenerarMensajeError(data["message"]), data["errors"])
+        },
+    });
+}
+
+function populateS2GestionesSeguridad(select2, val = null) {
+    return $.ajax({
+        method: "POST",
+        dataType: 'json',
+        cache: true,
+        url: 'index.php?r=GestionUsuarios/usuario-entorno/listar-gestiones-s2',
+        success: function(data){
+            select2.empty();
+
+            $.each(data["data"], function(index, item) {
+                select2.append(
+                    $('<option>', {
+                        value: item["IdGestion"],
+                        text: item["Gestion"]
+                    })
+                );
+            });
+
+            if (val) {
+                select2.val(val).trigger('change');
+            } else {
+                select2.val(null).trigger('change');
+            }
+        },
+        error: function (xhr) {
+            const data = JSON.parse(xhr.responseText)
+            MostrarMensaje('error', GenerarMensajeError(data["message"]), data["errors"])
+        },
+    });
+}
+
 $(document).ready(function () {})

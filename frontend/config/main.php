@@ -18,6 +18,9 @@ return [
         'PlanificacionCH' => [
             'class' => 'app\modules\PlanificacionCH\PlanificacionCHModule',
         ],
+        'GestionUsuarios' => [
+            'class' => 'app\modules\GestionUsuarios\GestionUsuariosModule',
+        ],
     ],
     'components' => [
         'request' => [

@@ -2,35 +2,31 @@
 
 namespace common\models\seguridad;
 
+use common\models\Estado;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
-use common\models\Estado;
 
 /**
- * This is the model class for table "Menus".
+ * This is the model class for table "seguridad.Menus".
  *
  * @property string $IdMenu
  * @property string $IdModulo
- * @property string|null $IdMenuPadre
- * @property string|null $Nombre
+ * @property string $Nombre
  * @property string|null $Ruta
- * @property string|null $Icono
- * @property int|null $Orden
- * @property int|null $Visible
+ * @property string $Icono
  * @property string|null $CodigoPermiso
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
  * @property string $IdUsuario
  *
- * @property Menu $idMenuPadre
  * @property Modulo $idModulo
+ * @property Modulo $modulo
  * @property Usuario $idUsuario
+ * @property Usuario $usuario
  * @property Estado $codigoEstado
- * @property Menu[] $menus
+ * @property RolMenuPermiso[] $rolMenuPermisos
  * @property UsuarioUnidadMenuPermiso[] $usuarioUnidadMenuPermisos
- *
  */
-
 class Menu extends ActiveRecord
 {
     /**
@@ -47,19 +43,16 @@ class Menu extends ActiveRecord
     public function rules(): array
     {
         return [
-            [['IdMenu', 'IdModulo', 'IdMenuPadre', 'IdUsuario'], 'string', 'max' => 36],
-            [['IdModulo', 'CodigoEstado', 'IdUsuario'], 'required'],
-            [['Orden', 'Visible'], 'integer'],
+            [['IdMenu', 'IdModulo', 'IdUsuario'], 'string', 'max' => 36],
+            [['IdModulo', 'Nombre', 'Icono', 'CodigoEstado', 'IdUsuario'], 'required'],
             [['FechaHoraRegistro'], 'safe'],
-            [['Nombre', 'CodigoPermiso'], 'string', 'max' => 150],
-            [['Ruta'], 'string', 'max' => 300],
-            [['Icono'], 'string', 'max' => 100],
+            [['Nombre', 'Ruta'], 'string', 'max' => 500],
+            [['Icono', 'CodigoPermiso'], 'string', 'max' => 50],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdMenu'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
             [['IdModulo'], 'exist', 'skipOnError' => true, 'targetClass' => Modulo::class, 'targetAttribute' => ['IdModulo' => 'IdModulo']],
-            [['IdMenuPadre'], 'exist', 'skipOnError' => true, 'targetClass' => Menu::class, 'targetAttribute' => ['IdMenuPadre' => 'IdMenu']],
         ];
     }
 
@@ -69,81 +62,80 @@ class Menu extends ActiveRecord
     public function attributeLabels(): array
     {
         return [
-            'IdMenu' => 'Id Menu',
-            'IdModulo' => 'Id Modulo',
-            'IdMenuPadre' => 'Id Menu Padre',
+            'IdMenu' => 'Id Menú',
+            'IdModulo' => 'Módulo',
             'Nombre' => 'Nombre',
             'Ruta' => 'Ruta',
-            'Icono' => 'Icono',
-            'Orden' => 'Orden',
-            'Visible' => 'Visible',
-            'CodigoPermiso' => 'Codigo Permiso',
-            'CodigoEstado' => 'Codigo Estado',
+            'Icono' => 'Ícono',
+            'CodigoPermiso' => 'Código Permiso',
+            'CodigoEstado' => 'Código Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
             'IdUsuario' => 'Id Usuario',
         ];
     }
 
-    /**
-     * Gets a query for [[IdMenuPadre]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
-    public function getIdMenuPadre(): ActiveQuery
+    public static function listOne(string $id): ?self
     {
-        return $this->hasOne(Menu::class, ['IdMenu' => 'IdMenuPadre']);
+        return self::find()
+            ->where(['IdMenu' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
-    /**
-     * Gets query for [[IdModulo]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
+    public static function listAll(): ActiveQuery
+    {
+        return self::find()
+            ->where(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->orderBy(['Nombre' => SORT_ASC]);
+    }
+
+    public function cambiarEstado(?string $codigoEstado = null): void
+    {
+        if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
+            $this->CodigoEstado = $codigoEstado;
+            return;
+        }
+
+        $this->CodigoEstado = $this->CodigoEstado === Estado::ESTADO_VIGENTE
+            ? Estado::ESTADO_CADUCO
+            : Estado::ESTADO_VIGENTE;
+    }
+
+    public function eliminar(): void
+    {
+        $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
+    }
+
     public function getIdModulo(): ActiveQuery
     {
         return $this->hasOne(Modulo::class, ['IdModulo' => 'IdModulo']);
     }
 
-    /**
-     * Gets query for [[IdUsuario]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
+    public function getModulo(): ActiveQuery
+    {
+        return $this->hasOne(Modulo::class, ['IdModulo' => 'IdModulo']);
+    }
+
     public function getIdUsuario(): ActiveQuery
     {
         return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
+    public function getUsuario(): ActiveQuery
+    {
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
+    }
+
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets a query for [[Menus]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
-    public function getMenus(): ActiveQuery
+    public function getRolMenuPermisos(): ActiveQuery
     {
-        return $this->hasMany(Menu::class, ['IdMenuPadre' => 'IdMenu']);
+        return $this->hasMany(RolMenuPermiso::class, ['IdMenu' => 'IdMenu']);
     }
 
-    /**
-     * Gets a query for [[UsuarioUnidadMenuPermisos]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
     public function getUsuarioUnidadMenuPermisos(): ActiveQuery
     {
         return $this->hasMany(UsuarioUnidadMenuPermiso::class, ['IdMenu' => 'IdMenu']);
