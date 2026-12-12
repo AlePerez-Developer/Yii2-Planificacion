@@ -1,11 +1,11 @@
-let dt_proyecto
+let dt_catUnidad
 
-function proyectoEsVigente(codigo) {
+function catUnidadEsVigente(codigo) {
     return codigo === ESTADO_VIGENTE
 }
 
-function proyectoEstadoMeta(codigo) {
-    const vigente = proyectoEsVigente(codigo)
+function catUnidadEstadoMeta(codigo) {
+    const vigente = catUnidadEsVigente(codigo)
     return {
         codigo: vigente ? ESTADO_VIGENTE : ESTADO_CADUCO,
         clase: vigente ? 'vigente' : 'cancelada',
@@ -14,7 +14,11 @@ function proyectoEstadoMeta(codigo) {
     }
 }
 
-function numerarFilasProyecto(api) {
+function catUnidadTexto(valor) {
+    return $('<div>').text(valor == null ? '' : String(valor)).html()
+}
+
+function numerarFilasCatUnidad(api) {
     if (!api) {
         return
     }
@@ -24,8 +28,8 @@ function numerarFilasProyecto(api) {
     })
 }
 
-function actualizarContadoresProyecto() {
-    if (typeof dt_proyecto === 'undefined' || !dt_proyecto) {
+function actualizarContadoresCatUnidad() {
+    if (typeof dt_catUnidad === 'undefined' || !dt_catUnidad) {
         return
     }
 
@@ -33,45 +37,45 @@ function actualizarContadoresProyecto() {
     let vigentes = 0
     let caducos = 0
 
-    dt_proyecto.rows({search: 'none'}).data().each(function (row) {
+    dt_catUnidad.rows({search: 'none'}).data().each(function (row) {
         total++
-        if (proyectoEsVigente(row.CodigoEstado)) {
+        if (catUnidadEsVigente(row.CodigoEstado)) {
             vigentes++
         } else if (row.CodigoEstado === ESTADO_CADUCO) {
             caducos++
         }
     })
 
-    $('#proyectoSubtitleTotal').text(total + ' proyectos registrados')
-    $('#proyectoCountVigentes').text(vigentes)
-    $('#proyectoCountCaducos').text(caducos)
+    $('#catUnidadSubtitleTotal').text(total + ' unidades registradas')
+    $('#catUnidadCountVigentes').text(vigentes)
+    $('#catUnidadCountCaducos').text(caducos)
 }
 
-function mostrarCargaTablaProyecto() {
+function mostrarCargaTablaCatUnidad() {
     $('#dticTableContainer').hide()
     $('#dticTableLoading').show()
 }
 
-function ocultarCargaTablaProyecto() {
+function ocultarCargaTablaCatUnidad() {
     $('#dticTableLoading').hide()
     $('#dticTableContainer').fadeIn(250)
 }
 
-function proyectoIniciales(descripcion) {
+function catUnidadIniciales(descripcion) {
     if (!descripcion) {
-        return 'PY'
+        return 'UI'
     }
-    const palabras = descripcion.trim().split(/\s+/).slice(0, 2)
+    const palabras = String(descripcion).trim().split(/\s+/).slice(0, 2)
     return palabras.map(function (p) {
         return p.charAt(0)
     }).join('').toUpperCase()
 }
 
-function cerrarMenusEstadoProyecto(excepto) {
+function cerrarMenusEstadoCatUnidad(excepto) {
     $('.estado-wrap').not(excepto).removeClass('open')
 }
 
-function rangoPaginasVisibleProyecto(paginaActual, totalPaginas, ventana) {
+function rangoPaginasVisibleCatUnidad(paginaActual, totalPaginas, ventana) {
     const size = ventana || 5
     if (totalPaginas <= 0) {
         return {desde: 0, hasta: -1}
@@ -84,8 +88,8 @@ function rangoPaginasVisibleProyecto(paginaActual, totalPaginas, ventana) {
     return {desde: desde, hasta: hasta}
 }
 
-function actualizarPaginacionProyecto(api) {
-    const $paginacion = $('#proyectoPagination')
+function actualizarPaginacionCatUnidad(api) {
+    const $paginacion = $('#catUnidadPagination')
     if (!$paginacion.length || !api) {
         return
     }
@@ -96,15 +100,13 @@ function actualizarPaginacionProyecto(api) {
     const end = info.end
     const paginaActual = info.page
     const totalPaginas = info.pages
-    const rango = rangoPaginasVisibleProyecto(paginaActual, totalPaginas, 5)
+    const rango = rangoPaginasVisibleCatUnidad(paginaActual, totalPaginas, 5)
 
     if (total === 0) {
-        $paginacion.find('.pagination-info').html(
-            'Mostrando <strong>0</strong> de <strong>0</strong> proyectos'
-        )
+        $paginacion.find('.pagination-info').html('Mostrando <strong>0</strong> de <strong>0</strong> unidades')
     } else {
         $paginacion.find('.pagination-info').html(
-            'Mostrando <strong>' + start + '–' + end + '</strong> de <strong>' + total + '</strong> proyectos'
+            'Mostrando <strong>' + start + '–' + end + '</strong> de <strong>' + total + '</strong> unidades'
         )
     }
 
@@ -145,49 +147,10 @@ function actualizarPaginacionProyecto(api) {
     $nav.append($btnSiguiente)
 }
 
-function popularFiltroProgramaProyecto() {
-    const $filtro = $('#filtroPrograma')
-    if (!$filtro.length || typeof dt_proyecto === 'undefined' || !dt_proyecto) {
-        return
-    }
-
-    const valorActual = $filtro.val() || ''
-    const opciones = {}
-
-    dt_proyecto.rows({search: 'none'}).data().each(function (row) {
-        if (!row.IdPrograma) {
-            return
-        }
-        const codigo = (row.programa && row.programa.Codigo) ? row.programa.Codigo : (row.codex || '')
-        const descripcion = (row.programa && row.programa.Descripcion) ? row.programa.Descripcion : ''
-        opciones[row.IdPrograma] = {
-            id: row.IdPrograma,
-            texto: (codigo ? '(' + codigo + ') - ' : '') + descripcion
-        }
-    })
-
-    $filtro.empty().append('<option value="">Todos los programas</option>')
-
-    Object.keys(opciones).sort(function (a, b) {
-        return (opciones[a].texto || '').localeCompare(opciones[b].texto || '')
-    }).forEach(function (id) {
-        $filtro.append($('<option>', {
-            value: opciones[id].id,
-            text: opciones[id].texto
-        }))
-    })
-
-    if (valorActual && $filtro.find('option[value="' + valorActual + '"]').length) {
-        $filtro.val(valorActual)
-    } else {
-        $filtro.val('')
-    }
-}
-
-function renderEstadoDropdownProyecto(codigoActual) {
-    const actual = proyectoEstadoMeta(codigoActual)
-    const vigente = proyectoEstadoMeta(ESTADO_VIGENTE)
-    const caduco = proyectoEstadoMeta(ESTADO_CADUCO)
+function renderEstadoDropdownCatUnidad(codigoActual) {
+    const actual = catUnidadEstadoMeta(codigoActual)
+    const vigente = catUnidadEstadoMeta(ESTADO_VIGENTE)
+    const caduco = catUnidadEstadoMeta(ESTADO_CADUCO)
 
     function opcion(meta) {
         const activo = meta.codigo === actual.codigo
@@ -214,19 +177,19 @@ function renderEstadoDropdownProyecto(codigoActual) {
 }
 
 $(document).ready(function () {
-    dt_proyecto = $('#tablaListaProyectos').DataTable({
+    dt_catUnidad = $('#tablaListaCatUnidades').DataTable({
         layout: {
             topStart: null,
             topEnd: null,
             bottomStart: null,
             bottomEnd: null,
-            bottom: null,
+            bottom: null
         },
         pageLength: 10,
         paging: true,
         info: false,
         language: {
-            emptyTable: 'No hay proyectos registrados',
+            emptyTable: 'No hay unidades de indicador registradas',
             zeroRecords: 'No se encontraron coincidencias'
         },
         order: [[1, 'asc']],
@@ -234,24 +197,23 @@ $(document).ready(function () {
             pre: [[1, 'asc']]
         },
         initComplete: function () {
-            ocultarCargaTablaProyecto()
-            actualizarContadoresProyecto()
-            numerarFilasProyecto(this.api())
-            actualizarPaginacionProyecto(this.api())
-            popularFiltroProgramaProyecto()
-            if (typeof initProyectoListadoFiltros === 'function') {
-                initProyectoListadoFiltros()
+            ocultarCargaTablaCatUnidad()
+            actualizarContadoresCatUnidad()
+            numerarFilasCatUnidad(this.api())
+            actualizarPaginacionCatUnidad(this.api())
+            if (typeof initCatUnidadListadoFiltros === 'function') {
+                initCatUnidadListadoFiltros()
             }
         },
         drawCallback: function () {
-            numerarFilasProyecto(this.api())
-            actualizarContadoresProyecto()
-            actualizarPaginacionProyecto(this.api())
+            numerarFilasCatUnidad(this.api())
+            actualizarContadoresCatUnidad()
+            actualizarPaginacionCatUnidad(this.api())
         },
         ajax: {
             method: 'POST',
             dataType: 'json',
-            url: 'index.php?r=Planificacion/proyecto/listar-todo',
+            url: 'index.php?r=Planificacion/cat-unidades-indicadores/listar-todo',
             dataSrc: 'data'
         },
         columns: [
@@ -264,21 +226,20 @@ $(document).ready(function () {
                         return row.Descripcion
                     }
 
-                    const estado = proyectoEstadoMeta(row.CodigoEstado)
-                    const codigoPrograma = (row.programa && row.programa.Codigo) ? row.programa.Codigo : (row.codex || '')
-                    const descPrograma = (row.programa && row.programa.Descripcion) ? row.programa.Descripcion : ''
+                    const estado = catUnidadEstadoMeta(row.CodigoEstado)
+                    const desc = catUnidadTexto(row.Descripcion)
 
                     return `
                         <div class="card-row">
                             <span class="row-num"></span>
                             <div class="patient">
-                                <div class="avatar" style="background:${estado.colorAvatar}">${proyectoIniciales(row.Descripcion)}</div>
+                                <div class="avatar" style="background:${estado.colorAvatar}">${catUnidadIniciales(row.Descripcion)}</div>
                                 <div>
-                                    <p class="patient-name">${row.Descripcion} <span class="code-badge">${row.Codigo}</span></p>
-                                    <p class="patient-meta">Programa: ${codigoPrograma}${descPrograma ? ' — ' + descPrograma : ''}</p>
+                                    <p class="patient-name">${desc}</p>
+                                    <p class="patient-meta">Unidad de indicador</p>
                                 </div>
                             </div>
-                            <div>${renderEstadoDropdownProyecto(row.CodigoEstado)}</div>
+                            <div>${renderEstadoDropdownCatUnidad(row.CodigoEstado)}</div>
                             <div class="actions">
                                 <button type="button" class="btn-action-new edit">✏ Editar</button>
                                 <button type="button" class="btn-action-new delete">🗑 Eliminar</button>
@@ -287,27 +248,24 @@ $(document).ready(function () {
                     `
                 }
             },
-            {data: 'Codigo', visible: false},
             {data: 'Descripcion', visible: false},
-            {data: 'IdPrograma', visible: false, searchable: false},
             {data: 'CodigoEstado', visible: false},
-            {data: 'IdProyecto', visible: false, searchable: false}
+            {data: 'IdUnidadIndicador', visible: false, searchable: false}
         ]
     })
 
     $(document).on('click', '#refreshTable', function () {
         const btn = $(this)
         btn.prop('disabled', true)
-        mostrarCargaTablaProyecto()
-        dt_proyecto.ajax.reload(function () {
-            actualizarContadoresProyecto()
-            popularFiltroProgramaProyecto()
-            ocultarCargaTablaProyecto()
+        mostrarCargaTablaCatUnidad()
+        dt_catUnidad.ajax.reload(function () {
+            actualizarContadoresCatUnidad()
+            ocultarCargaTablaCatUnidad()
             btn.prop('disabled', false)
         }, false)
     })
 
     $(document).on('click', function () {
-        cerrarMenusEstadoProyecto()
+        cerrarMenusEstadoCatUnidad()
     })
 })

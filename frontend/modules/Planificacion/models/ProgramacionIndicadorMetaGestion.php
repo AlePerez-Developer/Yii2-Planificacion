@@ -14,6 +14,7 @@ use yii\db\ActiveRecord;
  * @property int $Meta
  *
  * @property PlanEstrategicoInstitucionalGestion $gestion
+ * @property Indicador $indicador
  * @property IndicadorEstrategico $indicadorEstrategico
  * @property ProgramacionIndicadorMetaLlave[] $metasLlaves
  */
@@ -34,7 +35,7 @@ class ProgramacionIndicadorMetaGestion extends ActiveRecord
             [['IdProgramacionMetagestion'], 'unique'],
             [['IdIndicador', 'IdGestion'], 'unique', 'targetAttribute' => ['IdIndicador', 'IdGestion']],
             [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
-            [['IdIndicador'], 'exist', 'skipOnError' => true, 'targetClass' => IndicadorEstrategico::class, 'targetAttribute' => ['IdIndicador' => 'IdIndicador']],
+            [['IdIndicador'], 'exist', 'skipOnError' => true, 'targetClass' => Indicador::class, 'targetAttribute' => ['IdIndicador' => 'IdIndicador']],
         ];
     }
 
@@ -73,6 +74,11 @@ class ProgramacionIndicadorMetaGestion extends ActiveRecord
     public function getGestion(): ActiveQuery
     {
         return $this->hasOne(PlanEstrategicoInstitucionalGestion::class, ['IdGestion' => 'IdGestion']);
+    }
+
+    public function getIndicador(): ActiveQuery
+    {
+        return $this->hasOne(Indicador::class, ['IdIndicador' => 'IdIndicador']);
     }
 
     public function getIndicadorEstrategico(): ActiveQuery

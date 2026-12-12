@@ -2,60 +2,168 @@
 
 namespace app\modules\Planificacion\services;
 
+use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\dao\CatUnidadIndicadorDao;
+use app\modules\Planificacion\formModels\CatUnidadIndicadorForm;
 use app\modules\Planificacion\models\CatUnidadIndicador;
+use common\models\Estado;
+use Throwable;
+use Yii;
+use yii\db\Exception;
+use yii\db\StaleObjectException;
 
 class CatUnidadIndicadorService
 {
-    /**
-     * lista un array de Catalogo de unidades indicador no eliminados
-     *
-     * @return array of CatUnidadIndicador
-     */
     public function listarTodo(): array
     {
         $data = CatUnidadIndicador::listAll()
-            ->orderBy(['IdUnidadIndicador' => SORT_ASC])
-            ->asArray()->all();
+            ->orderBy(['U.Descripcion' => SORT_ASC])
+            ->asArray()
+            ->all();
 
-        return ResponseHelper::success($data, 'Listado de catalogo de unidades de indicador obtenido.');
+        return ResponseHelper::success($data, 'Listado de unidades de indicador obtenido.');
     }
 
-    /**
-     * lista un array de catalogo de unidades indicador no eliminados
-     * @param string $search
-     * @return array of CatUnidadIndicador
-     */
     public function listarTodoS2(string $search): array
     {
         $data = CatUnidadIndicador::listAll($search)
-            ->orderBy(['IdUnidadIndicador' => SORT_ASC])
-            ->asArray()->all();
+            ->andWhere(['U.CodigoEstado' => Estado::ESTADO_VIGENTE])
+            ->orderBy(['U.Descripcion' => SORT_ASC])
+            ->asArray()
+            ->all();
 
-        return ResponseHelper::success($data, 'Listado de catalogo de unidades de indicador obtenido.');
+        return ResponseHelper::success($data, 'Listado de unidades de indicador obtenido.');
     }
 
-    /**
-     * obtiene un Objetivo Estrategico en base a un codigo.
-     *
-     * @param string $id
-     * @return CatUnidadIndicador|null
-     * @noinspection PhpUnused
-     */
     public function listarUno(string $id): ?CatUnidadIndicador
     {
         return CatUnidadIndicador::listOne($id);
     }
 
     /**
-     *  Recibe un id y verifica si existe.
-     *
-     * @param string $id
-     * @return bool
+     * @throws Exception
+     * @throws ValidationException
      */
+    public function guardar(CatUnidadIndicadorForm $form): array
+    {
+        $modelo = new CatUnidadIndicador([
+            'Descripcion' => mb_strtoupper(trim($form->descripcion), 'UTF-8'),
+            'CodigoEstado' => Estado::ESTADO_VIGENTE,
+            'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
+        ]);
+
+        return $this->validarProcesarModelo($modelo);
+    }
+
+    /**
+     * @throws Exception
+     * @throws StaleObjectException
+     * @throws Throwable
+     * @throws ValidationException
+     */
+    public function actualizar(string $id, CatUnidadIndicadorForm $form): array
+    {
+        $modelo = $this->obtenerModeloValidado($id);
+        $modelo->Descripcion = mb_strtoupper(trim($form->descripcion), 'UTF-8');
+
+        return $this->validarProcesarModelo($modelo);
+    }
+
+    /**
+     * @throws Exception
+     * @throws ValidationException
+     */
+    public function cambiarEstado(string $id, ?string $codigoEstado = null): array
+    {
+        $modelo = $this->obtenerModeloValidado($id);
+        $modelo->cambiarEstado($codigoEstado);
+
+        if (!$modelo->validate()) {
+            throw new ValidationException(Yii::$app->params['ERROR_VALIDACION_MODELO'], $modelo->getErrors(), 500);
+        }
+
+        if (!$modelo->save(false)) {
+            throw new ValidationException(Yii::$app->params['ERROR_EJECUCION_SQL'], $modelo->getErrors(), 500);
+        }
+
+        return [
+            'message' => Yii::$app->params['PROCESO_CORRECTO'],
+            'data' => $modelo->CodigoEstado,
+        ];
+    }
+
+    /**
+     * @throws Exception
+     * @throws ValidationException
+     */
+    public function eliminar(string $id): array
+    {
+        $modelo = $this->obtenerModeloValidado($id);
+
+        if (CatUnidadIndicadorDao::enUso($modelo)) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_REGISTRO_EN_USO'],
+                'La unidad de indicador se encuentra en uso.',
+                409
+            );
+        }
+
+        $modelo->eliminar();
+        return $this->validarProcesarModelo($modelo);
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function obtenerModelo(string $id): array
+    {
+        $modelo = $this->obtenerModeloValidado($id);
+
+        return [
+            'message' => Yii::$app->params['PROCESO_CORRECTO'],
+            'data' => $modelo->getAttributes(['IdUnidadIndicador', 'Descripcion', 'CodigoEstado']),
+        ];
+    }
+
     public function validarId(string $id): bool
     {
         return CatUnidadIndicadorDao::validarId($id);
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function obtenerModeloValidado(string $id): CatUnidadIndicador
+    {
+        $modelo = $this->listarUno($id);
+        if (!$modelo) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],
+                'No se encontró el registro buscado.',
+                404
+            );
+        }
+        return $modelo;
+    }
+
+    /**
+     * @throws Exception
+     * @throws ValidationException
+     */
+    private function validarProcesarModelo(CatUnidadIndicador $modelo): array
+    {
+        if (!$modelo->validate()) {
+            throw new ValidationException(Yii::$app->params['ERROR_VALIDACION_MODELO'], $modelo->getErrors(), 422);
+        }
+
+        if (!$modelo->save(false)) {
+            throw new ValidationException(Yii::$app->params['ERROR_EJECUCION_SQL'], $modelo->getErrors(), 500);
+        }
+
+        return [
+            'message' => Yii::$app->params['PROCESO_CORRECTO'],
+            'data' => '',
+        ];
     }
 }

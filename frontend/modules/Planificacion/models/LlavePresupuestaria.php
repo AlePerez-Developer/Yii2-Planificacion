@@ -96,7 +96,7 @@ class LlavePresupuestaria extends ActiveRecord
             ])
             ->joinWith('unidadEjecutora Un', true, 'INNER JOIN')
             ->joinWith('unidadEjecutora.da Da', true, 'INNER JOIN')
-            ->joinWith('proyecto.programa Pr', true, 'INNER JOIN')
+            ->joinWith('actividad.programa Pr', true, 'INNER JOIN')
             ->joinWith('proyecto Py', true, 'INNER JOIN')
             ->joinWith('actividad Ac', true, 'INNER JOIN')
             ->where(['!=', 'LP.CodigoEstado', Estado::ESTADO_ELIMINADO])
@@ -119,7 +119,7 @@ class LlavePresupuestaria extends ActiveRecord
     public static function listOneComplete(string $id): array|ActiveRecord|null
     {
         $modelo = self::find()->alias('Ll')
-            ->joinWith('proyecto.programa Pr', true, 'INNER JOIN')
+            ->joinWith('actividad.programa Pr', true, 'INNER JOIN')
             ->where(['IdLlavePresupuestaria' => $id])
             ->andWhere(['!=', 'Ll.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->one();
@@ -130,7 +130,7 @@ class LlavePresupuestaria extends ActiveRecord
 
         return [
             'IdUe' => $modelo->IdUe,
-            'IdPrograma' => $modelo->proyecto->programa->IdPrograma ?? null,
+            'IdPrograma' => $modelo->actividad->programa->IdPrograma ?? null,
             'IdProyecto' => $modelo->IdProyecto,
             'IdActividad' => $modelo->IdActividad,
             'FechaInicio' => $modelo->FechaInicio,
@@ -178,6 +178,24 @@ class LlavePresupuestaria extends ActiveRecord
                     ':idIndicadorDa' => $idIndicadorEstrategico,
                     ':idGestionDa' => $idGestion,
                     ':estadoEliminadoPida' => Estado::ESTADO_ELIMINADO,
+                ]
+            )
+            ->innerJoin(
+                ['pr' => Proyecto::tableName()],
+                'pr.IdProyecto = lp.IdProyecto AND pr.CodigoEstado <> :estadoEliminadoPr',
+                [':estadoEliminadoPr' => Estado::ESTADO_ELIMINADO]
+            )
+            ->innerJoin(
+                ['aippa' => AsignacionIndicadorProgramaProyectoActividad::tableName()],
+                'aippa.IdIndicador = :idIndicadorAippa'
+                . ' AND aippa.IdGestion = :idGestionAippa'
+                . ' AND aippa.IdProyecto = lp.IdProyecto'
+                . ' AND aippa.IdActividad = lp.IdActividad'
+                . ' AND aippa.CodigoEstado <> :estadoEliminadoAippa',
+                [
+                    ':idIndicadorAippa' => $idIndicadorEstrategico,
+                    ':idGestionAippa' => $idGestion,
+                    ':estadoEliminadoAippa' => Estado::ESTADO_ELIMINADO,
                 ]
             )
             ->leftJoin(

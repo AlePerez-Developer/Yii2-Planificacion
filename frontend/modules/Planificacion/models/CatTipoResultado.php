@@ -2,76 +2,67 @@
 
 namespace app\modules\Planificacion\models;
 
+use common\models\Estado;
+use common\models\seguridad\Usuario;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
-use common\models\Estado;
-use common\models\Usuario;
 
 /**
- * This is the model class for table "CatTiposResultados".
+ * Modelo para la tabla "cat.TiposResultados".
  *
  * @property string $IdTipoResultado
  * @property string $Descripcion
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
- * @property IndicadorEstrategico[] $indicadoresEstrategicos
+ * @property Usuario $usuario
+ * @property Indicador[] $indicadores
  */
-
 class CatTipoResultado extends ActiveRecord
 {
-    /**
-     * {@inheritdoc}
-     */
     public static function tableName(): string
     {
-        return 'CatTiposResultados';
+        return 'cat.TiposResultados';
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function rules(): array
     {
         return [
-            [['IdTipoResultado'], 'string'],
-            [['Descripcion', 'CodigoEstado', 'CodigoUsuario'], 'required'],
+            [['IdTipoResultado', 'IdUsuario'], 'string'],
+            [['Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
             [['FechaHoraRegistro'], 'safe'],
             [['Descripcion'], 'string', 'max' => 250],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['IdTipoResultado'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
     public static function listOne(string $id): ?CatTipoResultado
     {
-        return self::findOne(['IdTipoResultado' => $id, ['!=','CodigoEstado',Estado::ESTADO_ELIMINADO]]);
+        return self::find()
+            ->where(['IdTipoResultado' => $id])
+            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->one();
     }
 
-    public static function listAll($search = '%%'): ActiveQuery
+    public static function listAll(string $search = '%%'): ActiveQuery
     {
         return self::find()->alias('U')
             ->select([
                 'U.IdTipoResultado',
                 'U.Descripcion',
-                'U.Descripcion',
-                'U.CodigoUsuario',
+                'U.IdUsuario',
                 'U.CodigoEstado',
             ])
             ->where(['!=', 'U.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andwhere(['like', 'U.Descripcion', $search, false])
+            ->andFilterWhere(['like', 'U.Descripcion', $search, false])
             ->orderBy(['U.IdTipoResultado' => SORT_ASC]);
     }
 
-    /**
-     * {@inheritdoc}
-     */
     public function attributeLabels(): array
     {
         return [
@@ -79,38 +70,39 @@ class CatTipoResultado extends ActiveRecord
             'Descripcion' => 'Descripcion',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
-    /**
-     * Gets a query for [[CodigoEstado]].
-     *
-     * @return ActiveQuery
-     */
+    public function cambiarEstado(?string $codigoEstado = null): void
+    {
+        if ($codigoEstado === Estado::ESTADO_VIGENTE || $codigoEstado === Estado::ESTADO_CADUCO) {
+            $this->CodigoEstado = $codigoEstado;
+            return;
+        }
+
+        $this->CodigoEstado = $this->CodigoEstado === Estado::ESTADO_VIGENTE
+            ? Estado::ESTADO_CADUCO
+            : Estado::ESTADO_VIGENTE;
+    }
+
+    public function eliminar(): void
+    {
+        $this->CodigoEstado = Estado::ESTADO_ELIMINADO;
+    }
+
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    /**
-     * Gets a query for [[CodigoUsuario]].
-     *
-     * @return ActiveQuery
-     */
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
-    /**
-     * Gets a query for [[IndicadoresEstrategicos]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
-    public function getIndicadoresEstrategicos(): ActiveQuery
+    public function getIndicadores(): ActiveQuery
     {
-        return $this->hasMany(IndicadorEstrategico::class, ['IdTipoResultado' => 'IdTipoResultado']);
+        return $this->hasMany(Indicador::class, ['IdTipoResultado' => 'IdTipoResultado']);
     }
 }

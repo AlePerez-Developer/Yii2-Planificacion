@@ -111,6 +111,15 @@ a.desc:after {
     min-height:100vh;
 }
 
+/* Permite position: sticky del menú superior por módulo dentro de AdminLTE */
+body.layout-navbar-fixed .wrapper {
+    overflow-x: clip;
+}
+
+body.layout-navbar-fixed .content-wrapper {
+    margin-top: var(--main-header-height, calc(3.5rem + 1px));
+}
+
 .header-card{
     border-radius:22px !important;
     background:linear-gradient(135deg,#ffffff,#f8fbff);
@@ -174,6 +183,7 @@ a.desc:after {
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    width: 100%;
     padding-bottom: 15px;
 }
 
@@ -228,6 +238,7 @@ a.desc:after {
     background: #f5f7fa;
     border-left: 4px solid #6c757d;
     box-shadow: 0 2px 8px rgba(0,0,0,.06);
+    white-space: normal;
 }
 
 .sidebar-context-title {
@@ -270,6 +281,13 @@ a.desc:after {
 .sidebar-collapse .sidebar-section-title,
 .sidebar-collapse .sidebar-context {
     display: none;
+}
+
+.sidebar-collapse .main-sidebar:hover .sidebar-section-title,
+.sidebar-collapse .main-sidebar:hover .sidebar-context,
+.sidebar-collapse .main-sidebar.sidebar-focused .sidebar-section-title,
+.sidebar-collapse .main-sidebar.sidebar-focused .sidebar-context {
+    display: block;
 }
 
 .sidebar-collapse .module-text {

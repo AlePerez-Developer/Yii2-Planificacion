@@ -15,6 +15,7 @@ $(document).ready(function () {
         datos.append('meta', $('#meta').val());
         datos.append('lineaBase', $('#lineaBase').val());
         datos.append('descripcion', $('#descripcion').val());
+        datos.append('idObjInstitucional', indicadorPresupuestario_s2ObjInstitucional.val());
         datos.append('idTipoResultado', indicadorPresupuestario_s2TipoResultado.val());
         datos.append('idCategoriaIndicador', indicadorPresupuestario_s2CategoriaIndicador.val());
         datos.append('idUnidadIndicador', indicadorPresupuestario_s2UnidadIndicador.val());
@@ -49,6 +50,7 @@ $(document).ready(function () {
             $('#meta').val(data.Meta);
             $('#lineaBase').val(data.LineaBase);
             $('#descripcion').val(data.Descripcion);
+            indicadorPresupuestario_s2ObjInstitucional.val(data.IdObjInstitucional).trigger('change');
             indicadorPresupuestario_s2TipoResultado.val(data.IdTipoResultado).trigger('change');
             indicadorPresupuestario_s2CategoriaIndicador.val(data.IdCategoriaIndicador).trigger('change');
             indicadorPresupuestario_s2UnidadIndicador.val(data.IdUnidadIndicador).trigger('change');
@@ -120,6 +122,7 @@ $(document).ready(function () {
             meta: {required: true, digits: true, min: 0},
             lineaBase: {required: true, digits: true, min: 0},
             descripcion: {required: true, minlength: 2, maxlength: 500},
+            idObjInstitucional: {required: true},
             idTipoResultado: {required: true},
             idCategoriaIndicador: {required: true},
             idUnidadIndicador: {required: true}
@@ -146,6 +149,7 @@ $(document).ready(function () {
                 minlength: 'La descripción debe tener al menos 2 caracteres.',
                 maxlength: 'La descripción admite hasta 500 caracteres.'
             },
+            idObjInstitucional: {required: 'Seleccione el objetivo institucional.'},
             idTipoResultado: {required: 'Seleccione el tipo de resultado.'},
             idCategoriaIndicador: {required: 'Seleccione la categoría.'},
             idUnidadIndicador: {required: 'Seleccione la unidad.'}
@@ -177,6 +181,7 @@ $(document).ready(function () {
         idIndicadorPresupuestario = EMPTY;
         $('#formIndicadorPresupuestario').trigger('reset');
         $('#formIndicadorPresupuestario :input').removeClass('is-invalid is-valid');
+        indicadorPresupuestario_s2ObjInstitucional.val(null).trigger('change');
         indicadorPresupuestario_s2TipoResultado.val(null).trigger('change');
         indicadorPresupuestario_s2CategoriaIndicador.val(null).trigger('change');
         indicadorPresupuestario_s2UnidadIndicador.val(null).trigger('change');

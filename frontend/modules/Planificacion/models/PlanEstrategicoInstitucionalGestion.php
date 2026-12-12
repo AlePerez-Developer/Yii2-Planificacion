@@ -66,10 +66,10 @@ class PlanEstrategicoInstitucionalGestion extends ActiveRecord
         return self::find()->alias('G')
             ->select([
                 'G.IdGestion',
-                'IdPei',
-                'Gestion',
+                'G.IdPei',
+                'G.Gestion',
             ])
-            ->where(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->where(['!=', 'G.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->groupBy(['G.IdGestion', 'G.IdPei', 'G.Gestion'])
             ->orderBy(['G.Gestion' => SORT_ASC]);
     }

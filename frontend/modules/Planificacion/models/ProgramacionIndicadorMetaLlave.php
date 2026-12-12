@@ -20,6 +20,7 @@ use yii\db\Expression;
  * @property string $IdUsuario
  *
  * @property ProgramacionIndicadorMetaGestion $programacionMetaGestion
+ * @property ProgramacionIndicadorTrimestral $programacionTrimestral
  * @property LlavePresupuestaria $llavePresupuestaria
  * @property Estado $codigoEstado
  * @property Usuario $usuario
@@ -90,8 +91,8 @@ class ProgramacionIndicadorMetaLlave extends ActiveRecord
             ->innerJoin(['Lu' => UnidadEjecutora::tableName()], 'Lu.IdUe = L.IdUe')
             ->innerJoin(['Ld' => Da::tableName()], 'Ld.IdDa = Lu.IdDa')
             ->innerJoin(['Lpy' => Proyecto::tableName()], 'Lpy.IdProyecto = L.IdProyecto')
-            ->innerJoin(['Lpr' => Programa::tableName()], 'Lpr.IdPrograma = Lpy.IdPrograma')
             ->innerJoin(['La' => Actividad::tableName()], 'La.IdActividad = L.IdActividad')
+            ->innerJoin(['Lpr' => Programa::tableName()], 'Lpr.IdPrograma = La.IdPrograma')
             ->where(['!=', 'P.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['!=', 'G.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->groupBy([
@@ -110,6 +111,11 @@ class ProgramacionIndicadorMetaLlave extends ActiveRecord
     public function getProgramacionMetaGestion(): ActiveQuery
     {
         return $this->hasOne(ProgramacionIndicadorMetaGestion::class, ['IdProgramacionMetagestion' => 'IdProgramacionMetagestion']);
+    }
+
+    public function getProgramacionTrimestral(): ActiveQuery
+    {
+        return $this->hasOne(ProgramacionIndicadorTrimestral::class, ['IdProgramacionMetaLLlave' => 'IdProgramacionMetaLLlave']);
     }
 
     public function getLlavePresupuestaria(): ActiveQuery

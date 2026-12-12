@@ -55,7 +55,7 @@ class FodaUnidadService
             'Tipo' => $form->tipo,
             'Incidencia' => $form->incidencia,
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario,
+            'IdUsuario' => Yii::$app->user->identity->IdUsuario,
         ]);
 
         return $this->procesar($modelo);
@@ -71,7 +71,7 @@ class FodaUnidadService
         $modelo->Descripcion = $this->normalizarDescripcion($form->descripcion);
         $modelo->Tipo = $form->tipo;
         $modelo->Incidencia = $form->incidencia;
-        $modelo->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
+        $modelo->IdUsuario = Yii::$app->user->identity->IdUsuario;
 
         return $this->procesar($modelo);
     }
@@ -92,7 +92,7 @@ class FodaUnidadService
     {
         $modelo = $this->obtenerModelo($id, $idDa, $idGestion);
         $modelo->cambiarEstado();
-        $modelo->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
+        $modelo->IdUsuario = Yii::$app->user->identity->IdUsuario;
 
         return $this->procesar($modelo);
     }
@@ -101,7 +101,7 @@ class FodaUnidadService
     {
         $modelo = $this->obtenerModelo($id, $idDa, $idGestion);
         $modelo->eliminar();
-        $modelo->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
+        $modelo->IdUsuario = Yii::$app->user->identity->IdUsuario;
 
         return $this->procesar($modelo);
     }
@@ -109,7 +109,7 @@ class FodaUnidadService
     public function obtenerIdDaDesdeUnidad(string $idUnidadEjecutora): string
     {
         $unidad = UnidadEjecutora::find()
-            ->where(['IdUnidadEjecutora' => $idUnidadEjecutora])
+            ->where(['IdUe' => $idUnidadEjecutora])
             ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->one();
 

@@ -55,6 +55,14 @@ $this->params['breadcrumbs'][] = [
                     <form id="formIndicadorPresupuestario" autocomplete="off">
 
                         <div class="row">
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label for="idObjInstitucional">Objetivo institucional</label>
+                                    <select class="form-control dtic-input" id="idObjInstitucional" name="idObjInstitucional"></select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
                             <div class="col-4">
                                 <div class="form-group">
                                     <label for="codigo">Codigo indicador</label>

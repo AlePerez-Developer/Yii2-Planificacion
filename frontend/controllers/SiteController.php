@@ -111,6 +111,7 @@ class SiteController extends Controller
 
         // Limpia contexto previo y regenera el ID de sesión (anti session fixation).
         UsuarioContextoActivo::deleteAll(['IdUsuario' => $usuario->IdUsuario]);
+        Yii::$app->session->remove('contexto_activo_modulos');
         if (Yii::$app->session->isActive) {
             Yii::$app->session->regenerateID(true);
         }
@@ -217,6 +218,7 @@ class SiteController extends Controller
         if (!Yii::$app->user->isGuest) {
             $id = Yii::$app->user->id;
             UsuarioContextoActivo::deleteAll(['IdUsuario' => $id]);
+            Yii::$app->session->remove('contexto_activo_modulos');
             Yii::$app->contexto->clearPei();
             Yii::$app->user->logout();
         }

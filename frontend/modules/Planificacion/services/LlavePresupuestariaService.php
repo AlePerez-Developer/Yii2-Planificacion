@@ -256,18 +256,17 @@ class LlavePresupuestariaService
             throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], 'Proyecto o actividad inválidos', 400);
         }
 
-        $pr1 = $this->serviceProyecto->getIdPrograma($form->idProyecto);
-        $pr2 = $this->serviceActividad->getIdPrograma($form->idActividad);
+        $idProgramaActividad = $this->serviceActividad->getIdPrograma($form->idActividad);
 
-        if ($pr1 !== $pr2 || empty($pr1) || $pr1 !== $form->idPrograma) {
+        if ($idProgramaActividad === '' || $idProgramaActividad !== $form->idPrograma) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
-                'Proyecto y Actividad no pertenecen al mismo programa',
+                'La actividad no pertenece al programa seleccionado',
                 400
             );
         }
 
-        return $pr1;
+        return $idProgramaActividad;
     }
 
     private function generarLlave(UnidadEjecutora $unidad, LlavePresupuestariaForm $form): string

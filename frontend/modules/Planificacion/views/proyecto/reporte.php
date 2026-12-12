@@ -1,5 +1,6 @@
 <?php
 
+use app\modules\Planificacion\models\Proyecto;
 use common\models\Estado;
 use yii\helpers\Html;
 
@@ -8,7 +9,10 @@ use yii\helpers\Html;
 $total = count($registros);
 $vigentes = 0;
 $caducos = 0;
-$grupos = [];
+$grupos = [
+    Proyecto::TIPO_FUNCIONAMIENTO => ['codigo' => '0', 'descripcion' => 'Funcionamiento', 'items' => []],
+    Proyecto::TIPO_INVERSION => ['codigo' => '1', 'descripcion' => 'Inversión', 'items' => []],
+];
 
 foreach ($registros as $row) {
     if (($row['CodigoEstado'] ?? '') === Estado::ESTADO_VIGENTE) {
@@ -17,19 +21,10 @@ foreach ($registros as $row) {
         $caducos++;
     }
 
-    $idPrograma = (string)($row['IdPrograma'] ?? '');
-    if ($idPrograma === '') {
-        $idPrograma = 'sin-programa';
-    }
-
-    if (!isset($grupos[$idPrograma])) {
-        $grupos[$idPrograma] = [
-            'codigo' => (string)(($row['programa']['Codigo'] ?? '') ?: ($row['codex'] ?? '')),
-            'descripcion' => (string)(($row['programa']['Descripcion'] ?? '') ?: 'Sin descripción'),
-            'items' => [],
-        ];
-    }
-    $grupos[$idPrograma]['items'][] = $row;
+    $tipo = (int)($row['Tipo'] ?? 0) === Proyecto::TIPO_INVERSION
+        ? Proyecto::TIPO_INVERSION
+        : Proyecto::TIPO_FUNCIONAMIENTO;
+    $grupos[$tipo]['items'][] = $row;
 }
 ?>
 <style>
@@ -162,7 +157,7 @@ foreach ($registros as $row) {
 </style>
 
 <p class="proy-title">Proyectos</p>
-<p class="proy-subtitle">Listado ejecutivo agrupado por programa · <?= Html::encode(date('d/m/Y')) ?></p>
+<p class="proy-subtitle">Listado ejecutivo agrupado por tipo · <?= Html::encode(date('d/m/Y')) ?></p>
 
 <table class="proy-summary">
     <tr>
@@ -172,13 +167,14 @@ foreach ($registros as $row) {
     </tr>
 </table>
 
-<?php if (empty($grupos)): ?>
+<?php if ($total === 0): ?>
     <div class="proy-empty">No hay proyectos registrados</div>
 <?php else: ?>
     <?php foreach ($grupos as $grupo): ?>
+        <?php if ($grupo['items'] === []) { continue; } ?>
         <div class="proy-grupo">
             <div class="proy-grupo-header">
-                <span class="proy-grupo-codigo">PROG <?= Html::encode($grupo['codigo']) ?></span>
+                <span class="proy-grupo-codigo">TIPO <?= Html::encode($grupo['codigo']) ?></span>
                 <?= Html::encode($grupo['descripcion']) ?>
                 <span class="proy-grupo-meta"><?= count($grupo['items']) ?> registro(s)</span>
             </div>

@@ -25,14 +25,24 @@ function indIniciales(texto) {
 }
 
 function textoAccionEstrategicaInd(row) {
-    const accion = row.accionesEstrategicas || {}
-    const codigo = (accion.Codigo != null && accion.Codigo !== '')
+    const objetivo = row.objetivoEstrategico || row.objetivosEstrategicos || {}
+    const politica = objetivo.politicaEstrategica || row.politicaEstrategica || {}
+    const area = politica.areaEstrategica || objetivo.areaEstrategica || row.areaEstrategica || {}
+    const accion = row.accionEstrategica || row.accionesEstrategicas || {}
+
+    const codigoArea = (area.Codigo != null && area.Codigo !== '') ? String(area.Codigo) : ''
+    const codigoPolitica = (politica.Codigo != null && politica.Codigo !== '') ? String(politica.Codigo) : ''
+    const codigoObjetivo = (objetivo.Codigo != null && objetivo.Codigo !== '')
+        ? String(objetivo.Codigo)
+        : (row.ObjEstrategicoCodigo != null && row.ObjEstrategicoCodigo !== '' ? String(row.ObjEstrategicoCodigo) : '')
+
+    const codigoOei = (codigoArea !== '' && codigoPolitica !== '' && codigoObjetivo !== '')
+        ? codigoArea + codigoPolitica + codigoObjetivo
+        : '—'
+    const codigoAei = (accion.Codigo != null && accion.Codigo !== '')
         ? accion.Codigo
         : (row.AccionCodigo != null && row.AccionCodigo !== '' ? row.AccionCodigo : '—')
-    const descripcion = accion.Descripcion
-        || row.AccionDescripcion
-        || 'Sin acción asignada'
-    return 'AEI: ' + codigo + ' - ' + descripcion
+    return 'OEI: ' + codigoOei + '&nbsp;&nbsp;&nbsp;&nbsp;AEI: ' + codigoAei
 }
 
 function numerarFilasInd(api) {
@@ -240,27 +250,26 @@ $(document).ready(function () {
                     }
 
                     const estado = indEstadoMeta(row.CodigoEstado)
-                    const unidad = (indicador.catUnidadesIndicadores && indicador.catUnidadesIndicadores.Descripcion)
-                        ? indicador.catUnidadesIndicadores.Descripcion
-                        : ''
-                    const tipo = (indicador.catTiposResultados && indicador.catTiposResultados.Descripcion)
-                        ? indicador.catTiposResultados.Descripcion
-                        : ''
-                    const categoria = (indicador.catCategoriasIndicadores && indicador.catCategoriasIndicadores.Descripcion)
-                        ? indicador.catCategoriasIndicadores.Descripcion
-                        : ''
+                    const unidadObj = indicador.unidadIndicador || indicador.catUnidadesIndicadores || {}
+                    const tipoObj = indicador.tipoResultado || indicador.catTiposResultados || {}
+                    const categoriaObj = indicador.categoriaIndicador || indicador.catCategoriasIndicadores || {}
+                    const unidad = unidadObj.Descripcion || ''
+                    const tipo = tipoObj.Descripcion || ''
+                    const categoria = categoriaObj.Descripcion || ''
                     const lineaBase = indicador.LineaBase != null ? indicador.LineaBase
                         : (row.LineaBase != null ? row.LineaBase : '')
                     const meta = indicador.Meta != null ? indicador.Meta
                         : (row.Meta != null ? row.Meta : '')
 
+                    const codigo = row.Codigo != null && row.Codigo !== '' ? row.Codigo : ''
+
                     return `
                         <div class="card-row ie-card-row">
                             <span class="row-num"></span>
                             <div class="patient">
-                                <div class="avatar" style="background:${estado.colorAvatar}">${indIniciales(descripcion)}</div>
+                                <div class="avatar" style="background:${estado.colorAvatar}">${codigo}</div>
                                 <div>
-                                    <p class="patient-name">${descripcion} <span class="code-badge">${row.Codigo || ''}</span></p>
+                                    <p class="patient-name">${descripcion} <span class="code-badge">${codigo}</span></p>
                                     <p class="patient-meta">${textoAccionEstrategicaInd(row)}</p>
                                     <p class="patient-meta">Línea base: ${lineaBase} · Meta: ${meta}</p>
                                     <div class="ie-badges">

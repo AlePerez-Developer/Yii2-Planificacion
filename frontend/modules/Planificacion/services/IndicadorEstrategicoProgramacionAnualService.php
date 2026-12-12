@@ -6,9 +6,11 @@ use app\modules\Planificacion\common\exceptions\ValidationException;
 use app\modules\Planificacion\models\ProgramacionIndicadorMetaGestion;
 use app\modules\Planificacion\models\ProgramacionIndicadorMetaLlave;
 use app\modules\Planificacion\models\AsignacionIndicadorDireccionAdministrativa;
+use app\modules\Planificacion\models\AsignacionIndicadorProgramaProyectoActividad;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\models\IndicadorEstrategico;
 use app\modules\Planificacion\models\LlavePresupuestaria;
+use app\modules\Planificacion\models\Proyecto;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use app\modules\Planificacion\dao\ProgramacionAnualDao;
 use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
@@ -399,6 +401,24 @@ class IndicadorEstrategicoProgramacionAnualService
                     ':estadoEliminadoPida' => Estado::ESTADO_ELIMINADO,
                 ]
             )
+            ->innerJoin(
+                ['pr' => Proyecto::tableName()],
+                'pr.IdProyecto = lp.IdProyecto AND pr.CodigoEstado <> :estadoEliminadoPr',
+                [':estadoEliminadoPr' => Estado::ESTADO_ELIMINADO]
+            )
+            ->innerJoin(
+                ['aippa' => AsignacionIndicadorProgramaProyectoActividad::tableName()],
+                'aippa.IdIndicador = :idIndicadorAippa'
+                . ' AND aippa.IdGestion = :idGestionAippa'
+                . ' AND aippa.IdProyecto = lp.IdProyecto'
+                . ' AND aippa.IdActividad = lp.IdActividad'
+                . ' AND aippa.CodigoEstado <> :estadoEliminadoAippa',
+                [
+                    ':idIndicadorAippa' => $idIndicador,
+                    ':idGestionAippa' => $idGestion,
+                    ':estadoEliminadoAippa' => Estado::ESTADO_ELIMINADO,
+                ]
+            )
             ->where(['lp.IdLlavePresupuestaria' => $idLlavePresupuestaria])
             ->andWhere(['!=', 'lp.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->one();
@@ -406,7 +426,7 @@ class IndicadorEstrategicoProgramacionAnualService
         if (!$llave) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
-                'La llave no pertenece a una DA asignada al indicador estratégico.',
+                'La llave no cumple con las asignaciones de DA y Programa/Proyecto/Actividad del indicador estratégico.',
                 400
             );
         }
@@ -497,12 +517,10 @@ class IndicadorEstrategicoProgramacionAnualService
     {
         /** @var IndicadorEstrategico|null $modelo */
         $modelo = IndicadorEstrategico::listAllSimple()
-            ->addSelect(['O.IdObjEstrategico'])
-            ->joinWith('objetivosEstrategicos O', true, 'INNER JOIN')
+            ->joinWith('objetivoEstrategico O', false, 'INNER JOIN')
             ->andWhere(['!=', 'O.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andWhere(['E.Codigo' => $codigo])
+            ->andWhere(['IE.Codigo' => $codigo])
             ->andWhere(['O.IdPei' => $pei])
-            ->addGroupBy(['O.IdObjEstrategico'])
             ->one();
 
         if (!$modelo) {

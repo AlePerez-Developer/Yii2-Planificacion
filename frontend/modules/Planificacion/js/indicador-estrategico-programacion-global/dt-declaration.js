@@ -33,7 +33,7 @@ function pgFormatoMeta(valor) {
 }
 
 function textoAccionEstrategicaPg(row) {
-    const accion = row.accionesEstrategicas || {}
+    const accion = row.accionEstrategica || row.accionesEstrategicas || {}
     const codigo = (accion.Codigo != null && accion.Codigo !== '')
         ? accion.Codigo
         : (row.AccionCodigo != null && row.AccionCodigo !== '' ? row.AccionCodigo : '—')
@@ -86,7 +86,9 @@ function actualizarContadoresPg() {
 
     dt_pg.rows({search: 'none'}).data().each(function (row) {
         total++
-        const estado = pgEstadoMeta(row.Meta, row.MetaProgramada)
+        const indicador = row.indicador || {}
+        const metaVal = indicador.Meta != null ? indicador.Meta : row.Meta
+        const estado = pgEstadoMeta(metaVal, row.MetaProgramada)
         if (estado.clase === 'completo') {
             completos++
         } else if (estado.clase === 'parcial') {
@@ -235,7 +237,8 @@ function initPgListadoFiltros() {
 
         const termino = pgFiltroTexto.toLowerCase()
         const codigo = String(row.Codigo || '').toLowerCase()
-        const descripcion = String(row.Descripcion || '').toLowerCase()
+        const indicador = row.indicador || {}
+        const descripcion = String(indicador.Descripcion || row.Descripcion || '').toLowerCase()
         const accion = textoAccionEstrategicaPg(row).toLowerCase()
 
         return codigo.indexOf(termino) !== -1
@@ -304,12 +307,14 @@ $(document).ready(function () {
                 searchable: false,
                 className: 'expandible',
                 render: function (data, type, row) {
-                    const descripcion = row.Descripcion || ''
+                    const indicador = row.indicador || {}
+                    const descripcion = indicador.Descripcion || row.Descripcion || ''
                     if (type !== 'display') {
                         return descripcion
                     }
 
-                    const meta = pgNumero(row.Meta)
+                    const codigo = row.Codigo != null && row.Codigo !== '' ? row.Codigo : ''
+                    const meta = pgNumero(indicador.Meta != null ? indicador.Meta : row.Meta)
                     const programada = pgNumero(row.MetaProgramada)
 
                     return `
@@ -318,7 +323,7 @@ $(document).ready(function () {
                             <div class="patient">
                                 <div class="avatar" style="background:#0284c7">${pgIniciales(descripcion)}</div>
                                 <div>
-                                    <p class="patient-name">${pgTexto(descripcion)} <span class="code-badge">${pgTexto(row.Codigo || '')}</span></p>
+                                    <p class="patient-name">${pgTexto(descripcion)} <span class="code-badge">${pgTexto(codigo)}</span></p>
                                     <p class="patient-meta">${pgTexto(textoAccionEstrategicaPg(row))}</p>
                                     <p class="patient-meta pg-hint">Clic para programar metas por gestión</p>
                                 </div>
@@ -334,8 +339,8 @@ $(document).ready(function () {
                     `
                 }
             },
-            {data: 'Codigo', visible: false},
-            {data: 'Descripcion', visible: false},
+            {data: 'Codigo', defaultContent: '', visible: false},
+            {data: 'indicador.Descripcion', defaultContent: '', visible: false},
             {data: 'IdIndicador', visible: false, searchable: false}
         ]
     })

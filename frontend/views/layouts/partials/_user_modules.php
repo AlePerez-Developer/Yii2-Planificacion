@@ -38,7 +38,22 @@ $colorModulo = $moduloActivo?->Color ?? '#6c757d';
 
     <?php endforeach; ?>
 
-    <?php if ($contexto && $contexto->IdGestion): ?>
+    <?php
+    $unidadActiva = $contexto?->unidadEjecutora;
+    $unidadTexto = '-';
+    if ($unidadActiva) {
+        $codigoDa = trim((string)($unidadActiva->da?->Da ?? ''));
+        $codigoUe = trim((string)($unidadActiva->Ue ?? ''));
+        $prefijoUnidad = $codigoDa !== '' ? "{$codigoDa}-{$codigoUe}" : $codigoUe;
+        $descUnidad = trim((string)($unidadActiva->Descripcion ?? ''));
+        $unidadTexto = trim(($prefijoUnidad !== '' ? "{$prefijoUnidad} : " : '') . $descUnidad);
+        if ($unidadTexto === '') {
+            $unidadTexto = '-';
+        }
+    }
+    ?>
+
+    <?php if ($moduloActivo): ?>
 
         <div
                 class="sidebar-context"
@@ -52,22 +67,21 @@ $colorModulo = $moduloActivo?->Color ?? '#6c757d';
             <div class="context-row">
                 <span class="context-label">Gestión</span>
                 <span class="context-value">
-                    <?= Html::encode($contexto->gestion?->Gestion ?? '-') ?>
+                    <?= Html::encode($contexto?->gestion?->Gestion ?? '-') ?>
                 </span>
             </div>
 
             <div class="context-row">
                 <span class="context-label">Estado POA</span>
-                <span class="context-value">
-                    <?= Html::encode($contexto->estadoPoa?->Codigo ?? '-') ?>
+                <span class="context-value" title="<?= Html::encode($contexto?->estadoPoa?->Descripcion ?? '') ?>">
+                    <?= Html::encode($contexto?->estadoPoa?->Codigo ?? '-') ?>
                 </span>
             </div>
 
             <div class="context-row">
-                <span class="context-label">Llave</span>
+                <span class="context-label">Unidad ejecutora</span>
                 <span class="context-value context-value-llave">
-                   
-                    <?= Html::encode($contexto->unidadEjecutora?->Descripcion?? '-') ?>
+                    <?= Html::encode($unidadTexto) ?>
                 </span>
             </div>
 

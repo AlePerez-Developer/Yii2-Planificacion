@@ -10,8 +10,9 @@ use app\modules\Planificacion\models\Da;
 use app\modules\Planificacion\models\IndicadorEstrategico;
 use app\modules\Planificacion\models\IndicadorPresupuestario;
 use app\modules\Planificacion\models\LlavePresupuestaria;
-use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
-use app\modules\Planificacion\models\ProgramacionIndicadorTrimestre;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaGestion;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaLlave;
+use app\modules\Planificacion\models\ProgramacionIndicadorTrimestral;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use common\models\Estado;
 use Throwable;
@@ -65,7 +66,8 @@ class IndicadorDaService
         }
 
         $data = IndicadorEstrategico::listAll()
-            ->addSelect([
+            ->select([
+                'IE.*',
                 'DasAsignadas' => new Expression(
                     '(SELECT COUNT(*) FROM ' . $asignacionTable
                     . ' aida WHERE aida.IdIndicador = IE.IdIndicador'
@@ -103,10 +105,13 @@ class IndicadorDaService
             ])
             ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->column();
-        $asignadasSet = array_flip($asignadas);
+        $asignadasSet = array_flip(array_map(
+            static fn($id) => strtoupper(trim((string)$id)),
+            $asignadas
+        ));
 
         foreach ($das as &$da) {
-            $da['Asignado'] = isset($asignadasSet[$da['IdDa']]) ? 1 : 0;
+            $da['Asignado'] = isset($asignadasSet[strtoupper(trim((string)($da['IdDa'] ?? '')))]) ? 1 : 0;
             $da['Etiqueta'] = trim(($da['Da'] ?? '') . ' - ' . ($da['Descripcion'] ?? ''));
         }
         unset($da);
@@ -192,40 +197,51 @@ class IndicadorDaService
      */
     private function validarSinProgramacion(string $idIndicador, string $idDa): void
     {
-        $tieneAnual = ProgramacionIndicadorGestion::find()
-            ->alias('p')
+        $tieneAnual = ProgramacionIndicadorMetaLlave::find()
+            ->alias('pl')
+            ->innerJoin(
+                ['mg' => ProgramacionIndicadorMetaGestion::tableName()],
+                'mg.IdProgramacionMetagestion = pl.IdProgramacionMetagestion'
+            )
             ->innerJoin(
                 ['lp' => LlavePresupuestaria::tableName()],
-                'lp.IdLlavePresupuestaria = p.IdLlavePresupuestaria'
+                'lp.IdLlavePresupuestaria = pl.IdLlavePresupuestaria'
             )
             ->innerJoin(
                 ['ue' => UnidadEjecutora::tableName()],
-                'ue.IdUnidadEjecutora = lp.IdUnidadEjecutora'
+                'ue.IdUe = lp.IdUe'
             )
             ->where([
-                'p.IdIndicadorEstrategico' => $idIndicador,
+                'mg.IdIndicador' => $idIndicador,
                 'ue.IdDa' => $idDa,
             ])
+            ->andWhere(['!=', 'pl.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->exists();
 
-        $tieneTrimestral = ProgramacionIndicadorTrimestre::find()
+        $tieneTrimestral = ProgramacionIndicadorTrimestral::find()
             ->alias('t')
             ->innerJoin(
-                ['p' => ProgramacionIndicadorGestion::tableName()],
-                'p.IdProgramacionIndicadorGestion = t.IdProgramacionIndicadorGestion'
+                ['pl' => ProgramacionIndicadorMetaLlave::tableName()],
+                'pl.IdProgramacionMetaLLlave = t.IdProgramacionMetaLLlave'
+            )
+            ->innerJoin(
+                ['mg' => ProgramacionIndicadorMetaGestion::tableName()],
+                'mg.IdProgramacionMetagestion = pl.IdProgramacionMetagestion'
             )
             ->innerJoin(
                 ['lp' => LlavePresupuestaria::tableName()],
-                'lp.IdLlavePresupuestaria = p.IdLlavePresupuestaria'
+                'lp.IdLlavePresupuestaria = pl.IdLlavePresupuestaria'
             )
             ->innerJoin(
                 ['ue' => UnidadEjecutora::tableName()],
-                'ue.IdUnidadEjecutora = lp.IdUnidadEjecutora'
+                'ue.IdUe = lp.IdUe'
             )
             ->where([
-                'p.IdIndicadorEstrategico' => $idIndicador,
+                'mg.IdIndicador' => $idIndicador,
                 'ue.IdDa' => $idDa,
             ])
+            ->andWhere(['!=', 'pl.CodigoEstado', Estado::ESTADO_ELIMINADO])
+            ->andWhere(['!=', 't.CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->exists();
 
         if ($tieneAnual || $tieneTrimestral) {

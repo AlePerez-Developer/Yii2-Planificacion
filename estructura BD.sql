@@ -133,7 +133,7 @@ CREATE UNIQUE INDEX [UQ_Programa_Codigo]
 create table pei.Proyectos  --cambio schema
 (
     IdProyecto        uniqueidentifier          default newsequentialid() primary key,
-    IdPrograma        uniqueidentifier not null,
+    Tipo              bit              not null default 0,
     Codigo            varchar(20)      not null,
     Descripcion       varchar(500)     NOT NULL,
     CodigoEstado      char(1)          not null,
@@ -143,13 +143,12 @@ create table pei.Proyectos  --cambio schema
     constraint chk_Proyectos_Codigo check (Codigo NOT LIKE '%[^0-9]%' AND LEN(Codigo) > 3),
     constraint chk_Proyectos_Descripcion check (Descripcion <> ''),
 
-    foreign key (IdPrograma) references pei.Programas(IdPrograma),
     foreign key (CodigoEstado) references Estados(CodigoEstado),
     foreign key (IdUsuario) references seguridad.Usuarios(IdUsuario)
 )  
 
 CREATE UNIQUE INDEX [UQ_Proyecto_Codigo]
-    ON pei.Proyectos(IdPrograma,Codigo) WHERE ([CodigoEstado] = 'V');  
+    ON pei.Proyectos(Codigo) WHERE ([CodigoEstado] = 'V');  
 
 create table pei.Actividades  --cambio schema
 (
@@ -164,7 +163,7 @@ create table pei.Actividades  --cambio schema
     constraint chk_Actividades_Codigo check (Codigo like '[0-9][0-9][0-9]'),
     constraint chk_Actividades_Descripcion check (Descripcion <> ''),
 
-    foreign key (IdPrograma) references Programas (IdPrograma),
+    foreign key (IdPrograma) references pei.Programas (IdPrograma),
     foreign key (CodigoEstado) references Estados (CodigoEstado),
     foreign key (IdUsuario) references seguridad.Usuarios(IdUsuario)
 )  
@@ -519,7 +518,7 @@ create table pei.Programaciones_Indicadores_Trimestrales --reemplaza a Programac
     IdProgramacionMetaLLlave   uniqueidentifier NOT NULL,
     MetaPrimerTrimestre        int not null,
     MetaSegundoTrimestre       int not null,
-    MetaTercerrimestre         int not null,
+    MetaTercerTrimestre        int not null,
     MetaCuartoTrimestre        int not null,                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               
 
     CodigoEstado         char(1)          NOT NULL,
@@ -531,6 +530,32 @@ create table pei.Programaciones_Indicadores_Trimestrales --reemplaza a Programac
     FOREIGN KEY (IdUsuario) REFERENCES  seguridad.Usuarios(IdUsuario),
 )
 
+
+CREATE TABLE pei.Programaciones_Indicadores_Trimestrales
+(
+    IdProgramacionTrimestral uniqueidentifier NOT NULL
+        CONSTRAINT PK_Programaciones_Indicadores_Trimestrales PRIMARY KEY
+        DEFAULT NEWSEQUENTIALID(),
+    IdProgramacionMetaLLlave uniqueidentifier NOT NULL,
+    MetaPrimerTrimestre      int NOT NULL CONSTRAINT DF_PIT_T1 DEFAULT 0,
+    MetaSegundoTrimestre     int NOT NULL CONSTRAINT DF_PIT_T2 DEFAULT 0,
+    MetaTercerTrimestre      int NOT NULL CONSTRAINT DF_PIT_T3 DEFAULT 0,
+    MetaCuartoTrimestre      int NOT NULL CONSTRAINT DF_PIT_T4 DEFAULT 0,
+    CodigoEstado             char(1) NOT NULL,
+    FechaHoraRegistro        datetime NOT NULL CONSTRAINT DF_PIT_Fecha DEFAULT GETDATE(),
+    IdUsuario                uniqueidentifier NOT NULL,
+    CONSTRAINT UQ_PIT_MetaLlave UNIQUE (IdProgramacionMetaLLlave),
+    CONSTRAINT CK_PIT_T1 CHECK (MetaPrimerTrimestre >= 0),
+    CONSTRAINT CK_PIT_T2 CHECK (MetaSegundoTrimestre >= 0),
+    CONSTRAINT CK_PIT_T3 CHECK (MetaTercerTrimestre >= 0),
+    CONSTRAINT CK_PIT_T4 CHECK (MetaCuartoTrimestre >= 0),
+    CONSTRAINT FK_PIT_MetaLlave FOREIGN KEY (IdProgramacionMetaLLlave)
+        REFERENCES pei.Programaciones_Indicadores_Metas_Llaves (IdProgramacionMetaLLlave),
+    CONSTRAINT FK_PIT_Estado FOREIGN KEY (CodigoEstado)
+        REFERENCES cat.Estados (CodigoEstado),
+    CONSTRAINT FK_PIT_Usuario FOREIGN KEY (IdUsuario)
+        REFERENCES seguridad.Usuarios (IdUsuario)
+);
 
 
 commit tran

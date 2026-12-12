@@ -39,8 +39,8 @@ function sincronizarFiltroEstadoOe(codigoEstado) {
 }
 
 function textoBusquedaOe(row) {
-    const area = row.areaEstrategica || {}
     const politica = row.politicaEstrategica || {}
+    const area = politica.areaEstrategica || row.areaEstrategica || {}
     return [
         row.Compuesto,
         row.Codigo,

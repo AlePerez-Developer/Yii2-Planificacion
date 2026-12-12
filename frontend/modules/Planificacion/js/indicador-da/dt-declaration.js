@@ -1,7 +1,7 @@
 let dt_indDa
 let openedRowIndDa = null
 let indDaFiltroTexto = ''
-const indDaCfg = window.indDaConfig || {tipo: 'estrategico'}
+var indDaCfg = window.indDaConfig || {tipo: 'estrategico', idGestion: ''}
 
 function indDaIniciales(texto) {
     if (!texto) {
@@ -257,6 +257,7 @@ $(document).ready(function () {
                         return descripcion
                     }
 
+                    const codigo = row.Codigo != null && row.Codigo !== '' ? row.Codigo : ''
                     const asignadas = parseInt(row.DasAsignadas, 10) || 0
 
                     return `
@@ -265,7 +266,7 @@ $(document).ready(function () {
                             <div class="patient">
                                 <div class="avatar" style="background:#0284c7">${indDaIniciales(descripcion)}</div>
                                 <div>
-                                    <p class="patient-name">${descripcion} <span class="code-badge">${row.Codigo || ''}</span></p>
+                                    <p class="patient-name">${descripcion} <span class="code-badge">${codigo}</span></p>
                                     <p class="patient-meta">${textoMetaIndDa(row)}</p>
                                     <p class="patient-meta ieda-hint">Clic para asignar direcciones administrativas</p>
                                 </div>

@@ -169,8 +169,8 @@ function renderEstadoDropdownOe(codigoActual) {
 }
 
 function renderTarjetaOe(row) {
-    const area = row.areaEstrategica || {}
     const politica = row.politicaEstrategica || {}
+    const area = politica.areaEstrategica || row.areaEstrategica || {}
     const pei = row.pei || {}
     const gestion = (pei.GestionInicio && pei.GestionFin)
         ? oeTexto(pei.GestionInicio) + ' - ' + oeTexto(pei.GestionFin)
@@ -194,39 +194,12 @@ function renderTarjetaOe(row) {
                         <span class="oe-meta-label">PRODUCTO:</span>
                         <span class="oe-meta-value">${oeTexto(row.Producto)}</span>
                     </div>
-                    <div class="oe-meta-item">
-                        <i class="far fa-calendar-alt"></i>
-                        <span class="oe-meta-label">Gestión:</span>
-                        <span class="oe-meta-value">${gestion}</span>
-                    </div>
-                    <div class="oe-meta-hint">
-                        <i class="fas fa-info-circle"></i>
-                        <em>(${oeTexto(row.Indicador_Descripcion)} - ${oeTexto(row.Indicador_Formula)})</em>
-                    </div>
                 </div>
-                <div class="oe-blocks">
-                    <div class="oe-block">
-                        <div class="oe-block-label">
-                            <i class="fas fa-map-marker-alt"></i>
-                            <span>ÁREA</span>
-                            <span class="oe-chip oe-chip-area">&lt;${oeTexto(area.Codigo)}&gt;</span>
-                        </div>
-                        <p>${oeTexto(area.Descripcion)}</p>
-                    </div>
-                    <div class="oe-block">
-                        <div class="oe-block-label">
-                            <i class="fas fa-landmark"></i>
-                            <span>POLÍTICA</span>
-                            <span class="oe-chip oe-chip-politica">&lt;${oeTexto(politica.Codigo)}&gt;</span>
-                        </div>
-                        <p>${oeTexto(politica.Descripcion)}</p>
-                    </div>
-                </div>
+
             </div>
             <div class="oe-actions">
                 <div>${renderEstadoDropdownOe(row.CodigoEstado)}</div>
                 <div class="actions">
-                    <button type="button" class="btn-action-new programar btn-programar">📅 Programar</button>
                     <button type="button" class="btn-action-new edit">✏ Editar</button>
                     <button type="button" class="btn-action-new delete">🗑 Eliminar</button>
                 </div>

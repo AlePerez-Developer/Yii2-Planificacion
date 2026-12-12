@@ -22,7 +22,7 @@ $this->registerCssFile('@planificacionModule/css/obj-especifico/style.css', [
     'depends' => [PlanificacionAsset::class],
 ]);
 $this->registerJs("
-    urlProgramarPoa = '" . Url::to(['indicador-poa-programacion-trimestral/index']) . "';
+    urlProgramarPoa = '" . Url::to(['indicador-programacion-trimestral/index']) . "';
 ");
 
 $this->title = 'Planificación Institucional';

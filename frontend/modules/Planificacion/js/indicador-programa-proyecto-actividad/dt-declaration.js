@@ -181,7 +181,7 @@ function textoMetaAippa(row) {
     return 'Prog: ' + programa + ' · Proy: ' + proyecto + ' · Act: ' + actividad
 }
 
-const aippaCfg = window.aippaConfig || {tipo: 'estrategico', idGestion: ''}
+var aippaCfg = window.aippaConfig || {tipo: 'estrategico', idGestion: ''}
 
 $(document).ready(function () {
     dt_asignacion = $('#tablaListaAsignaciones').DataTable({

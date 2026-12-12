@@ -1,4 +1,4 @@
-const indDaCfg = window.indDaConfig || {tipo: 'estrategico', idGestion: ''}
+var indDaCfg = window.indDaConfig || {tipo: 'estrategico', idGestion: ''}
 const baseUrlIndDa = 'index.php?r=Planificacion/indicador-da/'
 
 function appendIndDaContext(datos) {

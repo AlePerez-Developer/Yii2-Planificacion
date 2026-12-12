@@ -16,12 +16,6 @@ $this->registerJsFile("@planificacionModule/js/proyecto/dt-declaration.js", [
         ]
 ]);
 
-$this->registerJsFile("@planificacionModule/js/proyecto/s2-declaration.js", [
-        'depends' => [
-                JqueryAsset::class
-        ]
-]);
-
 $this->title = 'Planificación Institucional';
 
 $this->params['subtitle'] = 'Administración de proyectos';
@@ -71,8 +65,10 @@ $this->params['breadcrumbs'][] = [
         </div>
 
         <div class="toolbar">
-            <select id="filtroPrograma">
-                <option value="">Todos los programas</option>
+            <select id="filtroTipoProyecto">
+                <option value="">Todos los tipos</option>
+                <option value="0">Funcionamiento</option>
+                <option value="1">Inversión</option>
             </select>
             <div class="search">
                 <input id="buscarProyecto" type="text" placeholder="Buscar por código o descripción...">
@@ -119,8 +115,17 @@ $this->params['breadcrumbs'][] = [
             <div class="modal-body">
                 <form id="formProyecto" action="" method="post" autocomplete="off">
                     <div class="form-group da-form-group">
-                        <label for="idPrograma" class="control-label">Programa</label>
-                        <select class="form-control input-sm codigo_group dtic-input" id="idPrograma" name="idPrograma"></select>
+                        <label class="control-label">Tipo</label>
+                        <div class="da-radio-group">
+                            <label class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="tipo" id="tipoFuncionamiento" value="0" checked>
+                                <span>Funcionamiento</span>
+                            </label>
+                            <label class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="tipo" id="tipoInversion" value="1">
+                                <span>Inversión</span>
+                            </label>
+                        </div>
                     </div>
                     <div class="form-group da-form-group">
                         <label for="codigo" class="control-label">Código de proyecto</label>

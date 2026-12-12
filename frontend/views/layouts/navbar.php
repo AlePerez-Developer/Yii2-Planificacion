@@ -13,6 +13,16 @@ $opcionesContexto = Yii::$container->get(ContextoActivoService::class)->obtenerO
 $gestiones = $opcionesContexto['gestiones'];
 $estadosPoa = $opcionesContexto['estadosPoa'];
 $unidades = $opcionesContexto['unidades'];
+$selectedGestion = $opcionesContexto['selectedGestion'] ?? $contexto?->IdGestion;
+$selectedEstadoPoa = $opcionesContexto['selectedEstadoPoa'] ?? $contexto?->IdEstadoPoa;
+$selectedUe = $opcionesContexto['selectedUe'] ?? $contexto?->IdUe;
+
+$urlCambiarGestion = Url::to(['/site/cambiar-gestion']);
+$urlCambiarGestion .= str_contains($urlCambiarGestion, '?') ? '&id=' : '?id=';
+$urlCambiarEstadoPoa = Url::to(['/site/cambiar-estado-poa']);
+$urlCambiarEstadoPoa .= str_contains($urlCambiarEstadoPoa, '?') ? '&id=' : '?id=';
+$urlCambiarUe = Url::to(['/site/cambiar-unidad-ejecutora']);
+$urlCambiarUe .= str_contains($urlCambiarUe, '?') ? '&id=' : '?id=';
 
 if ($moduloActivo && trim((string)$moduloActivo->DashboardRoute) !== '') {
     $dashboardUrl = ['/' . ltrim(trim((string)$moduloActivo->DashboardRoute), '/')];
@@ -44,13 +54,13 @@ if ($moduloActivo && trim((string)$moduloActivo->DashboardRoute) !== '') {
                         <label>Gestión</label>
                         <?= Html::dropDownList(
                                 'IdGestion',
-                                Yii::$app->userContext->contexto()?->IdGestion,
+                                $selectedGestion,
                                 $gestiones,
                                 [
                                         'class' => 'form-control form-control-sm context-select',
                                         'prompt' => 'Seleccione',
                                         'id' => 'select-gestion',
-                                        'onchange' => "if(this.value){ window.location.href='" . Url::to(['/site/cambiar-gestion']) . "&id=' + this.value; }",
+                                        'onchange' => "if(this.value){ window.location.href='" . $urlCambiarGestion . "' + encodeURIComponent(this.value); }",
                                 ]
                         ) ?>
                     </div>
@@ -59,14 +69,14 @@ if ($moduloActivo && trim((string)$moduloActivo->DashboardRoute) !== '') {
                         <label>Estado POA</label>
                         <?= Html::dropDownList(
                                 'IdEstadoPoa',
-                                $contexto?->IdEstadoPoa,
+                                $selectedEstadoPoa,
                                 $estadosPoa,
                                 [
                                         'class' => 'form-control form-control-sm context-select',
                                         'prompt' => 'Seleccione',
                                         'id' => 'select-estado-poa',
-                                        'disabled' => empty($contexto?->IdGestion),
-                                        'onchange' => "if(this.value){ window.location.href='" . Url::to(['/site/cambiar-estado-poa']) . "&id=' + this.value; }",
+                                        'disabled' => empty($selectedGestion),
+                                        'onchange' => "if(this.value){ window.location.href='" . $urlCambiarEstadoPoa . "' + encodeURIComponent(this.value); }",
                                 ]
                         ) ?>
                     </div>
@@ -75,14 +85,14 @@ if ($moduloActivo && trim((string)$moduloActivo->DashboardRoute) !== '') {
                         <label>Unidad ejecutora</label>
                         <?= Html::dropDownList(
                                 'IdUe',
-                                $contexto?->IdUe,
+                                $selectedUe,
                                 $unidades,
                                 [
                                         'class' => 'form-control form-control-sm context-select',
                                         'prompt' => 'Seleccione',
                                         'id' => 'select-unidad-ejecutora',
-                                        'disabled' => empty($contexto?->IdGestion) || empty($contexto?->IdEstadoPoa),
-                                        'onchange' => "if(this.value){ window.location.href='" . Url::to(['/site/cambiar-unidad-ejecutora']) . "&id=' + this.value; }",
+                                        'disabled' => empty($selectedGestion) || empty($selectedEstadoPoa),
+                                        'onchange' => "if(this.value){ window.location.href='" . $urlCambiarUe . "' + encodeURIComponent(this.value); }",
                                 ]
                         ) ?>
                     </div>

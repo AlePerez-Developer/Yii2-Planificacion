@@ -3,7 +3,6 @@
 namespace app\modules\Planificacion\controllers;
 
 use app\modules\Planificacion\common\exceptions\ValidationException;
-use app\modules\Planificacion\services\ProgramaService;
 use app\modules\Planificacion\services\ProyectoService;
 use app\modules\Planificacion\formModels\ProyectoForm;
 use yii\web\BadRequestHttpException;
@@ -22,12 +21,10 @@ class ProyectoController extends BaseController
     protected array $accionesSinValidacion = ['index', 'reporte'];
 
     private ProyectoService $service;
-    private ProgramaService $programaService;
 
-    public function __construct($id, $module, ProyectoService $service, ProgramaService $programaService, $config = [])
+    public function __construct($id, $module, ProyectoService $service, $config = [])
     {
         $this->service = $service;
-        $this->programaService = $programaService;
         parent::__construct($id, $module, $config);
     }
 
@@ -148,9 +145,8 @@ class ProyectoController extends BaseController
      */
     public function actionListarProyectosS2(): array
     {
-        $search = '%' . str_replace(" ","%", $_POST['q'] ?? '') . '%';
-        $idPrograma = $this->obtenerIdPrograma();
-        return $this->withTryCatch(fn() => $this->service->listarProyectosS2($idPrograma, $search)) ;
+        $search = '%' . str_replace(' ', '%', $_POST['q'] ?? '') . '%';
+        return $this->withTryCatch(fn() => $this->service->listarProyectosS2($search));
     }
 
     /**
@@ -163,7 +159,7 @@ class ProyectoController extends BaseController
         return $this->withTryCatch(function () {
             $request = Yii::$app->request;
             $form = new ProyectoForm();
-            if (!$form->load($request->post(), '') || !$form->validate() || !$this->programaService->validarId($form->idPrograma) ) {
+            if (!$form->load($request->post(), '') || !$form->validate()) {
                 throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], $form->getErrors(), 400);
             }
             return $this->service->guardar($form);
@@ -247,21 +243,6 @@ class ProyectoController extends BaseController
     }
 
     /**
-     * obtiene y valida si se recibio el id por el request
-     *
-     * return string
-     * @throws ValidationException
-     */
-    private function obtenerIdPrograma(): string
-    {
-        $id = Yii::$app->request->post('idPrograma');
-        if (!$id) {
-            throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], 'Id de programa no enviado.', 404);
-        }
-        return $id;
-    }
-
-    /**
      * accion para verificar un codigo ingresado
      *
      * @return bool
@@ -274,16 +255,11 @@ class ProyectoController extends BaseController
             return false;
         }
 
-        $idPrograma = Yii::$app->request->post('idPrograma');
-        if (!isset($idPrograma)) {
-            return false;
-        }
-
         $codigo = Yii::$app->request->post('codigo');
         if (!isset($codigo)) {
             return false;
         }
 
-        return $this->service->verificarCodigo($id, $idPrograma, $codigo);
+        return $this->service->verificarCodigo($id, $codigo);
     }
 }

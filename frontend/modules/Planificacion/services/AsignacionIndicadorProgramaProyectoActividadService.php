@@ -203,17 +203,12 @@ class AsignacionIndicadorProgramaProyectoActividadService
             );
         }
 
-        $idProgramaProyecto = $this->serviceProyecto->getIdPrograma($form->idProyecto);
         $idProgramaActividad = $this->serviceActividad->getIdPrograma($form->idActividad);
 
-        if ($idProgramaProyecto === ''
-            || $idProgramaActividad === ''
-            || $idProgramaProyecto !== $idProgramaActividad
-            || $idProgramaProyecto !== $form->idPrograma
-        ) {
+        if ($idProgramaActividad === '' || $idProgramaActividad !== $form->idPrograma) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
-                'El proyecto y la actividad deben pertenecer al programa seleccionado.',
+                'La actividad debe pertenecer al programa seleccionado.',
                 400
             );
         }

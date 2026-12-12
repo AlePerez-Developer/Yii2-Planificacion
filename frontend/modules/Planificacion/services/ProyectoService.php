@@ -30,14 +30,15 @@ class ProyectoService
     }
 
     /**
-     * Lista un array de Proyectos no eliminados
-     * @param string $idPrograma
+     * Lista un array de Proyectos no eliminados para Select2.
+     *
      * @param string $search
-     * @return array of Programas
+     * @return array
      */
-    public function listarProyectosS2(string $idPrograma, string $search): array
+    public function listarProyectosS2(string $search): array
     {
-        $data = Proyecto::listAllbyPrograma($idPrograma,$search)
+        $data = Proyecto::listAll($search)
+            ->andWhere(['P.CodigoEstado' => Estado::ESTADO_VIGENTE])
             ->orderBy(['Codigo' => SORT_ASC])
             ->asArray()->all();
 
@@ -53,17 +54,6 @@ class ProyectoService
     public function listarUno(string $id): ?Proyecto
     {
         return Proyecto::listOne($id);
-    }
-
-    /**
-     * Obtiene el valor del programa asociado
-     *
-     * @param string $id
-     * @return string
-     */
-    public function getIdPrograma(string $id): string
-    {
-        return Proyecto::getIdPrograma($id);
     }
 
     /**
@@ -87,7 +77,7 @@ class ProyectoService
     public function guardar(ProyectoForm $form): array
     {
         $modelo = new Proyecto([
-            'IdPrograma' => $form->idPrograma,
+            'Tipo' => (int)$form->tipo,
             'Codigo' => trim($form->codigo),
             'Descripcion' => mb_strtoupper(trim($form->descripcion)),
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
@@ -112,7 +102,7 @@ class ProyectoService
     {
         $modelo = $this->obtenerModeloValidado($id);
 
-        $modelo->IdPrograma = $form->idPrograma;
+        $modelo->Tipo = (int)$form->tipo;
         $modelo->Codigo = trim($form->codigo);
         $modelo->Descripcion = mb_strtoupper(trim($form->descripcion), 'UTF-8');
 
@@ -186,7 +176,7 @@ class ProyectoService
 
         return [
             'message' => Yii::$app->params['PROCESO_CORRECTO'],
-            'data' => $modelo->getAttributes(array( 'IdProyecto', 'IdPrograma', 'Codigo', 'Descripcion')),
+            'data' => $modelo->getAttributes(['IdProyecto', 'Tipo', 'Codigo', 'Descripcion']),
         ];
     }
 
@@ -235,13 +225,12 @@ class ProyectoService
      *  Recibe un codigo y verifica si está en uso.
      *
      * @param string $id
-     * @param string $idPrograma
      * @param string $codigo
      * @return bool
      */
-    public function verificarCodigo(string $id, string $idPrograma, string $codigo): bool
+    public function verificarCodigo(string $id, string $codigo): bool
     {
-        return ProyectoDao::verificarCodigo($id, $idPrograma, $codigo);
+        return ProyectoDao::verificarCodigo($id, $codigo);
     }
 
     /**

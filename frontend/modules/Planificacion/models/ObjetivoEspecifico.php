@@ -126,7 +126,7 @@ class ObjetivoEspecifico extends ActiveRecord
         }
 
         $unidad = UnidadEjecutora::find()
-            ->where(['IdUnidadEjecutora' => $idUnidadEjecutora])
+            ->where(['IdUe' => $idUnidadEjecutora])
             ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->one();
 

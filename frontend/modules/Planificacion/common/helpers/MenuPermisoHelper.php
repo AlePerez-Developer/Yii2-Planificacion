@@ -4,7 +4,11 @@ namespace app\modules\Planificacion\common\helpers;
 
 use app\modules\Planificacion\common\exceptions\ValidationException;
 use common\models\Estado;
-use common\models\seguridad\UsuarioUnidadMenuPermiso;
+use common\models\seguridad\Menu;
+use common\models\seguridad\Permiso;
+use common\models\seguridad\Rol;
+use common\models\seguridad\RolMenuPermiso;
+use common\models\seguridad\UsuarioRol;
 use Yii;
 
 class MenuPermisoHelper
@@ -119,6 +123,8 @@ class MenuPermisoHelper
     }
 
     /**
+     * Obtiene permisos efectivos del usuario desde seguridad.UsuarioRol + seguridad.RolMenuPermiso.
+     *
      * @return array<int, array<string, mixed>>|null
      */
     private static function filas(): ?array
@@ -130,37 +136,69 @@ class MenuPermisoHelper
         }
 
         $idUsuario = (string)$usuario->IdUsuario;
-        $idUnidad = (string)($contexto->IdUe ?? '');
-        $idGestion = (string)($contexto->IdGestion ?? '');
-        $idEstado = (string)($contexto->IdEstadoPoa ?? '');
-        if ($idGestion === '') {
-            return [];
-        }
+        $idModulo = (string)($contexto->IdModulo ?? '');
 
-        $query = UsuarioUnidadMenuPermiso::find()->alias('P')
-            ->innerJoin('seguridad.Menus M', 'M.IdMenu = P.IdMenu')
+        $query = RolMenuPermiso::find()->alias('RMP')
+            ->innerJoin(['UR' => UsuarioRol::tableName()], 'UR.IdRol = RMP.IdRol')
+            ->innerJoin(['R' => Rol::tableName()], 'R.IdRol = RMP.IdRol')
+            ->innerJoin(['M' => Menu::tableName()], 'M.IdMenu = RMP.IdMenu')
+            ->innerJoin(['P' => Permiso::tableName()], 'P.IdPermiso = RMP.IdPermiso')
             ->select([
                 'M.Ruta',
-                'P.PuedeVer',
-                'P.PuedeCrear',
-                'P.PuedeEditar',
-                'P.PuedeEliminar',
+                'P.CodigoPermiso',
             ])
             ->where([
-                'P.IdUsuario' => $idUsuario,
-                'P.IdGestion' => $idGestion,
-                'P.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'UR.IdUsuario' => $idUsuario,
+                'UR.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'R.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'RMP.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'M.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'P.CodigoEstado' => Estado::ESTADO_VIGENTE,
             ]);
 
-        if ($idEstado !== '') {
-            $query->andWhere(['P.IdEstadoPoa' => $idEstado]);
-        }
-        if ($idUnidad !== '') {
-            $query->andWhere(['P.IdUnidadEjecutora' => $idUnidad]);
+        if ($idModulo !== '') {
+            $query->andWhere(['M.IdModulo' => $idModulo]);
         }
 
-        $filas = $query->asArray()->all();
-        return $filas === [] ? null : $filas;
+        $registros = $query->asArray()->all();
+        if ($registros === []) {
+            return null;
+        }
+
+        $agrupado = [];
+        foreach ($registros as $reg) {
+            $ruta = trim((string)($reg['Ruta'] ?? ''));
+            if ($ruta === '') {
+                continue;
+            }
+            $clave = self::normalizar($ruta);
+            if (!isset($agrupado[$clave])) {
+                $agrupado[$clave] = [
+                    'Ruta' => $ruta,
+                    'PuedeVer' => 0,
+                    'PuedeCrear' => 0,
+                    'PuedeEditar' => 0,
+                    'PuedeEliminar' => 0,
+                ];
+            }
+
+            $codigo = strtoupper(trim((string)($reg['CodigoPermiso'] ?? '')));
+            if (in_array($codigo, ['VER', 'VIEW', 'READ', 'LISTAR', 'CONSULTAR'], true)) {
+                $agrupado[$clave]['PuedeVer'] = 1;
+            } elseif (in_array($codigo, ['CREAR', 'CREATE', 'GUARDAR', 'INSERTAR', 'ALTA'], true)) {
+                $agrupado[$clave]['PuedeCrear'] = 1;
+                $agrupado[$clave]['PuedeVer'] = 1;
+            } elseif (in_array($codigo, ['EDITAR', 'UPDATE', 'ACTUALIZAR', 'MODIFICAR'], true)) {
+                $agrupado[$clave]['PuedeEditar'] = 1;
+                $agrupado[$clave]['PuedeVer'] = 1;
+            } elseif (in_array($codigo, ['ELIMINAR', 'DELETE', 'BAJA'], true)) {
+                $agrupado[$clave]['PuedeEliminar'] = 1;
+                $agrupado[$clave]['PuedeVer'] = 1;
+            } else {
+                $agrupado[$clave]['PuedeVer'] = 1;
+            }
+        }
+
+        return $agrupado === [] ? null : array_values($agrupado);
     }
 }

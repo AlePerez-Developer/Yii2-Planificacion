@@ -1,5 +1,6 @@
 let aippaFiltroTexto = ''
 let aippaFiltroCodigoEstado = ''
+let aippaFiltroIdIndicador = ''
 
 function codigoEstadoDesdeEtiquetaAippa(etiqueta) {
     const texto = (etiqueta || '').trim().toLowerCase()
@@ -24,7 +25,6 @@ function aplicarFiltrosTablaAippa() {
 
 function sincronizarFiltroEstadoAippa(codigoEstado) {
     aippaFiltroCodigoEstado = codigoEstado || ''
-    $('#filtroEstadoAsignacion').val(aippaFiltroCodigoEstado)
     $('.stats .stat').removeClass('active')
     if (aippaFiltroCodigoEstado) {
         $('.stats .stat').each(function () {
@@ -72,6 +72,10 @@ function initAippaListadoFiltros() {
             return false
         }
 
+        if (aippaFiltroIdIndicador && String(row.IdIndicador || '').toUpperCase() !== aippaFiltroIdIndicador.toUpperCase()) {
+            return false
+        }
+
         if (!aippaFiltroTexto) {
             return true
         }
@@ -98,15 +102,16 @@ function initAippaListadoFiltros() {
         aplicarFiltrosTablaAippa()
     })
 
-    $('#filtroEstadoAsignacion').on('change', function () {
-        sincronizarFiltroEstadoAippa($(this).val())
+    $('#filtroIndicadorAsignacion').on('change', function () {
+        aippaFiltroIdIndicador = $(this).val() || ''
+        aplicarFiltrosTablaAippa()
     })
 }
 
 $(document).ready(function () {
     const ID_EMPTY_GUID = '00000000-0000-0000-0000-000000000000'
     let idAsignacion = ID_EMPTY_GUID
-    const aippaCfg = window.aippaConfig || {tipo: 'estrategico', idGestion: ''}
+    var aippaCfg = window.aippaConfig || {tipo: 'estrategico', idGestion: ''}
     const baseUrl = 'index.php?r=Planificacion/indicador-programa-proyecto-actividad/'
 
     function appendAippaContext(datos) {
@@ -134,7 +139,7 @@ $(document).ready(function () {
             aippa_s2Programa.val(null).trigger('change')
         }
         if (typeof aippa_s2Proyecto !== 'undefined') {
-            aippa_s2Proyecto.val(null).trigger('change').prop('disabled', true)
+            aippa_s2Proyecto.val(null).trigger('change')
         }
         if (typeof aippa_s2Actividad !== 'undefined') {
             aippa_s2Actividad.val(null).trigger('change').prop('disabled', true)
@@ -248,16 +253,12 @@ $(document).ready(function () {
     aippa_s2Programa.on('change', async function () {
         const idPrograma = $(this).val()
 
-        aippa_s2Proyecto.val(null).trigger('change')
         aippa_s2Actividad.val(null).trigger('change')
 
         if (idPrograma) {
-            aippa_s2Proyecto.prop('disabled', false)
             aippa_s2Actividad.prop('disabled', false)
-            await populateS2Proyectos(idPrograma, aippa_s2Proyecto)
             await populateS2Actividades(idPrograma, aippa_s2Actividad)
         } else {
-            aippa_s2Proyecto.prop('disabled', true)
             aippa_s2Actividad.prop('disabled', true)
         }
     })
@@ -363,9 +364,8 @@ $(document).ready(function () {
             aippa_s2Indicador.val(registro.IdIndicador).trigger('change.select2')
             aippa_s2Programa.val(registro.IdPrograma).trigger('change.select2')
 
-            aippa_s2Proyecto.prop('disabled', false)
             aippa_s2Actividad.prop('disabled', false)
-            await populateS2Proyectos(registro.IdPrograma, aippa_s2Proyecto, registro.IdProyecto)
+            await populateS2Proyectos('', aippa_s2Proyecto, registro.IdProyecto)
             await populateS2Actividades(registro.IdPrograma, aippa_s2Actividad, registro.IdActividad)
 
             abrirModalAippa(true)

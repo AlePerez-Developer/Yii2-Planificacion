@@ -67,14 +67,15 @@ function initIndEstrategicoListadoFiltros() {
         const indicador = row.indicador || {}
         const codigo = String(row.Codigo || '').toLowerCase()
         const descripcion = String(indicador.Descripcion || row.Descripcion || '').toLowerCase()
+        const accion = row.accionEstrategica || row.accionesEstrategicas || {}
         const accionCodigo = String(
-            (row.accionesEstrategicas && row.accionesEstrategicas.Codigo != null)
-                ? row.accionesEstrategicas.Codigo
+            accion.Codigo != null
+                ? accion.Codigo
                 : (row.AccionCodigo != null ? row.AccionCodigo : '')
         ).toLowerCase()
         const accionDesc = String(
-            (row.accionesEstrategicas && row.accionesEstrategicas.Descripcion)
-                ? row.accionesEstrategicas.Descripcion
+            accion.Descripcion
+                ? accion.Descripcion
                 : (row.AccionDescripcion || '')
         ).toLowerCase()
 

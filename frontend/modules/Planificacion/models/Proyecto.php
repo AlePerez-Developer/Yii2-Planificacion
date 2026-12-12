@@ -11,20 +11,22 @@ use common\models\seguridad\Usuario;
  * This is the model class for table "Proyectos".
  *
  * @property string $IdProyecto
- * @property string $IdPrograma
+ * @property int $Tipo
  * @property string $Codigo
  * @property string $Descripcion
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
  * @property string $IdUsuario
  *
- * @property Programa $programa
  * @property Estado $codigoEstado
  * @property Usuario $usuario
  * @property LlavePresupuestaria[] $llavesPresupuestarias
  */
 class Proyecto extends ActiveRecord
 {
+    public const TIPO_FUNCIONAMIENTO = 0;
+    public const TIPO_INVERSION = 1;
+
     /**
      * {@inheritdoc}
      */
@@ -39,22 +41,24 @@ class Proyecto extends ActiveRecord
     public function rules(): array
     {
         return [
-            [['IdPrograma', 'Codigo', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
-            [['IdProyecto', 'IdPrograma', 'IdUsuario'], 'string'],
+            [['Codigo', 'Descripcion', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['Tipo'], 'default', 'value' => self::TIPO_FUNCIONAMIENTO],
+            [['Tipo'], 'integer'],
+            [['Tipo'], 'in', 'range' => [self::TIPO_FUNCIONAMIENTO, self::TIPO_INVERSION]],
+            [['IdProyecto', 'IdUsuario'], 'string'],
             [['Codigo'], 'string', 'min' => 4, 'max' => 20],
             [['Codigo'], 'match', 'pattern' => '/^\d+$/', 'message' => 'El código solo puede contener números.'],
             [['Descripcion'], 'string', 'max' => 500],
             [['FechaHoraRegistro'], 'safe'],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['Codigo'], 'validateUniqueActiva', 'skipOnError' => true],
-            [['IdPrograma'], 'exist', 'skipOnError' => true, 'targetClass' => Programa::class, 'targetAttribute' => ['IdPrograma' => 'IdPrograma']],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
             [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
         ];
     }
 
     /**
-     * Válida que no exista otra política activa con el mismo código y área estratégica.
+     * Valida que no exista otro proyecto vigente con el mismo código.
      *
      * @param string $attribute
      * @used-by rules()
@@ -66,19 +70,18 @@ class Proyecto extends ActiveRecord
             return;
         }
 
-        $id = $this->IdProyecto == null  ? '00000000-0000-0000-0000-000000000000' : $this->IdProyecto;
+        $id = $this->IdProyecto == null ? '00000000-0000-0000-0000-000000000000' : $this->IdProyecto;
 
         $exists = self::find()
             ->where([
                 'Codigo' => $this->Codigo,
-                'IdPrograma' => $this->IdPrograma,
                 'CodigoEstado' => 'V',
             ])
-            ->andWhere(['<>', 'IdProyecto', $id]) // Evita conflicto consigo mismo en update
+            ->andWhere(['<>', 'IdProyecto', $id])
             ->exists();
 
         if ($exists) {
-            $this->addError($attribute, 'El Codigo  de proyecto ya existe con programa elegido');
+            $this->addError($attribute, 'El código de proyecto ya existe');
         }
     }
 
@@ -89,7 +92,7 @@ class Proyecto extends ActiveRecord
     {
         return [
             'IdProyecto' => 'Id Proyecto',
-            'IdPrograma' => 'Id Programa',
+            'Tipo' => 'Tipo',
             'Codigo' => 'Codigo',
             'Descripcion' => 'Descripcion',
             'CodigoEstado' => 'Codigo Estado',
@@ -98,11 +101,16 @@ class Proyecto extends ActiveRecord
         ];
     }
 
+    public static function etiquetaTipo(mixed $tipo): string
+    {
+        return (int)$tipo === self::TIPO_INVERSION ? 'Inversión' : 'Funcionamiento';
+    }
+
     /**
-     * Busca un proyecto específico por código, excluyendo eliminados
+     * Busca un proyecto específico por id, excluyendo eliminados
      *
      * @param string $id
-     * @return Programa|null
+     * @return Proyecto|null
      */
     public static function listOne(string $id): ?Proyecto
     {
@@ -123,57 +131,14 @@ class Proyecto extends ActiveRecord
         return self::find()->alias('P')
             ->select([
                 'P.IdProyecto',
+                'P.Tipo',
                 'P.Codigo',
                 'P.Descripcion',
                 'P.CodigoEstado',
                 'P.IdUsuario',
-                'Prg.IdPrograma',
-                'Prg.Codigo as codex'
             ])
-            ->joinWith('programa Prg', true, 'INNER JOIN')
             ->where(['!=', 'P.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andwhere(['like', 'P.Descripcion', $search, false])
-            ->andWhere(['!=', 'Prg.CodigoEstado', Estado::ESTADO_ELIMINADO]);
-    }
-
-    /**
-     * Obtiene todos los proyectos activos (no eliminados)
-     *
-     * @param string $idPrograma
-     * @param string $search
-     * @return ActiveQuery
-     */
-    public static function listAllbyPrograma(string $idPrograma,string $search = '%%'): ActiveQuery
-    {
-        return self::find()->alias('P')
-            ->select([
-                'P.IdProyecto',
-                'P.Codigo',
-                'P.Descripcion',
-                'P.CodigoEstado',
-                'P.IdUsuario',
-                'Prg.IdPrograma',
-                'Prg.Codigo as codex'
-            ])
-            ->joinWith('programa Prg', true, 'INNER JOIN')
-            ->where(['!=', 'P.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andwhere(['P.IdPrograma' => $idPrograma])
-            ->andwhere(['like', 'P.Descripcion', $search, false])
-            ->andWhere(['!=', 'Prg.CodigoEstado', Estado::ESTADO_ELIMINADO]);
-    }
-
-    /**
-     * @param string $id
-     * @return string
-     */
-    public static function getIdPrograma(string $id): string
-    {
-        return self::find()->alias('Pry')
-            ->joinWith('programa Prg', true, 'INNER JOIN')
-            ->where(['IdProyecto' => $id])
-            ->andWhere(['!=', 'Pry.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->select('Prg.IdPrograma')
-            ->scalar() ?? '';
+            ->andWhere(['like', 'P.Descripcion', $search, false]);
     }
 
     /**
@@ -225,17 +190,6 @@ class Proyecto extends ActiveRecord
     public function getLlavesPresupuestarias(): ActiveQuery
     {
         return $this->hasMany(LlavePresupuestaria::class, ['IdProyecto' => 'IdProyecto']);
-    }
-
-    /**
-     * Gets a query for [[Programa]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
-    public function getPrograma(): ActiveQuery
-    {
-        return $this->hasOne(Programa::class, ['IdPrograma' => 'IdPrograma']);
     }
 
     /**

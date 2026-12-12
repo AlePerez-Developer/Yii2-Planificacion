@@ -26,7 +26,7 @@ function paIniciales(texto) {
 }
 
 function textoAeiProgramacion(row) {
-    const accion = row.accionesEstrategicas || {}
+    const accion = row.accionEstrategica || row.accionesEstrategicas || {}
     const codigo = (accion.Codigo != null && accion.Codigo !== '')
         ? accion.Codigo
         : (row.AccionCodigo != null && row.AccionCodigo !== '' ? row.AccionCodigo : '—')
@@ -132,6 +132,7 @@ function inicializarTablaIndicadores() {
         },
         paging: false,
         info: false,
+        order: [[1, 'asc']],
         language: {
             emptyTable: 'No hay indicadores para el objetivo seleccionado',
             zeroRecords: 'No se encontraron coincidencias',
@@ -189,7 +190,7 @@ function inicializarTablaIndicadores() {
                     `
                 },
             },
-            {data: 'Codigo', visible: false},
+            {data: 'Codigo', type: 'num', visible: false},
             {data: 'IdIndicador', visible: false, searchable: false},
         ],
     })

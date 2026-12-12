@@ -3,7 +3,7 @@
 namespace app\modules\Planificacion\models;
 
 use common\models\Estado;
-use common\models\Usuario;
+use common\models\seguridad\Usuario;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
@@ -13,15 +13,15 @@ use yii\db\ActiveRecord;
  * @property string $IdFoda
  * @property string $IdDa
  * @property string $IdGestion
- * @property string|null $Descripcion
- * @property string|null $Tipo
+ * @property string $Descripcion
+ * @property string $Tipo
  * @property string $Incidencia
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
- * @property string $CodigoUsuario
+ * @property string $IdUsuario
  *
  * @property Estado $codigoEstado
- * @property Usuario $codigoUsuario
+ * @property Usuario $usuario
  * @property Da $da
  * @property PlanEstrategicoInstitucionalGestion $gestion
  */
@@ -63,19 +63,17 @@ class FODAUnidad extends ActiveRecord
     public function rules(): array
     {
         return [
-            [['Descripcion'], 'default', 'value' => null],
-            [['IdDa', 'IdGestion', 'Descripcion', 'Tipo', 'Incidencia', 'CodigoEstado', 'CodigoUsuario'], 'required'],
-            [['IdFoda', 'IdDa', 'IdGestion'], 'string', 'max' => 36],
+            [['IdDa', 'IdGestion', 'Descripcion', 'Tipo', 'Incidencia', 'CodigoEstado', 'IdUsuario'], 'required'],
+            [['IdFoda', 'IdDa', 'IdGestion', 'IdUsuario'], 'string', 'max' => 36],
             [['FechaHoraRegistro'], 'safe'],
             [['Descripcion'], 'string', 'max' => 500],
-            [['Incidencia'], 'string', 'max' => 10],
+            [['Tipo', 'Incidencia'], 'string', 'max' => 50],
             [['Tipo'], 'in', 'range' => array_values(self::tipos())],
             [['Incidencia'], 'in', 'range' => array_values(self::incidencias())],
             [['CodigoEstado'], 'string', 'max' => 1],
-            [['CodigoUsuario'], 'string', 'max' => 3],
             [['IdFoda'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
-            [['CodigoUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['CodigoUsuario' => 'CodigoUsuario']],
+            [['IdUsuario'], 'exist', 'skipOnError' => true, 'targetClass' => Usuario::class, 'targetAttribute' => ['IdUsuario' => 'IdUsuario']],
             [['IdDa'], 'exist', 'skipOnError' => true, 'targetClass' => Da::class, 'targetAttribute' => ['IdDa' => 'IdDa']],
             [['IdGestion'], 'exist', 'skipOnError' => true, 'targetClass' => PlanEstrategicoInstitucionalGestion::class, 'targetAttribute' => ['IdGestion' => 'IdGestion']],
         ];
@@ -92,7 +90,7 @@ class FODAUnidad extends ActiveRecord
             'Incidencia' => 'Incidencia',
             'CodigoEstado' => 'Codigo Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
-            'CodigoUsuario' => 'Codigo Usuario',
+            'IdUsuario' => 'Id Usuario',
         ];
     }
 
@@ -123,9 +121,9 @@ class FODAUnidad extends ActiveRecord
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
-    public function getCodigoUsuario(): ActiveQuery
+    public function getUsuario(): ActiveQuery
     {
-        return $this->hasOne(Usuario::class, ['CodigoUsuario' => 'CodigoUsuario']);
+        return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
 
     public function getDa(): ActiveQuery

@@ -20,7 +20,6 @@ use common\models\seguridad\Usuario;
  * @property Estado $codigoEstado
  * @property Usuario $usuario
  * @property Actividad[] $actividades
- * @property Proyecto[] $proyectos
  */
 class Programa extends ActiveRecord
 {
@@ -166,14 +165,6 @@ class Programa extends ActiveRecord
     public function getActividades(): ActiveQuery
     {
         return $this->hasMany(Actividad::class, ['IdPrograma' => 'IdPrograma']);
-    }
-
-    /**
-     * Gets a query for [[Proyectos]].
-     */
-    public function getProyectos(): ActiveQuery
-    {
-        return $this->hasMany(Proyecto::class, ['IdPrograma' => 'IdPrograma']);
     }
 
     /**

@@ -13,16 +13,14 @@ class ProyectoDao
 
     /**
      * @param string $id
-     * @param string $idPrograma
      * @param string $codigo
      * @return bool
      */
-    static function verificarCodigo(string $id, string $idPrograma, string $codigo): bool
+    static function verificarCodigo(string $id, string $codigo): bool
     {
         $model = Proyecto::find()
             ->where(['Codigo' => $codigo, 'CodigoEstado' => Estado::ESTADO_VIGENTE])
-            ->andWhere(['!=','IdProyecto',$id])
-            ->andWhere(['IdPrograma' => $idPrograma])
+            ->andWhere(['!=', 'IdProyecto', $id])
             ->one();
 
         return !$model;

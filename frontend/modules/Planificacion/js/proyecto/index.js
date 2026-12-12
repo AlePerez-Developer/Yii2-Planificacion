@@ -1,6 +1,13 @@
 let proyectoFiltroTexto = ''
 let proyectoFiltroCodigoEstado = ''
-let proyectoFiltroIdPrograma = ''
+let proyectoFiltroTipo = ''
+
+function proyectoTipoValor(tipo) {
+    if (tipo === true || tipo === 1 || tipo === '1') {
+        return 1
+    }
+    return 0
+}
 
 function codigoEstadoDesdeEtiquetaProyecto(etiqueta) {
     const texto = (etiqueta || '').trim().toLowerCase()
@@ -56,7 +63,7 @@ function initProyectoListadoFiltros() {
             return true
         }
 
-        if (proyectoFiltroIdPrograma && row.IdPrograma !== proyectoFiltroIdPrograma) {
+        if (proyectoFiltroTipo !== '' && String(proyectoTipoValor(row.Tipo)) !== String(proyectoFiltroTipo)) {
             return false
         }
 
@@ -71,13 +78,11 @@ function initProyectoListadoFiltros() {
         const termino = proyectoFiltroTexto.toLowerCase()
         const codigo = (row.Codigo || '').toLowerCase()
         const descripcion = (row.Descripcion || '').toLowerCase()
-        const progCodigo = ((row.programa && row.programa.Codigo) ? row.programa.Codigo : (row.codex || '')).toLowerCase()
-        const progDesc = ((row.programa && row.programa.Descripcion) ? row.programa.Descripcion : '').toLowerCase()
+        const tipoTexto = proyectoTipoValor(row.Tipo) === 1 ? 'inversion' : 'funcionamiento'
 
         return codigo.indexOf(termino) !== -1
             || descripcion.indexOf(termino) !== -1
-            || progCodigo.indexOf(termino) !== -1
-            || progDesc.indexOf(termino) !== -1
+            || tipoTexto.indexOf(termino) !== -1
     }
     filtroFn.__proyectoListadoFiltro = true
     $.fn.dataTable.ext.search.push(filtroFn)
@@ -103,8 +108,8 @@ function initProyectoListadoFiltros() {
         sincronizarFiltroEstadoProyecto($(this).val())
     })
 
-    $('#filtroPrograma').on('change', function () {
-        proyectoFiltroIdPrograma = $(this).val() || ''
+    $('#filtroTipoProyecto').on('change', function () {
+        proyectoFiltroTipo = $(this).val() === '' ? '' : String($(this).val())
         aplicarFiltrosTablaProyecto()
     })
 }
@@ -124,10 +129,8 @@ $(document).ready(function () {
         $('#formProyecto *').filter(':input').each(function () {
             $(this).removeClass('is-invalid is-valid')
         })
-        if (typeof proyecto_s2Programa !== 'undefined') {
-            proyecto_s2Programa.val(null).trigger('change')
-        }
         $('#formProyecto').trigger('reset')
+        $('#tipoFuncionamiento').prop('checked', true)
         idProyecto = ID_EMPTY_GUID
     }
 
@@ -160,7 +163,7 @@ $(document).ready(function () {
 
         const datos = new FormData()
         datos.append('idProyecto', idProyecto)
-        datos.append('idPrograma', $('#idPrograma').val())
+        datos.append('tipo', $('input[name="tipo"]:checked').val() || '0')
         datos.append('codigo', $('#codigo').val())
         datos.append('descripcion', $('#descripcion').val())
 
@@ -178,9 +181,6 @@ $(document).ready(function () {
                 onSuccess: function () {
                     if (typeof actualizarContadoresProyecto === 'function') {
                         actualizarContadoresProyecto()
-                    }
-                    if (typeof popularFiltroProgramaProyecto === 'function') {
-                        popularFiltroProgramaProyecto()
                     }
                     if (continuar) {
                         reiniciarCampos()
@@ -305,7 +305,6 @@ $(document).ready(function () {
                     })
                     dt_proyecto.ajax.reload(function () {
                         actualizarContadoresProyecto()
-                        popularFiltroProgramaProyecto()
                     }, false)
                 } catch (err) {
                     console.error('Error al procesar:', err)
@@ -329,9 +328,8 @@ $(document).ready(function () {
                 spinnerBtn: objectBtn,
             }).then(function (data) {
                 const registro = data.data
-                if (typeof proyecto_s2Programa !== 'undefined') {
-                    proyecto_s2Programa.val(registro.IdPrograma).trigger('change.select2')
-                }
+                const tipo = proyectoTipoValor(registro.Tipo)
+                $('input[name="tipo"][value="' + tipo + '"]').prop('checked', true)
                 $('#codigo').val(registro.Codigo)
                 $('#descripcion').val(registro.Descripcion)
                 abrirModalProyecto(true)
@@ -344,14 +342,13 @@ $(document).ready(function () {
     $('#formProyecto').validate({
         ignore: [],
         rules: {
-            idPrograma: {
+            tipo: {
                 required: true
             },
             codigo: {
                 required: true,
                 minlength: 4,
                 maxlength: 20,
-                require_from_group: [2, '.codigo_group'],
                 remote: {
                     url: baseUrl + 'verificar-codigo',
                     type: 'post',
@@ -359,9 +356,6 @@ $(document).ready(function () {
                     data: {
                         codigo: function () {
                             return $('#codigo').val()
-                        },
-                        idPrograma: function () {
-                            return $('#idPrograma').val()
                         },
                         idProyecto: function () {
                             return idProyecto
@@ -376,12 +370,11 @@ $(document).ready(function () {
             },
         },
         messages: {
-            idPrograma: {
-                required: 'Debe seleccionar un programa'
+            tipo: {
+                required: 'Debe seleccionar el tipo de proyecto'
             },
             codigo: {
                 required: 'Debe ingresar un código de proyecto',
-                require_from_group: 'Debe seleccionar un programa para validar el código',
                 minlength: 'El código debe tener al menos 4 dígitos',
                 maxlength: 'El código debe tener máximo 20 dígitos',
                 remote: 'El código ingresado ya se encuentra en uso'
@@ -395,7 +388,9 @@ $(document).ready(function () {
         errorElement: 'div',
         errorPlacement: function (error, element) {
             error.addClass('invalid-feedback')
-            if (element.hasClass('select2-hidden-accessible')) {
+            if (element.attr('name') === 'tipo') {
+                error.insertAfter(element.closest('.da-radio-group'))
+            } else if (element.hasClass('select2-hidden-accessible')) {
                 error.insertAfter(element.next('.select2'))
             } else {
                 error.insertAfter(element)

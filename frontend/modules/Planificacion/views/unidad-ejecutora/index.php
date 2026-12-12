@@ -132,9 +132,11 @@ $this->params['breadcrumbs'][] = [
                         <textarea class="form-control input-sm dtic-input txt" id="descripcion" name="descripcion" rows="2"
                                   placeholder="Descripción de la unidad ejecutora"></textarea>
                     </div>
-                    <div class="form-group da-form-group form-check form-switch">
-                        <input class="form-check-input" type="checkbox" id="organizacional" name="organizacional" value="1">
-                        <label class="form-check-label control-label" for="organizacional">¿Organizacional?</label>
+                    <div class="form-group da-form-group">
+                        <div class="custom-control custom-switch">
+                            <input class="custom-control-input" type="checkbox" id="organizacional" name="organizacional" value="1">
+                            <label class="custom-control-label" for="organizacional">¿Organizacional?</label>
+                        </div>
                     </div>
                 </form>
             </div>

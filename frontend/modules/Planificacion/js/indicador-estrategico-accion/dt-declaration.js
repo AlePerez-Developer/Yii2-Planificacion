@@ -103,7 +103,7 @@ function actualizarPaginacionIndAccion(api) {
 }
 
 function textoAccionEstrategica(row) {
-    const accion = row.accionesEstrategicas || {}
+    const accion = row.accionEstrategica || {}
     const codigo = (accion.Codigo != null && accion.Codigo !== '')
         ? accion.Codigo
         : (row.AccionCodigo != null && row.AccionCodigo !== '' ? row.AccionCodigo : '—')

@@ -272,6 +272,8 @@ class Usuario extends ActiveRecord implements IdentityInterface
         $query = UnidadEjecutora::find()
             ->select([
                 'l.IdUe',
+                'd.Da',
+                'l.Ue',
                 new Expression("CONCAT(d.Da, '-', l.Ue, ' : ', l.Descripcion) AS [[Compuesto]]"),
             ])
             ->alias('l')

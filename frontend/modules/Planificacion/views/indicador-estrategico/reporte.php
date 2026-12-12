@@ -146,10 +146,11 @@ foreach ($registros as $row) {
             $estadoClase = $vigente ? 'badge-vigente' : 'badge-caduco';
             $descripcion = $row['Descripcion']
                 ?? ($row['indicador']['Descripcion'] ?? '');
+            $accion = $row['accionEstrategica'] ?? ($row['accionesEstrategicas'] ?? []);
             $accionCodigo = $row['AccionCodigo']
-                ?? ($row['accionesEstrategicas']['Codigo'] ?? '—');
+                ?? ($accion['Codigo'] ?? '—');
             $accionDesc = $row['AccionDescripcion']
-                ?? ($row['accionesEstrategicas']['Descripcion'] ?? '');
+                ?? ($accion['Descripcion'] ?? '');
             $aei = 'AEI: ' . $accionCodigo . ' - ' . $accionDesc;
             ?>
             <tr>

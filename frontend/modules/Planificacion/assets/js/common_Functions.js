@@ -509,9 +509,7 @@ function populateS2Proyectos(idPrograma, select2, val = null) {
     return $.ajax({
         method: "POST",
         dataType: 'json',
-        data: {
-            idPrograma: idPrograma
-        },
+        data: {},
         url: 'index.php?r=Planificacion/proyecto/listar-proyectos-s2',
 
         success: function(data){

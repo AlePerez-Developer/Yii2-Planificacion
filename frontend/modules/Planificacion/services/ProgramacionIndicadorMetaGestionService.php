@@ -24,8 +24,8 @@ class ProgramacionIndicadorMetaGestionService
         $idPei = Yii::$app->contexto->getPei();
 
         $data = IndicadorEstrategico::listAll()
-            ->andWhere(['I.IdPei' => $idPei])
-            ->orderBy(['I.Codigo' => SORT_ASC])
+            ->andWhere(['O.IdPei' => $idPei])
+            ->orderBy(['IE.Codigo' => SORT_ASC])
             ->asArray()
             ->all();
 
@@ -44,11 +44,12 @@ class ProgramacionIndicadorMetaGestionService
 
         $map = [];
         foreach ($sumas as $suma) {
-            $map[$suma['IdIndicador']] = (int)$suma['MetaProgramada'];
+            $map[strtoupper(trim((string)$suma['IdIndicador']))] = (int)$suma['MetaProgramada'];
         }
 
         foreach ($data as &$row) {
-            $row['MetaProgramada'] = $map[$row['IdIndicador']] ?? 0;
+            $clave = strtoupper(trim((string)($row['IdIndicador'] ?? '')));
+            $row['MetaProgramada'] = $map[$clave] ?? 0;
         }
         unset($row);
 

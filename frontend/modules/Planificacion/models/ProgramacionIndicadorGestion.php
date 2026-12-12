@@ -86,7 +86,7 @@ class ProgramacionIndicadorGestion extends ActiveRecord
             ->joinWith('llavePresupuestaria L', true, 'INNER JOIN')
             ->joinWith('llavePresupuestaria.unidadEjecutora Lu', true, 'INNER JOIN')
             ->joinWith('llavePresupuestaria.unidadEjecutora.das Ld', true, 'INNER JOIN')
-            ->joinWith('llavePresupuestaria.proyecto.programa Lpr', true, 'INNER JOIN')
+            ->joinWith('llavePresupuestaria.actividad.programa Lpr', true, 'INNER JOIN')
             ->joinWith('llavePresupuestaria.proyecto Lpy', true, 'INNER JOIN')
             ->joinWith('llavePresupuestaria.actividad La', true, 'INNER JOIN')
             ->where(['!=', 'G.CodigoEstado', Estado::ESTADO_ELIMINADO])

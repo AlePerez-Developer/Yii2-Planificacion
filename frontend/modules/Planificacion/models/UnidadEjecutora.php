@@ -134,7 +134,7 @@ class UnidadEjecutora extends ActiveRecord
             ])
             ->joinWith('da d', true, 'INNER JOIN')
             ->where(['!=', 'u.CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andWhere(['like', 'u.Descripcion', $search])
+            ->andFilterWhere(['like', 'u.Descripcion', $search, false])
             ->groupBy([
                 'u.IdUe',
                 'd.IdDa',

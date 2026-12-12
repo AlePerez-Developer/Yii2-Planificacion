@@ -30,34 +30,41 @@ $(document).ready(function () {
         },
         columns: [
             {
-                data: 'CodigoUsuario',
+                data: 'Codigo',
                 className: 'text-center',
                 width: '60px',
                 orderable: false,
                 searchable: false,
-                render: data => `<div class="badge-codigo">${data}</div>`
+                render: data => `<div class="badge-codigo">${data != null && data !== '' ? data : ''}</div>`
             },
             {data: 'Codigo', visible: false},
             {
                 data: null,
                 render: function (data, type, row) {
-                    if (type !== 'display') return row.Descripcion;
-
                     const indicador = row.indicador || {};
-                    const unidad = indicador.catUnidadesIndicadores || {};
-                    const resultado = indicador.catTiposResultados || {};
-                    const categoria = indicador.catCategoriasIndicadores || {};
+                    const descripcion = indicador.Descripcion || row.Descripcion || '';
+                    if (type !== 'display') return descripcion;
+
+                    const unidad = indicador.unidadIndicador || indicador.catUnidadesIndicadores || {};
+                    const resultado = indicador.tipoResultado || indicador.catTiposResultados || {};
+                    const categoria = indicador.categoriaIndicador || indicador.catCategoriasIndicadores || {};
+                    const lineaBase = indicador.LineaBase != null ? indicador.LineaBase : row.LineaBase;
+                    const meta = indicador.Meta != null ? indicador.Meta : row.Meta;
+                    const obj = row.objetivoInstitucional || {};
 
                     return `
                         <div class="dtic-code-container">
                             <span class="dtic-code-text">Indicador presupuestario N°</span>
-                            <div class="dtic-code-badge">${row.Codigo}</div>
+                            <div class="dtic-code-badge">${row.Codigo != null ? row.Codigo : ''}</div>
                         </div>
-                        <div class="dtic-item-main">${row.Descripcion}</div>
+                        <div class="dtic-item-main">${descripcion}</div>
                         <div class="dtic-item-sub">
-                            <b>Línea base:</b> ${row.LineaBase}
+                            <b>Objetivo institucional:</b> ${obj.Objetivo || ''}
+                        </div>
+                        <div class="dtic-item-sub">
+                            <b>Línea base:</b> ${lineaBase != null ? lineaBase : ''}
                             &nbsp;&nbsp;
-                            <b>Meta:</b> ${row.Meta}
+                            <b>Meta:</b> ${meta != null ? meta : ''}
                         </div>
                         <div class="acc-footer mt-2" style="display:flex; gap:10px; flex-wrap:wrap">
                             <span class="badge-result">${unidad.Descripcion || ''}</span>

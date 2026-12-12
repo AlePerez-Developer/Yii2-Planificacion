@@ -76,10 +76,8 @@ $this->params['breadcrumbs'][] = [
             <div class="search">
                 <input id="buscarAsignacion" type="text" placeholder="Buscar por indicador, programa, proyecto o actividad...">
             </div>
-            <select id="filtroEstadoAsignacion">
-                <option value="">Todos los estados</option>
-                <option value="V">Vigente</option>
-                <option value="C">Caduco</option>
+            <select id="filtroIndicadorAsignacion">
+                <option value="">Todos los indicadores</option>
             </select>
             <button type="button" id="refreshTable" class="btn-refresh" title="Recargar listado">
                 <i class="fa fa-sync-alt fa-spin"></i>

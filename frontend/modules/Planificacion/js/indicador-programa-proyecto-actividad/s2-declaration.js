@@ -3,7 +3,7 @@ let aippa_s2Programa = $('#idPrograma')
 let aippa_s2Proyecto = $('#idProyecto')
 let aippa_s2Actividad = $('#idActividad')
 
-const aippaCfg = window.aippaConfig || {tipo: 'estrategico', idGestion: ''}
+var aippaCfg = window.aippaConfig || {tipo: 'estrategico', idGestion: ''}
 
 function populateS2IndicadoresEstrategicos(select2) {
     return $.ajax({
@@ -15,16 +15,36 @@ function populateS2IndicadoresEstrategicos(select2) {
             idGestion: aippaCfg.idGestion || ''
         },
         success: function (data) {
+            const lista = data.data || []
+            const $filtroIndicador = $('#filtroIndicadorAsignacion')
+            const valorFiltroActual = $filtroIndicador.length ? ($filtroIndicador.val() || '') : ''
+
             select2.html('')
-            $.each(data.data || [], function (index, item) {
+            if ($filtroIndicador.length) {
+                $filtroIndicador.html('<option value="">Todos los indicadores</option>')
+            }
+
+            $.each(lista, function (index, item) {
+                const texto = '(' + item.Codigo + ') - ' + item.Descripcion
                 select2.append(
                     $('<option>', {
                         value: item.IdIndicador,
-                        text: '(' + item.Codigo + ') - ' + item.Descripcion
+                        text: texto
                     })
                 )
+                if ($filtroIndicador.length) {
+                    $filtroIndicador.append(
+                        $('<option>', {
+                            value: item.IdIndicador,
+                            text: texto
+                        })
+                    )
+                }
             })
             select2.val(null).trigger('change')
+            if ($filtroIndicador.length && valorFiltroActual) {
+                $filtroIndicador.val(valorFiltroActual)
+            }
         },
         error: function (xhr) {
             try {
@@ -40,6 +60,7 @@ function populateS2IndicadoresEstrategicos(select2) {
 $(document).ready(function () {
     populateS2IndicadoresEstrategicos(aippa_s2Indicador)
     populateS2Programas(aippa_s2Programa)
+    populateS2Proyectos('', aippa_s2Proyecto)
 
     aippa_s2Indicador.select2({
         theme: 'bootstrap4',
@@ -63,7 +84,7 @@ $(document).ready(function () {
         allowClear: true,
         width: '100%',
         dropdownParent: $('#modalAsignacion')
-    }).prop('disabled', true)
+    })
 
     aippa_s2Actividad.select2({
         theme: 'bootstrap4',

@@ -3,15 +3,15 @@
 namespace app\modules\Planificacion\dao;
 
 use app\modules\Planificacion\models\IndicadorPresupuestario;
-use app\modules\Planificacion\models\ProgramacionIndicadorPoaGestion;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaGestion;
 use common\models\Estado;
 
 class IndicadorPresupuestarioDao
 {
     public static function enUso(IndicadorPresupuestario $modelo): bool
     {
-        return ProgramacionIndicadorPoaGestion::find()
-            ->where(['IdIndicadorPoa' => $modelo->IdIndicador])
+        return ProgramacionIndicadorMetaGestion::find()
+            ->where(['IdIndicador' => $modelo->IdIndicador])
             ->exists();
     }
 

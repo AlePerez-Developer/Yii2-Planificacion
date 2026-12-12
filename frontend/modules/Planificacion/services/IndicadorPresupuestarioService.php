@@ -24,7 +24,7 @@ class IndicadorPresupuestarioService
     public function listarTodo(string $idGestion): array
     {
         $data = IndicadorPresupuestario::listAll($idGestion)
-            ->orderBy(['P.Codigo' => SORT_ASC])
+            ->orderBy(['IP.Codigo' => SORT_ASC])
             ->asArray()
             ->all();
 
@@ -51,6 +51,7 @@ class IndicadorPresupuestarioService
 
             $indicadorPresupuestario = new IndicadorPresupuestario([
                 'IdIndicador' => $indicador->IdIndicador,
+                'IdObjInstitucional' => $form->idObjInstitucional,
                 'IdGestion' => $idGestion,
                 'Codigo' => $form->codigo,
                 'CodigoEstado' => Estado::ESTADO_VIGENTE,
@@ -88,6 +89,7 @@ class IndicadorPresupuestarioService
             ]);
             $this->guardarIndicador($indicador);
 
+            $indicadorPresupuestario->IdObjInstitucional = $form->idObjInstitucional;
             $indicadorPresupuestario->Codigo = $form->codigo;
             $this->guardarIndicadorPresupuestario($indicadorPresupuestario);
 
