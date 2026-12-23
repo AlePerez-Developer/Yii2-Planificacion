@@ -2,7 +2,6 @@
 
 namespace app\modules\Planificacion\common\helpers;
 
-use app\modules\Planificacion\common\exceptions\ValidationException;
 use common\models\Estado;
 use common\models\seguridad\Menu;
 use common\models\seguridad\Permiso;
@@ -10,105 +9,140 @@ use common\models\seguridad\Rol;
 use common\models\seguridad\RolMenuPermiso;
 use common\models\seguridad\UsuarioRol;
 use Yii;
+use yii\web\ForbiddenHttpException;
 
 class MenuPermisoHelper
 {
+    /** @var array{existentes: array<string, true>, porRuta: array<string, array<string, bool>>}|null */
+    private static ?array $cache = null;
+
     public static function normalizar(string $ruta): string
     {
         $ruta = strtolower(trim($ruta));
-        return ltrim($ruta, '/');
+        $ruta = ltrim($ruta, '/');
+        return explode('?', $ruta)[0] . (str_contains($ruta, '?') ? '?' . explode('?', $ruta, 2)[1] : '');
+    }
+
+    public static function codigoDeAccion(string $actionId): string
+    {
+        $id = strtolower($actionId);
+        if (str_contains($id, 'reporte')) {
+            return 'reporte';
+        }
+        if (str_contains($id, 'elimin') || str_contains($id, 'borrar')) {
+            return 'eliminar';
+        }
+        if (preg_match('/^(guardar|crear|insertar|alta|asignar)/', $id) || str_contains($id, 'guardar')) {
+            return 'guardar';
+        }
+        if (preg_match('/^(actualizar|editar|cambiar-estado|modificar|finalizar)/', $id)
+            || str_contains($id, 'actualizar')
+            || str_contains($id, 'cambiar-estado')) {
+            return 'editar';
+        }
+
+        return 'ver';
     }
 
     /**
-     * @return array<string, bool>|null null = sin filas de permiso (no restringir)
-     */
-    public static function rutasVisibles(): ?array
-    {
-        $filas = self::filas();
-        if ($filas === null) {
-            return null;
-        }
-        if ($filas === []) {
-            return [];
-        }
-
-        $visibles = [];
-        foreach ($filas as $fila) {
-            if ((int)($fila['PuedeVer'] ?? 0) !== 1) {
-                continue;
-            }
-            $visibles[self::normalizar((string)$fila['Ruta'])] = true;
-        }
-        return $visibles;
-    }
-
-    public static function puedeVer(string $ruta, ?array $visibles = null): bool
-    {
-        if ($visibles === null) {
-            $visibles = self::rutasVisibles();
-        }
-        if ($visibles === null) {
-            return true;
-        }
-        return isset($visibles[self::normalizar($ruta)]);
-    }
-
-    /**
-     * @return array{ver: bool, crear: bool, editar: bool, eliminar: bool}
+     * Compatibilidad con el control de edición POA. "crear" equivale a guardar.
+     *
+     * @return array{ver: bool, crear: bool, guardar: bool, editar: bool, eliminar: bool, reporte: bool}
      */
     public static function permisosPagina(): array
     {
-        $permitido = ['ver' => true, 'crear' => true, 'editar' => true, 'eliminar' => true];
-        $filas = self::filas();
-        if ($filas === null) {
-            return $permitido;
-        }
-
-        $ruta = self::normalizar(self::rutaPaginaActual());
-        $base = explode('?', $ruta)[0];
-        $encontrado = null;
-        foreach ($filas as $fila) {
-            $menu = self::normalizar((string)$fila['Ruta']);
-            if ($menu === $ruta) {
-                $encontrado = $fila;
-                break;
-            }
-            if ($encontrado === null && $menu === $base) {
-                $encontrado = $fila;
-            }
-        }
-        if ($encontrado === null) {
-            return ['ver' => true, 'crear' => false, 'editar' => false, 'eliminar' => false];
-        }
+        $flags = self::banderasPagina();
 
         return [
-            'ver' => (int)($encontrado['PuedeVer'] ?? 0) === 1,
-            'crear' => (int)($encontrado['PuedeCrear'] ?? 0) === 1,
-            'editar' => (int)($encontrado['PuedeEditar'] ?? 0) === 1,
-            'eliminar' => (int)($encontrado['PuedeEliminar'] ?? 0) === 1,
+            'ver' => $flags['ver'],
+            'crear' => $flags['guardar'],
+            'guardar' => $flags['guardar'],
+            'editar' => $flags['editar'],
+            'eliminar' => $flags['eliminar'],
+            'reporte' => $flags['reporte'],
         ];
     }
 
     /**
-     * @throws ValidationException
+     * @throws ForbiddenHttpException
      */
-    public static function asegurar(string $accion): void
+    public static function asegurar(string $tipo): void
     {
-        $permisos = self::permisosPagina();
-        $clave = match ($accion) {
-            'crear' => 'crear',
+        $mapa = [
+            'crear' => 'guardar',
+            'guardar' => 'guardar',
+            'editar' => 'editar',
             'eliminar' => 'eliminar',
-            default => 'editar',
-        };
-        if ($permisos[$clave]) {
+            'reporte' => 'reporte',
+            'ver' => 'ver',
+        ];
+        $codigo = $mapa[strtolower($tipo)] ?? 'ver';
+        self::asegurarAccion(self::rutaPaginaActual(), $codigo);
+    }
+
+    /**
+     * @return array{ver: bool, guardar: bool, editar: bool, eliminar: bool, reporte: bool}
+     */
+    public static function banderasPagina(): array
+    {
+        $clave = self::normalizar(self::rutaPaginaActual());
+        $mapa = self::mapa();
+        if (!isset($mapa['existentes'][$clave])) {
+            return [
+                'ver' => false,
+                'guardar' => false,
+                'editar' => false,
+                'eliminar' => false,
+                'reporte' => false,
+            ];
+        }
+
+        return $mapa['porRuta'][$clave] ?? [
+            'ver' => false,
+            'guardar' => false,
+            'editar' => false,
+            'eliminar' => false,
+            'reporte' => false,
+        ];
+    }
+
+    /**
+     * @return array<string, true>|null
+     */
+    public static function rutasVisibles(): ?array
+    {
+        return self::mapa()['conVer'];
+    }
+
+    public static function puedeVer(string $ruta, ?array $visibles = null): bool
+    {
+        $clave = self::normalizar($ruta);
+        $mapa = self::mapa();
+        if (!isset($mapa['existentes'][$clave])) {
+            return false;
+        }
+        $conVer = $visibles ?? $mapa['conVer'];
+
+        return isset($conVer[$clave]);
+    }
+
+    /**
+     * @throws ForbiddenHttpException
+     */
+    public static function asegurarAccion(string $rutaMenu, string $codigo): void
+    {
+        $clave = self::normalizar($rutaMenu);
+        $mapa = self::mapa();
+        if (!isset($mapa['existentes'][$clave])) {
+            throw new ForbiddenHttpException('No tiene permiso para esta acción.');
+        }
+
+        $flags = $mapa['porRuta'][$clave] ?? [];
+        if (!empty($flags[$codigo])) {
             return;
         }
 
-        throw new ValidationException(
-            Yii::$app->params['ERROR_ENVIO_DATOS'],
-            'No tiene permiso para realizar esta acción en el menú actual.',
-            403
-        );
+        throw new ForbiddenHttpException('No tiene permiso para esta acción.');
     }
 
     public static function rutaPaginaActual(): string
@@ -119,86 +153,79 @@ class MenuPermisoHelper
         if ($formulario !== '' && $formulario !== null) {
             $ruta .= '?formulario=' . (int)$formulario;
         }
+
         return $ruta;
     }
 
     /**
-     * Obtiene permisos efectivos del usuario desde seguridad.UsuarioRol + seguridad.RolMenuPermiso.
-     *
-     * @return array<int, array<string, mixed>>|null
+     * @return array{existentes: array<string, true>, conVer: array<string, true>, porRuta: array<string, array<string, bool>>}
      */
-    private static function filas(): ?array
+    private static function mapa(): array
     {
+        if (self::$cache !== null) {
+            return self::$cache;
+        }
+
+        $vacio = ['existentes' => [], 'conVer' => [], 'porRuta' => []];
         $usuario = Yii::$app->user->identity;
-        $contexto = Yii::$app->userContext->contexto();
-        if (!$usuario || !$contexto) {
-            return [];
+        if (!$usuario) {
+            self::$cache = $vacio;
+            return self::$cache;
         }
 
-        $idUsuario = (string)$usuario->IdUsuario;
-        $idModulo = (string)($contexto->IdModulo ?? '');
+        $menus = Menu::find()->alias('m')
+            ->select(['m.Ruta'])
+            ->where(['m.CodigoEstado' => Estado::ESTADO_VIGENTE])
+            ->andWhere(['not', ['m.Ruta' => null]])
+            ->andWhere(['<>', 'm.Ruta', '']);
 
-        $query = RolMenuPermiso::find()->alias('RMP')
-            ->innerJoin(['UR' => UsuarioRol::tableName()], 'UR.IdRol = RMP.IdRol')
-            ->innerJoin(['R' => Rol::tableName()], 'R.IdRol = RMP.IdRol')
-            ->innerJoin(['M' => Menu::tableName()], 'M.IdMenu = RMP.IdMenu')
-            ->innerJoin(['P' => Permiso::tableName()], 'P.IdPermiso = RMP.IdPermiso')
-            ->select([
-                'M.Ruta',
-                'P.CodigoPermiso',
-            ])
-            ->where([
-                'UR.IdUsuario' => $idUsuario,
-                'UR.CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'R.CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'RMP.CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'M.CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'P.CodigoEstado' => Estado::ESTADO_VIGENTE,
-            ]);
-
-        if ($idModulo !== '') {
-            $query->andWhere(['M.IdModulo' => $idModulo]);
-        }
-
-        $registros = $query->asArray()->all();
-        if ($registros === []) {
-            return null;
-        }
-
-        $agrupado = [];
-        foreach ($registros as $reg) {
-            $ruta = trim((string)($reg['Ruta'] ?? ''));
-            if ($ruta === '') {
-                continue;
-            }
-            $clave = self::normalizar($ruta);
-            if (!isset($agrupado[$clave])) {
-                $agrupado[$clave] = [
-                    'Ruta' => $ruta,
-                    'PuedeVer' => 0,
-                    'PuedeCrear' => 0,
-                    'PuedeEditar' => 0,
-                    'PuedeEliminar' => 0,
-                ];
-            }
-
-            $codigo = strtoupper(trim((string)($reg['CodigoPermiso'] ?? '')));
-            if (in_array($codigo, ['VER', 'VIEW', 'READ', 'LISTAR', 'CONSULTAR'], true)) {
-                $agrupado[$clave]['PuedeVer'] = 1;
-            } elseif (in_array($codigo, ['CREAR', 'CREATE', 'GUARDAR', 'INSERTAR', 'ALTA'], true)) {
-                $agrupado[$clave]['PuedeCrear'] = 1;
-                $agrupado[$clave]['PuedeVer'] = 1;
-            } elseif (in_array($codigo, ['EDITAR', 'UPDATE', 'ACTUALIZAR', 'MODIFICAR'], true)) {
-                $agrupado[$clave]['PuedeEditar'] = 1;
-                $agrupado[$clave]['PuedeVer'] = 1;
-            } elseif (in_array($codigo, ['ELIMINAR', 'DELETE', 'BAJA'], true)) {
-                $agrupado[$clave]['PuedeEliminar'] = 1;
-                $agrupado[$clave]['PuedeVer'] = 1;
-            } else {
-                $agrupado[$clave]['PuedeVer'] = 1;
+        $existentes = [];
+        foreach ($menus->asArray()->all() as $menu) {
+            $clave = self::normalizar((string)$menu['Ruta']);
+            if ($clave !== '') {
+                $existentes[$clave] = true;
             }
         }
 
-        return $agrupado === [] ? null : array_values($agrupado);
+        $porRuta = [];
+        $conVer = [];
+        if ($existentes !== []) {
+            $query = RolMenuPermiso::find()->alias('rmp')
+                ->innerJoin(['ur' => UsuarioRol::tableName()], 'ur.IdRol = rmp.IdRol')
+                ->innerJoin(['r' => Rol::tableName()], 'r.IdRol = rmp.IdRol')
+                ->innerJoin(['m' => Menu::tableName()], 'm.IdMenu = rmp.IdMenu')
+                ->innerJoin(['p' => Permiso::tableName()], 'p.IdPermiso = rmp.IdPermiso')
+                ->select(['m.Ruta', 'p.CodigoPermiso'])
+                ->where([
+                    'ur.IdUsuario' => (string)$usuario->IdUsuario,
+                    'ur.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                    'r.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                    'rmp.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                    'm.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                    'p.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                ]);
+            foreach ($query->asArray()->all() as $fila) {
+                $clave = self::normalizar((string)($fila['Ruta'] ?? ''));
+                $codigo = strtolower(trim((string)($fila['CodigoPermiso'] ?? '')));
+                if ($clave === '' || !isset($existentes[$clave]) || !in_array($codigo, ['ver', 'guardar', 'editar', 'eliminar', 'reporte'], true)) {
+                    continue;
+                }
+                if (!isset($porRuta[$clave])) {
+                    $porRuta[$clave] = ['ver' => false, 'guardar' => false, 'editar' => false, 'eliminar' => false, 'reporte' => false];
+                }
+                $porRuta[$clave][$codigo] = true;
+                if ($codigo === 'ver') {
+                    $conVer[$clave] = true;
+                }
+            }
+        }
+
+        self::$cache = [
+            'existentes' => $existentes,
+            'conVer' => $conVer,
+            'porRuta' => $porRuta,
+        ];
+
+        return self::$cache;
     }
 }

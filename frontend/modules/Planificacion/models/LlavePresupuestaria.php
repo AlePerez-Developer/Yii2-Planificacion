@@ -270,4 +270,9 @@ class LlavePresupuestaria extends ActiveRecord
     {
         return $this->hasMany(ProgramacionIndicadorGestion::class, ['IdLlavePresupuestaria' => 'IdLlavePresupuestaria']);
     }
+
+    public function getOperaciones(): ActiveQuery
+    {
+        return $this->hasMany(Operacion::class, ['IdLlavePresupuestaria' => 'IdLlavePresupuestaria']);
+    }
 }

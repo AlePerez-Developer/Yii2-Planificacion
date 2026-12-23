@@ -32,7 +32,6 @@ class RolMenuPermisoService
                 'm.Nombre',
                 'm.Ruta',
                 'm.Icono',
-                'm.CodigoPermiso',
                 'ModuloNombre' => 'mo.Nombre',
                 'ModuloCodigo' => 'mo.Codigo',
                 'ModuloColor' => 'mo.Color',

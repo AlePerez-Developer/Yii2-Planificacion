@@ -557,5 +557,44 @@ CREATE TABLE pei.Programaciones_Indicadores_Trimestrales
         REFERENCES seguridad.Usuarios (IdUsuario)
 );
 
+create table poa.Operaciones
+(
+    IdOperacion           uniqueidentifier          DEFAULT NEWSEQUENTIALID() PRIMARY KEY,
+    IdObjEspecifico       uniqueidentifier NOT NULL,
+    IdGestion             uniqueidentifier NOT NULL,
+    IdEstadoPoa           uniqueidentifier NOT NULL,
+    IdLlavePresupuestaria uniqueidentifier NOT NULL,
+    IdIndicador           uniqueidentifier NOT NULL,
+
+    Codigo char(2) not null,
+    Descripcion Varchar(500) not null,
+    PrimerTrimestre int not null,
+    SegundoTrimestre int not null,
+    TercerTrimestre int not null,
+    CuartoTrimestre int not null,
+    TipoOperacion bit not null default 0,
+    IdAnterior            uniqueidentifier default null,
+
+    CodigoEstado          char(1)          not null,
+    FechaHoraRegistro     datetime         not null default getdate(),
+    IdUsuario             uniqueidentifier not null,
+
+    constraint chk_Codigo_Operacion check (Codigo like '[0-9][0-9]'),
+    constraint chk_Descripcion_Operacion check (Descripcion != '') ,
+    constraint chk_PrimerTrimestre_Operacion check (PrimerTrimestre >= 0) ,
+    constraint chk_SegundoTrimestre_Operacion check (SegundoTrimestre >= 0) ,
+    constraint chk_TercerTrimestre_Operacion check (TercerTrimestre >= 0) ,
+    constraint chk_CuartoTrimestre_Operacion check (CuartoTrimestre >= 0) ,
+
+    foreign key (IdObjEspecifico) references pei.ObjetivosEspecificos(IdObjEspecifico),
+    FOREIGN KEY (IdGestion) REFERENCES pei.PlanesEstrategicosInstitucionales_Gestiones(IdGestion),
+    foreign key (IdEstadoPoa) references seguridad.EstadosPoa(IdEstadoPoa),
+    foreign key (IdLlavePresupuestaria) references pei.LlavesPresupuestarias(IdLlavePresupuestaria),
+    FOREIGN KEY (IdIndicador) REFERENCES pei.Indicadores(IdIndicador),
+    FOREIGN KEY (IdAnterior) REFERENCES poa.Operaciones(IdOperacion),
+
+    foreign key (CodigoEstado) references Estados(CodigoEstado),
+    foreign key (IdUsuario) references seguridad.Usuarios(IdUsuario)
+);
 
 commit tran

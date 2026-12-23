@@ -164,7 +164,6 @@ $(document).ready(function () {
                     if (type !== 'display') return row['Nombre']
                     const color = row['ModuloColor'] || '#6366f1'
                     const icono = row['Icono'] || 'fas fa-bars'
-                    const badgePermiso = row['CodigoPermiso'] ? ` <span class="code-badge">${row['CodigoPermiso']}</span>` : ''
 
                     return `
                         <div class="card-row">
@@ -172,7 +171,7 @@ $(document).ready(function () {
                             <div class="patient">
                                 <div class="avatar" style="background:${color}"><i class="${icono}"></i></div>
                                 <div>
-                                    <p class="patient-name">${row['Nombre']} <span class="code-badge">${row['ModuloNombre'] || 'Sin módulo'}</span>${badgePermiso}</p>
+                                    <p class="patient-name">${row['Nombre']} <span class="code-badge">${row['ModuloNombre'] || 'Sin módulo'}</span></p>
                                     <p class="patient-meta">Ruta: ${row['Ruta'] || 'Sin ruta definida'}</p>
                                 </div>
                             </div>

@@ -20,11 +20,6 @@ class IndicadorEstrategicoUnidadController extends Controller
                     [
                         'actions' => [],
                         'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
-                        'actions' => [],
-                        'allow' => true,
                         'roles' => ['@'],
                     ],
                 ],

@@ -120,4 +120,9 @@ class PlanEstrategicoInstitucionalGestion extends ActiveRecord
     {
         return $this->hasOne(Usuario::class, ['IdUsuario' => 'IdUsuario']);
     }
+
+    public function getOperaciones(): ActiveQuery
+    {
+        return $this->hasMany(Operacion::class, ['IdGestion' => 'IdGestion']);
+    }
 }

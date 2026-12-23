@@ -9,6 +9,7 @@ use app\modules\Planificacion\models\IndicadorUnidad;
 use app\modules\Planificacion\models\TipoResultado;
 use app\modules\Planificacion\models\TipoIndicador;
 use app\modules\Planificacion\dao\IndicadorDao;
+use app\modules\Planificacion\formModels\IndicadorForm;
 use app\modules\Planificacion\models\Indicador;
 use app\modules\Planificacion\models\Actividad;
 use app\modules\Planificacion\models\Programa;
@@ -27,11 +28,6 @@ class IndicadorController extends Controller
                 'class' => AccessControl::className(),
                 'only' => [],
                 'rules' => [
-                    [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
                     [
                         'actions' => [],
                         'allow' => true,
@@ -112,9 +108,11 @@ class IndicadorController extends Controller
     public function actionListarObjsespecificos()
     {
         $Data = array();
-        if (\Yii::$app->request->isAjax && \Yii::$app->request->isPost && isset($_POST["codigo"])) {
+        $form = new IndicadorForm(['scenario' => 'filtro']);
+        $form->load(Yii::$app->request->post(), '');
+        if (\Yii::$app->request->isAjax && \Yii::$app->request->isPost && $form->validate()) {
             $objs = ObjetivoEspecifico::find()->select(['CodigoObjEspecifico','CodigoCOGE','Objetivo'])
-                ->where(['CodigoObjInstitucional'=>$_POST["codigo"]])
+                ->where(['CodigoObjInstitucional' => $form->codigo])
                 ->andWhere(['!=','CodigoEstado','E'])->orderBy('CodigoObjEspecifico')->asArray()->all();
             foreach($objs as  $obj) {
                 array_push($Data, $obj);
@@ -126,9 +124,11 @@ class IndicadorController extends Controller
     public function actionListarActividades()
     {
         $Data = array();
-        if (\Yii::$app->request->isAjax && \Yii::$app->request->isPost && isset($_POST["codigo"])) {
+        $form = new IndicadorForm(['scenario' => 'filtro']);
+        $form->load(Yii::$app->request->post(), '');
+        if (\Yii::$app->request->isAjax && \Yii::$app->request->isPost && $form->validate()) {
             $actividades = Actividad::find()->select(['CodigoActividad','Codigo','Descripcion'])
-                ->where(['Programa'=>$_POST["codigo"]])
+                ->where(['Programa' => $form->codigo])
                 ->andWhere(['!=','CodigoEstado','E'])->orderBy('Codigo')->asArray()->all();
             foreach($actividades as  $actividad) {
                 array_push($Data, $actividad);
@@ -140,23 +140,21 @@ class IndicadorController extends Controller
     public function actionGuardarIndicador()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["objEspecifico"]) && isset($_POST["actividad"])
-                && isset($_POST["codigo"])  && isset($_POST["descripcion"])
-                && isset($_POST["articulacion"]) && isset($_POST["resultado"])
-                && isset($_POST["tipoindicador"]) && isset($_POST["categoria"]) && isset($_POST["unidad"])
-            ){
+            $form = new IndicadorForm(['scenario' => 'guardar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
                 $indicador = new Indicador();
                 $indicador->CodigoIndicador = IndicadorDao::GenerarCodigoIndicador();
-                $indicador->ObjetivoEspecifico = $_POST["objEspecifico"];
-                $indicador->Actividad = $_POST["actividad"];
-                $indicador->Codigo = trim($_POST["codigo"]);
-                $indicador->Descripcion = mb_strtoupper(trim($_POST["descripcion"]),'utf-8');
+                $indicador->ObjetivoEspecifico = $form->objEspecifico;
+                $indicador->Actividad = $form->actividad;
+                $indicador->Codigo = $form->codigo;
+                $indicador->Descripcion = mb_strtoupper($form->descripcion, 'utf-8');
                 $indicador->Gestion = 2024; //Yii::$app->user->identity->Gestion
-                $indicador->Articulacion = trim($_POST["articulacion"]);
-                $indicador->Resultado = trim($_POST["resultado"]);
-                $indicador->TipoIndicador = trim($_POST["tipoindicador"]);
-                $indicador->Categoria = trim($_POST["categoria"]);
-                $indicador->Unidad = trim($_POST["unidad"]);
+                $indicador->Articulacion = $form->articulacion;
+                $indicador->Resultado = $form->resultado;
+                $indicador->TipoIndicador = $form->tipoindicador;
+                $indicador->Categoria = $form->categoria;
+                $indicador->Unidad = $form->unidad;
                 $indicador->CodigoEstado = 'V';
                 $indicador->CodigoUsuario = 'BGC';//Yii::$app->user->identity->CodigoUsuario;
                 if ($indicador->validate()){
@@ -188,8 +186,10 @@ class IndicadorController extends Controller
     public function actionCambiarEstadoIndicador()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoindicador"])) {
-                $indicador = Indicador::findOne($_POST["codigoindicador"]);
+            $form = new IndicadorForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $indicador = Indicador::findOne($form->codigoindicador);
                 if ($indicador){
                     if ($indicador->CodigoEstado == "V") {
                         $indicador->CodigoEstado = "C";
@@ -219,8 +219,10 @@ class IndicadorController extends Controller
     public function actionEliminarIndicador()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoindicador"]) && $_POST["codigoindicador"] != "") {
-                $indicador = Indicador::findOne($_POST["codigoindicador"]);
+            $form = new IndicadorForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $indicador = Indicador::findOne($form->codigoindicador);
                 if ($indicador){
                     if (!$indicador->enUso()) {
                         $indicador->CodigoEstado = 'E';
@@ -246,7 +248,9 @@ class IndicadorController extends Controller
     public function actionBuscarIndicador()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoindicador"]) && $_POST["codigoindicador"] != "") {
+            $form = new IndicadorForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
                 $indicador = Indicador::find()->alias('I')->select([
                     'I.CodigoIndicador','I.Codigo','I.Descripcion','I.Articulacion','I.Resultado','I.TipoIndicador','I.Categoria','I.Unidad',
                     'I.ObjetivoEspecifico', 'I.Actividad',
@@ -256,7 +260,7 @@ class IndicadorController extends Controller
                     ->join('INNER JOIN','ObjetivosInstitucionales Oi', 'Oi.CodigoObjInstitucional = Oe.CodigoObjInstitucional')
                     ->join('INNER JOIN','Actividades A', 'I.Actividad = A.CodigoActividad')
                     ->join('INNER JOIN','Programas P', 'P.CodigoPrograma = A.Programa')
-                    ->where(['I.CodigoIndicador' => $_POST["codigoindicador"] ])
+                    ->where(['I.CodigoIndicador' => $form->codigoindicador])
                     ->asArray()->one();
                 if ($indicador){
                     return json_encode($indicador);
@@ -274,23 +278,20 @@ class IndicadorController extends Controller
     public function actionActualizarIndicador()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoindicador"]) && $_POST["codigoindicador"] != ""
-                && isset($_POST["objEspecifico"]) && isset($_POST["actividad"])
-                && isset($_POST["codigo"]) && isset($_POST["descripcion"])
-                && isset($_POST["articulacion"]) && isset($_POST["resultado"])
-                && isset($_POST["tipoindicador"]) && isset($_POST["categoria"]) && isset($_POST["unidad"])
-            ){
-                $indicador = Indicador::findOne($_POST["codigoindicador"]);
+            $form = new IndicadorForm(['scenario' => 'actualizar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $indicador = Indicador::findOne($form->codigoindicador);
                 if ($indicador){
-                    $indicador->ObjetivoEspecifico = $_POST["objEspecifico"];
-                    $indicador->Actividad = $_POST["actividad"];
-                    $indicador->Codigo = trim($_POST["codigo"]);
-                    $indicador->Descripcion = mb_strtoupper(trim($_POST["descripcion"]),'utf-8');
-                    $indicador->Articulacion = trim($_POST["articulacion"]);
-                    $indicador->Resultado = trim($_POST["resultado"]);
-                    $indicador->TipoIndicador = trim($_POST["tipoindicador"]);
-                    $indicador->Categoria = trim($_POST["categoria"]);
-                    $indicador->Unidad = trim($_POST["unidad"]);
+                    $indicador->ObjetivoEspecifico = $form->objEspecifico;
+                    $indicador->Actividad = $form->actividad;
+                    $indicador->Codigo = $form->codigo;
+                    $indicador->Descripcion = mb_strtoupper($form->descripcion, 'utf-8');
+                    $indicador->Articulacion = $form->articulacion;
+                    $indicador->Resultado = $form->resultado;
+                    $indicador->TipoIndicador = $form->tipoindicador;
+                    $indicador->Categoria = $form->categoria;
+                    $indicador->Unidad = $form->unidad;
                     if ($indicador->validate()){
                         if ($indicador->update() !== false) {
                             return "ok";

@@ -9,6 +9,7 @@ use common\models\seguridad\UsuarioContextoActivo;
 use common\services\ContextoActivoService;
 use Yii;
 use yii\captcha\CaptchaAction;
+use yii\db\Expression;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\web\Controller;
@@ -86,7 +87,20 @@ class SiteController extends Controller
      */
     public function actionPortalLogin(?string $cu = null): Response
     {
-        $token = trim((string)$cu);
+        $session = Yii::$app->session;
+        $token = '';
+        $pendiente = $session->get('portal_login_cu');
+        if (is_string($pendiente) && $pendiente !== '') {
+            $session->remove('portal_login_cu');
+            $token = trim($pendiente);
+        }
+
+        $tokenQuery = trim((string)$cu);
+        if ($token === '' && $tokenQuery !== '') {
+            $session->set('portal_login_cu', $tokenQuery);
+            return $this->continuarPortalLoginSinTokenEnUrl();
+        }
+
         if ($token === '' || !$this->esTokenPortalValido($token)) {
             Yii::warning('portal-login: token ausente o inválido', __METHOD__);
             return $this->redirect(['site/usuario-invalido']);
@@ -121,7 +135,9 @@ class SiteController extends Controller
             return $this->redirect(['site/usuario-invalido']);
         }
 
-        $usuario->UltimoAcceso = date('Y-m-d H:i:s');
+        $usuario->UltimoAcceso = new Expression(
+            'CONVERT(datetime, ' . Yii::$app->db->quoteValue(date('d/m/Y H:i:s')) . ', 103)'
+        );
         $usuario->save(false, ['UltimoAcceso']);
 
         // PEI vigente disponible en toda la aplicación.
@@ -129,7 +145,26 @@ class SiteController extends Controller
 
         Yii::info("portal-login OK IdUsuario={$usuario->IdUsuario}", __METHOD__);
 
+        Yii::$app->response->headers->set('Referrer-Policy', 'no-referrer');
+        Yii::$app->response->headers->set('Cache-Control', 'no-store, private');
         return $this->redirect(['site/index']);
+    }
+
+    private function continuarPortalLoginSinTokenEnUrl(): Response
+    {
+        $url = Yii::$app->urlManager->createUrl(['site/portal-login']);
+        $jsonUrl = json_encode(
+            $url,
+            JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        );
+        $response = Yii::$app->response;
+        $response->format = Response::FORMAT_RAW;
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->content = '<!DOCTYPE html><html lang="es"><head><meta name="referrer" content="no-referrer"></head><body>'
+            . '<script>location.replace(' . $jsonUrl . ');</script></body></html>';
+
+        return $response;
     }
 
     /**

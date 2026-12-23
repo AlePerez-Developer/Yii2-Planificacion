@@ -93,7 +93,7 @@ $this->params['breadcrumbs'][] = ['label' => 'Crear Permisos'];
                 <form id="formPermiso" action="" method="post" autocomplete="off">
                     <div class="form-group da-form-group">
                         <label for="codigoPermiso" class="control-label">Código de Permiso</label>
-                        <input type="text" class="form-control input-sm dtic-input" id="codigoPermiso" name="codigoPermiso" maxlength="50" placeholder="Ej: VER, CREAR, EDITAR, ELIMINAR">
+                        <input type="text" class="form-control input-sm dtic-input" id="codigoPermiso" name="codigoPermiso" maxlength="50" placeholder="ver, guardar, editar, eliminar, reporte">
                     </div>
                     <div class="form-group da-form-group">
                         <label for="descripcion" class="control-label">Descripción</label>

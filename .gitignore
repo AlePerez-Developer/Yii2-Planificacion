@@ -45,3 +45,7 @@ phpunit.phar
 
 # data
 /frontend/web/pdf
+
+# Auditorías DTIC (informes y telemetría; no versionar)
+/reports/
+/audit-log/

@@ -41,7 +41,6 @@ class IndicadorProgramaProyectoActividadController extends BaseController
                 'class' => AccessControl::class,
                 'only' => [],
                 'rules' => [
-                    ['actions' => [], 'allow' => true, 'roles' => ['?']],
                     ['actions' => [], 'allow' => true, 'roles' => ['@']],
                 ],
             ],

@@ -27,7 +27,6 @@ use yii\db\ActiveRecord;
  * @property Estado $codigoEstado
  * @property Menu[] $menus
  * @property UsuarioContextoActivo[] $usuarioContextoActivos
- * @property UsuarioModulo[] $usuarioModulos
  * @property UsuarioModuloGestionEstadoPoaUnidad[] $usuarioModuloGestionEstadoPoaUnidades
  */
 class Modulo extends ActiveRecord
@@ -121,11 +120,6 @@ class Modulo extends ActiveRecord
     public function getUsuarioContextoActivos(): ActiveQuery
     {
         return $this->hasMany(UsuarioContextoActivo::class, ['IdModulo' => 'IdModulo']);
-    }
-
-    public function getUsuarioModulos(): ActiveQuery
-    {
-        return $this->hasMany(UsuarioModulo::class, ['IdModulo' => 'IdModulo']);
     }
 
     public function getUsuarioModuloGestionEstadoPoaUnidades(): ActiveQuery

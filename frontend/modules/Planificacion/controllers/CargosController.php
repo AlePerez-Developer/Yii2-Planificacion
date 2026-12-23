@@ -3,6 +3,7 @@
 namespace app\modules\Planificacion\controllers;
 
 use app\modules\Planificacion\dao\CargosDao;
+use app\modules\Planificacion\formModels\CargoForm;
 use app\modules\Planificacion\models\Cargo;
 use common\models\SectorTrabajo;
 use yii\filters\AccessControl;
@@ -19,11 +20,6 @@ class CargosController extends Controller
                 'class' => AccessControl::className(),
                 'only' => [],
                 'rules' => [
-                    [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
                     [
                         'actions' => [],
                         'allow' => true,
@@ -70,15 +66,17 @@ class CargosController extends Controller
     public function actionGuardarCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["nombrecargo"]) && isset($_POST["sectortrabajo"])){
+            $form = new CargoForm(['scenario' => 'guardar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
                 $cargo = new Cargo();
-                $cargo->CodigoCargo =  CargosDao::GenerarCodigoCargo($_POST["sectortrabajo"]);
-                $cargo->NombreCargo = $_POST["nombrecargo"];
-                $cargo->DescripcionCargo = strtoupper(trim($_POST["descripcioncargo"]));
-                $cargo->RequisitosPrincipales = strtoupper(trim($_POST["requisitosprincipales"]));
-                $cargo->RequisitosOpcionales = strtoupper(trim($_POST["requisitosopcionales"]));
+                $cargo->CodigoCargo =  CargosDao::GenerarCodigoCargo($form->sectortrabajo);
+                $cargo->NombreCargo = $form->nombrecargo;
+                $cargo->DescripcionCargo = strtoupper($form->descripcioncargo);
+                $cargo->RequisitosPrincipales = strtoupper($form->requisitosprincipales);
+                $cargo->RequisitosOpcionales = strtoupper($form->requisitosopcionales);
                 $cargo->ArchivoManualFunciones = $cargo->CodigoCargo . '.pdf';
-                $cargo->CodigoSectorTrabajo = $_POST["sectortrabajo"];
+                $cargo->CodigoSectorTrabajo = $form->sectortrabajo;
                 $cargo->CodigoEstado = 'V';
                 $cargo->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
                 if ($cargo->validate()){
@@ -107,9 +105,10 @@ class CargosController extends Controller
     public function actionCambiarEstadoCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigocargo"])) {
-                $cargo = new Cargo();
-                $cargo = Cargo::findOne($_POST["codigocargo"]);
+            $form = new CargoForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $cargo = Cargo::findOne($form->codigocargo);
                 if ($cargo){
                     if ($cargo->CodigoEstado == "V") {
                         $cargo->CodigoEstado = "C";
@@ -135,8 +134,10 @@ class CargosController extends Controller
     public function actionEliminarCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigocargo"]) && $_POST["codigocargo"] != "") {
-                $cargo = Cargo::findOne($_POST["codigocargo"]);
+            $form = new CargoForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $cargo = Cargo::findOne($form->codigocargo);
                 if ($cargo){
                     if (!$cargo->isUsed()) {
                         $cargo->CodigoEstado = 'E';
@@ -162,8 +163,10 @@ class CargosController extends Controller
     public function actionBuscarCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigocargo"]) && $_POST["codigocargo"] != "") {
-                $cargo = Cargo::findOne($_POST["codigocargo"]);
+            $form = new CargoForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $cargo = Cargo::findOne($form->codigocargo);
                 if ($cargo){
                     return json_encode($cargo->getAttributes(array('CodigoCargo','NombreCargo','DescripcionCargo','RequisitosPrincipales','RequisitosOpcionales','ArchivoManualFunciones','CodigoSectorTrabajo')));
                 } else {
@@ -180,14 +183,16 @@ class CargosController extends Controller
     public function actionActualizarCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigocargo"]) && isset($_POST["nombrecargo"]) && isset($_POST["sectortrabajo"])){
-                $cargo = Cargo::findOne($_POST["codigocargo"]);
+            $form = new CargoForm(['scenario' => 'actualizar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $cargo = Cargo::findOne($form->codigocargo);
                 if ($cargo){
-                    $cargo->NombreCargo = $_POST["nombrecargo"];
-                    $cargo->DescripcionCargo = strtoupper(trim($_POST["descripcioncargo"]));
-                    $cargo->RequisitosPrincipales = strtoupper(trim($_POST["requisitosprincipales"]));
-                    $cargo->RequisitosOpcionales = strtoupper(trim($_POST["requisitosopcionales"]));
-                    $cargo->CodigoSectorTrabajo = strtoupper(trim($_POST["sectortrabajo"]));
+                    $cargo->NombreCargo = $form->nombrecargo;
+                    $cargo->DescripcionCargo = strtoupper($form->descripcioncargo);
+                    $cargo->RequisitosPrincipales = strtoupper($form->requisitosprincipales);
+                    $cargo->RequisitosOpcionales = strtoupper($form->requisitosopcionales);
+                    $cargo->CodigoSectorTrabajo = strtoupper($form->sectortrabajo);
                     if ($cargo->validate()){
                         if (!$cargo->exist()){
                             if ($cargo->update() !== false) {

@@ -14,7 +14,6 @@ use yii\db\ActiveRecord;
  * @property string $Nombre
  * @property string|null $Ruta
  * @property string $Icono
- * @property string|null $CodigoPermiso
  * @property string $CodigoEstado
  * @property string $FechaHoraRegistro
  * @property string $IdUsuario
@@ -25,7 +24,6 @@ use yii\db\ActiveRecord;
  * @property Usuario $usuario
  * @property Estado $codigoEstado
  * @property RolMenuPermiso[] $rolMenuPermisos
- * @property UsuarioUnidadMenuPermiso[] $usuarioUnidadMenuPermisos
  */
 class Menu extends ActiveRecord
 {
@@ -47,7 +45,7 @@ class Menu extends ActiveRecord
             [['IdModulo', 'Nombre', 'Icono', 'CodigoEstado', 'IdUsuario'], 'required'],
             [['FechaHoraRegistro'], 'safe'],
             [['Nombre', 'Ruta'], 'string', 'max' => 500],
-            [['Icono', 'CodigoPermiso'], 'string', 'max' => 50],
+            [['Icono'], 'string', 'max' => 50],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdMenu'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],
@@ -67,7 +65,6 @@ class Menu extends ActiveRecord
             'Nombre' => 'Nombre',
             'Ruta' => 'Ruta',
             'Icono' => 'Ícono',
-            'CodigoPermiso' => 'Código Permiso',
             'CodigoEstado' => 'Código Estado',
             'FechaHoraRegistro' => 'Fecha Hora Registro',
             'IdUsuario' => 'Id Usuario',
@@ -134,10 +131,5 @@ class Menu extends ActiveRecord
     public function getRolMenuPermisos(): ActiveQuery
     {
         return $this->hasMany(RolMenuPermiso::class, ['IdMenu' => 'IdMenu']);
-    }
-
-    public function getUsuarioUnidadMenuPermisos(): ActiveQuery
-    {
-        return $this->hasMany(UsuarioUnidadMenuPermiso::class, ['IdMenu' => 'IdMenu']);
     }
 }

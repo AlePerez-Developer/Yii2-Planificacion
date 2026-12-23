@@ -100,16 +100,10 @@ $this->params['breadcrumbs'][] = ['label' => 'Manejar Menú'];
                         <select id="idModulo" name="idModulo" class="form-control" style="width:100%"></select>
                     </div>
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <div class="form-group da-form-group">
                                 <label for="nombre" class="control-label">Nombre del Menú</label>
                                 <input type="text" class="form-control input-sm dtic-input" id="nombre" name="nombre" maxlength="500" placeholder="Ej: Administrar Usuarios">
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="form-group da-form-group">
-                                <label for="codigoPermiso" class="control-label">Código de Permiso</label>
-                                <input type="text" class="form-control input-sm dtic-input" id="codigoPermiso" name="codigoPermiso" maxlength="50" placeholder="Ej: USUARIOS_ADMIN">
                             </div>
                         </div>
                     </div>
@@ -117,7 +111,7 @@ $this->params['breadcrumbs'][] = ['label' => 'Manejar Menú'];
                         <div class="col-md-8">
                             <div class="form-group da-form-group">
                                 <label for="ruta" class="control-label">Ruta</label>
-                                <input type="text" class="form-control input-sm dtic-input" id="ruta" name="ruta" maxlength="500" placeholder="Ej: GestionUsuarios/usuario/index">
+                                <input type="text" class="form-control input-sm dtic-input" id="ruta" name="ruta" maxlength="500" required placeholder="Ej: GestionUsuarios/usuario/index">
                             </div>
                         </div>
                         <div class="col-md-4">

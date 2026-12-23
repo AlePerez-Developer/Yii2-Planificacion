@@ -3,14 +3,17 @@
 
 namespace app\modules\Planificacion\controllers;
 
+use app\modules\Planificacion\formModels\ItemForm;
 use app\modules\Planificacion\models\ItemsDao;
 use common\models\Item;
 use common\models\Cargo;
 use common\models\UnidadSoa;
 use common\models\SectorTrabajo;
 use yii\web\Controller;
+use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
 use yii\helpers\ArrayHelper;
+use yii\helpers\Html;
 use Yii;
 
 class ItemsController extends Controller
@@ -18,6 +21,12 @@ class ItemsController extends Controller
     public function behaviors()
     {
         return [
+            'access' => [
+                'class' => AccessControl::class,
+                'rules' => [
+                    ['allow' => true, 'roles' => ['@']],
+                ],
+            ],
             'verbs' => [
                 'class' => VerbFilter::className(),
                 'actions' => [
@@ -127,9 +136,15 @@ class ItemsController extends Controller
     {
         if (\Yii::$app->request->isAjax && \Yii::$app->request->isPost) {
             $opciones = "<option value=''>Seleccionar Cargo</option>";
-            $cargos = Cargo::find()->where(['CodigoSectorTrabajo' => $_POST["sectortrabajo"]])->all();
+            $form = new ItemForm(['scenario' => 'sector']);
+            $form->load(Yii::$app->request->post(), '');
+            if (!$form->validate()) {
+                return $opciones;
+            }
+            $cargos = Cargo::find()->where(['CodigoSectorTrabajo' => $form->sectortrabajo])->all();
             foreach ($cargos as $cargo) {
-                $opciones .= "<option value='" . $cargo->CodigoCargo . "'>" . $cargo->NombreCargo . "</option>";
+                $opciones .= '<option value="' . Html::encode((string)$cargo->CodigoCargo) . '">'
+                    . Html::encode((string)$cargo->NombreCargo) . '</option>';
             }
             return $opciones;
         }
@@ -138,14 +153,16 @@ class ItemsController extends Controller
     public function actionGuardarItem()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["itemplanillas"]) && isset($_POST["itemrrhh"]) && isset($_POST["codigocargo"]) && isset($_POST["codigocargodependencia"]) && isset($_POST["codigounidad"])){
+            $form = new ItemForm(['scenario' => 'guardar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
                 $item = new Item();
                 $item->NroItem = ItemsDao::GenerarCodigoItem();
-                $item->NroItemPlanillas = $_POST["itemplanillas"];
-                $item->NroItemRrhh = $_POST["itemrrhh"];
-                $item->CodigoCargo = $_POST["codigocargo"];
-                $item->CodigoCargoDependencia = $_POST["codigocargodependencia"];
-                $item->CodigoUnidad = $_POST["codigounidad"];
+                $item->NroItemPlanillas = $form->itemplanillas;
+                $item->NroItemRrhh = $form->itemrrhh;
+                $item->CodigoCargo = $form->codigocargo;
+                $item->CodigoCargoDependencia = $form->codigocargodependencia;
+                $item->CodigoUnidad = $form->codigounidad;
                 $item->CodigoEstado = 'V';
                 $item->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
                 if ($item->validate()){
@@ -174,8 +191,10 @@ class ItemsController extends Controller
     public function actionCambiarEstadoItem()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["nroitem"])) {
-                $item = Item::findOne($_POST["nroitem"]);
+            $form = new ItemForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $item = Item::findOne($form->nroitem);
                 if ($item){
                     if ($item->CodigoEstado == "V") {
                         $item->CodigoEstado = "C";
@@ -201,8 +220,10 @@ class ItemsController extends Controller
     public function actionEliminarItem()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["nroitem"]) && $_POST["nroitem"] != "") {
-                $item = Item::findOne($_POST["nroitem"]);
+            $form = new ItemForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $item = Item::findOne($form->nroitem);
                 if ($item){
                     if (!$item->enUso()) {
                         if ($item->delete()) {
@@ -227,8 +248,10 @@ class ItemsController extends Controller
     public function actionBuscarItem()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["nroitem"]) && $_POST["nroitem"] != "") {
-                $item = Item::findOne($_POST["nroitem"]);
+            $form = new ItemForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $item = Item::findOne($form->nroitem);
                 if ($item){
                     return json_encode($item->getAttributes(array('nroItem','NroItemPlanillas','NroItemRrhh','CodigoCargo','CodigoCargoDependencia','CodigoUnidad')));
                 } else {
@@ -245,14 +268,16 @@ class ItemsController extends Controller
     public function actionActualizarItem()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["nroitem"]) && isset($_POST["itemplanillas"]) && isset($_POST["itemrrhh"]) && isset($_POST["codigocargo"]) && isset($_POST["codigocargodependencia"]) && isset($_POST["codigounidad"])){
-                $item = Item::findOne($_POST["nroitem"]);
+            $form = new ItemForm(['scenario' => 'actualizar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $item = Item::findOne($form->nroitem);
                 if ($item){
-                    $item->NroItemPlanillas = $_POST["itemplanillas"];
-                    $item->NroItemRrhh = $_POST["itemrrhh"];
-                    $item->CodigoCargo = $_POST["codigocargo"];
-                    $item->CodigoCargoDependencia = $_POST["codigocargodependencia"];
-                    $item->CodigoUnidad = $_POST["codigounidad"];
+                    $item->NroItemPlanillas = $form->itemplanillas;
+                    $item->NroItemRrhh = $form->itemrrhh;
+                    $item->CodigoCargo = $form->codigocargo;
+                    $item->CodigoCargoDependencia = $form->codigocargodependencia;
+                    $item->CodigoUnidad = $form->codigounidad;
                     if ($item->validate()){
                         if (!$item->exist()){
                             if ($item->update() !== false) {

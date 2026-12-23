@@ -1,190 +1,311 @@
-let dt_operacion = null;
+let dt_operacion
+
+function operacionEsc(valor) {
+    return $('<div>').text(valor == null ? '' : String(valor)).html()
+}
+
+function operacionEsVigente(codigo) {
+    return codigo === ESTADO_VIGENTE
+}
+
+function operacionEstadoMeta(codigo) {
+    const vigente = operacionEsVigente(codigo)
+    return {
+        codigo: vigente ? ESTADO_VIGENTE : ESTADO_CADUCO,
+        clase: vigente ? 'vigente' : 'cancelada',
+        texto: vigente ? 'Vigente' : 'Caduco',
+        colorAvatar: vigente ? '#10b981' : '#f43f5e'
+    }
+}
+
+function operacionClaseTotal(total) {
+    if (total === 100) {
+        return 'trim-ok'
+    }
+    if (total > 100) {
+        return 'trim-exceso'
+    }
+    return 'trim-falta'
+}
+
+function operacionPartes(row) {
+    return [
+        parseInt(row.PrimerTrimestre, 10) || 0,
+        parseInt(row.SegundoTrimestre, 10) || 0,
+        parseInt(row.TercerTrimestre, 10) || 0,
+        parseInt(row.CuartoTrimestre, 10) || 0
+    ]
+}
+
+function operacionBarraHtml(partes) {
+    const suma = partes.reduce(function (acum, valor) { return acum + valor }, 0)
+    const base = Math.max(suma, 100)
+    const clases = ['trim-q1', 'trim-q2', 'trim-q3', 'trim-q4']
+    const barras = partes.map(function (valor, i) {
+        const ancho = base === 0 ? 0 : (valor / base) * 100
+        return '<span class="' + clases[i] + '" style="width:' + ancho + '%"></span>'
+    }).join('')
+    return '<div class="trim-bar" title="T1 ' + partes[0] + ' · T2 ' + partes[1] + ' · T3 ' + partes[2] + ' · T4 ' + partes[3] + '">' + barras + '</div>'
+}
+
+function operacionEditorTrimestre(row) {
+    const partes = operacionPartes(row)
+    const suma = partes.reduce(function (acum, valor) { return acum + valor }, 0)
+    const editable = !window.permisosPantalla || window.permisosPantalla.editar !== false
+    const campos = partes.map(function (valor, i) {
+        const numero = i + 1
+        if (!editable) {
+            return '<span class="trim-fijo"><span>T' + numero + '</span><strong>' + valor + '</strong></span>'
+        }
+        return '<label class="trim-campo"><span>T' + numero + '</span><input type="number" class="trim-input" data-trimestre="' + numero + '" min="0" max="100" step="1" value="' + valor + '"></label>'
+    }).join('')
+    return `
+        <div class="trim-editor" title="Enter guarda el trimestre">
+            ${operacionBarraHtml(partes)}
+            <div class="trim-campos">
+                ${campos}
+                <span class="trim-total ${operacionClaseTotal(suma)}">${suma}%</span>
+            </div>
+        </div>`
+}
+
+function pintarBarraOperacion($editor, partes) {
+    const suma = partes.reduce(function (acum, valor) { return acum + valor }, 0)
+    const base = Math.max(suma, 100)
+    $editor.find('.trim-bar span').each(function (i) {
+        const ancho = base === 0 ? 0 : (partes[i] / base) * 100
+        this.style.width = ancho + '%'
+    })
+    $editor.find('.trim-bar').attr('title', 'T1 ' + partes[0] + ' · T2 ' + partes[1] + ' · T3 ' + partes[2] + ' · T4 ' + partes[3])
+    $editor.find('.trim-total')
+        .removeClass('trim-ok trim-falta trim-exceso')
+        .addClass(operacionClaseTotal(suma))
+        .text(suma + '%')
+}
+
+function numerarFilasOperacion(api) {
+    if (!api) {
+        return
+    }
+    const start = parseInt(api.page.info().start, 10) || 0
+    api.column(0, {page: 'current', search: 'applied', order: 'applied'}).nodes().each(function (cell, i) {
+        $(cell).find('.row-num').text(start + i + 1)
+    })
+}
+
+function actualizarContadoresOperacion() {
+    if (typeof dt_operacion === 'undefined' || !dt_operacion) {
+        return
+    }
+    let total = 0
+    let vigentes = 0
+    let caducos = 0
+    let incompletas = 0
+    dt_operacion.rows({search: 'none'}).data().each(function (row) {
+        total++
+        if (operacionEsVigente(row.CodigoEstado)) {
+            vigentes++
+        } else if (row.CodigoEstado === ESTADO_CADUCO) {
+            caducos++
+        }
+        if ((parseInt(row.TotalTrimestral, 10) || 0) !== 100) {
+            incompletas++
+        }
+    })
+    $('#operacionSubtitleTotal').text(total + ' operaciones registradas')
+    $('#operacionCountVigentes').text(vigentes)
+    $('#operacionCountCaducos').text(caducos)
+    $('#operacionCountIncompletas').text(incompletas)
+}
+
+function mostrarCargaTablaOperacion() {
+    $('#dticTableContainer').hide()
+    $('#dticTableLoading').show()
+}
+
+function ocultarCargaTablaOperacion() {
+    $('#dticTableLoading').hide()
+    $('#dticTableContainer').fadeIn(250)
+}
+
+function cerrarMenusEstadoOperacion(excepto) {
+    $('.estado-wrap').not(excepto).removeClass('open')
+}
+
+function operacionRangoPaginas(paginaActual, totalPaginas, ventana) {
+    const size = ventana || 5
+    if (totalPaginas <= 0) {
+        return {desde: 0, hasta: -1}
+    }
+    if (totalPaginas <= size) {
+        return {desde: 0, hasta: totalPaginas - 1}
+    }
+    const hasta = Math.min(totalPaginas - 1, Math.max(paginaActual, size - 1))
+    return {desde: Math.max(0, hasta - size + 1), hasta: hasta}
+}
+
+function actualizarPaginacionOperacion(api) {
+    const $paginacion = $('#operacionPagination')
+    if (!$paginacion.length || !api) {
+        return
+    }
+    const info = api.page.info()
+    const total = info.recordsDisplay
+    const start = total === 0 ? 0 : info.start + 1
+    const paginaActual = info.page
+    const totalPaginas = info.pages
+    const rango = operacionRangoPaginas(paginaActual, totalPaginas, 5)
+    const texto = total === 0
+        ? 'Mostrando <strong>0</strong> de <strong>0</strong> operaciones'
+        : 'Mostrando <strong>' + start + '–' + info.end + '</strong> de <strong>' + total + '</strong> operaciones'
+    $paginacion.find('.pagination-info').html(texto)
+    const $nav = $paginacion.find('.pagination-nav').empty()
+    const $anterior = $('<button type="button" class="page-btn">‹ Anterior</button>')
+    if (paginaActual <= 0 || totalPaginas === 0) {
+        $anterior.prop('disabled', true)
+    } else {
+        $anterior.on('click', function () { api.page('previous').draw('page') })
+    }
+    $nav.append($anterior)
+    for (let i = rango.desde; i <= rango.hasta; i++) {
+        const $btn = $('<button type="button" class="page-btn"></button>').text(i + 1)
+        if (i === paginaActual) {
+            $btn.addClass('current')
+        } else {
+            $btn.on('click', (function (pageIndex) {
+                return function () { api.page(pageIndex).draw('page') }
+            })(i))
+        }
+        $nav.append($btn)
+    }
+    const $siguiente = $('<button type="button" class="page-btn">Siguiente ›</button>')
+    if (paginaActual >= totalPaginas - 1 || totalPaginas === 0) {
+        $siguiente.prop('disabled', true)
+    } else {
+        $siguiente.on('click', function () { api.page('next').draw('page') })
+    }
+    $nav.append($siguiente)
+}
+
+function renderEstadoDropdownOperacion(codigoActual) {
+    const actual = operacionEstadoMeta(codigoActual)
+    function opcion(meta) {
+        const activo = meta.codigo === actual.codigo
+        return `
+            <button type="button" class="estado-option ${meta.clase}${activo ? ' selected' : ''}" data-estado="${meta.codigo}">
+                <span class="dot"></span>
+                <span>${meta.texto}</span>
+                ${activo ? '<span class="check">✓</span>' : ''}
+            </button>`
+    }
+    const vigente = operacionEstadoMeta(ESTADO_VIGENTE)
+    const caduco = operacionEstadoMeta(ESTADO_CADUCO)
+    return `
+        <div class="estado-wrap">
+            <button type="button" class="estado ${actual.clase} estado-trigger" data-estado="${actual.codigo}">
+                <span class="dot"></span>${actual.texto}<span class="chevron">▾</span>
+            </button>
+            <div class="estado-menu">
+                ${opcion(vigente)}
+                ${opcion(caduco)}
+            </div>
+        </div>`
+}
 
 $(document).ready(function () {
-    dt_operacion = $('#tablaOperaciones').DataTable({
-        ajax: {
-            url: 'index.php?r=Planificacion/operacion/listar-todo',
-            method: 'POST',
-            dataType: 'json',
-            dataSrc: 'data',
-            error: function (xhr) {
-                mostrarErrorOperacion(xhr);
-                mostrarTablaOperacion();
-            }
+    const opciones = {
+        layout: { topStart: null, topEnd: null, bottomStart: null, bottomEnd: null, bottom: null },
+        pageLength: 10,
+        paging: true,
+        info: false,
+        language: {
+            emptyTable: 'No hay operaciones registradas',
+            zeroRecords: 'No se encontraron coincidencias'
         },
-        scrollX: true,
-        responsive: false,
-        autoWidth: false,
-        order: [[0, 'asc'], [1, 'asc']],
-        columns: [
-            {
-                title: 'Llave',
-                data: 'Llave',
-                visible: false
-            },
-            {
-                title: 'Código',
-                data: 'Codigo',
-                className: 'text-center',
-                width: '70px',
-                render: data => `<span class="operacion-code">${data || ''}</span>`
-            },
-            {
-                title: 'Operación',
-                data: null,
-                width: '420px',
-                render: function (data, type, row) {
-                    if (type !== 'display') {
-                        return `${row.Descripcion || ''} ${row.ObjetivoDescripcion || ''} ${row.IndicadorDescripcion || ''}`;
-                    }
-                    return `
-                        <div class="operacion-title">${row.Descripcion || 'Sin descripción'}</div>
-                        <div class="operacion-detail">
-                            <b>Objetivo ${row.ObjetivoCodigo || ''}:</b>
-                            ${row.ObjetivoDescripcion || ''}
-                        </div>
-                        <div class="operacion-detail">
-                            <span class="badge-indicador">${row.IndicadorTipo || ''}</span>
-                            <b>Indicador ${row.IndicadorCodigo || ''}:</b>
-                            ${row.IndicadorDescripcion || ''}
-                        </div>
-                    `;
-                }
-            },
-            {
-                title: 'Tipo',
-                data: 'TipoOperacion',
-                className: 'text-center',
-                width: '110px',
-                render: data => `<span class="tipo-operacion">${data || ''}</span>`
-            },
-            trimestre(1, 'PrimerTrimestre', 'T1'),
-            trimestre(2, 'SegundoTrimestre', 'T2'),
-            trimestre(3, 'TercerTrimestre', 'T3'),
-            trimestre(4, 'CuartoTrimestre', 'T4'),
-            {
-                title: 'Total',
-                data: null,
-                className: 'text-center total-operacion',
-                width: '135px',
-                render: function (data, type, row) {
-                    const total = Number(row.PrimerTrimestre || 0)
-                        + Number(row.SegundoTrimestre || 0)
-                        + Number(row.TercerTrimestre || 0)
-                        + Number(row.CuartoTrimestre || 0);
-                    const estado = total === 100
-                        ? 'completa'
-                        : (total > 100 ? 'excedida' : 'pendiente');
-                    return type === 'display'
-                        ? `<div class="programacion-total">
-                            <span class="total-badge ${estado}">${total} / 100</span>
-                            <div class="programacion-progress">
-                                <span class="${estado}" style="width:${Math.min(total, 100)}%"></span>
-                            </div>
-                            <small>${total === 100 ? 'Completa' : `Pendiente: ${Math.max(100 - total, 0)}`}</small>
-                        </div>`
-                        : total;
-                }
-            },
-            {
-                title: 'Estado',
-                data: 'CodigoEstado',
-                className: 'text-center',
-                width: '85px',
-                render: function (data) {
-                    if (window.poaPuedeEditar === false) {
-                        const activo = data === 'V';
-                        return activo ? 'Vigente' : 'Caduco';
-                    }
-                    const activo = data === 'V';
-                    return `<button class="btn-toggle-estado ${activo ? 'activo' : 'inactivo'}"
-                                    title="Cambiar estado">
-                        ${activo ? 'Vigente' : 'Caduco'}
-                    </button>`;
-                }
-            },
-            {
-                title: 'Acciones',
-                data: 'IdOperacion',
-                className: 'text-center',
-                width: '95px',
-                orderable: false,
-                searchable: false,
-                render: () => htmlAccionesPoa()
+        order: [[1, 'asc']],
+        initComplete: function () {
+            ocultarCargaTablaOperacion()
+            actualizarContadoresOperacion()
+            numerarFilasOperacion(this.api())
+            actualizarPaginacionOperacion(this.api())
+            if (typeof initOperacionListadoFiltros === 'function') {
+                initOperacionListadoFiltros()
             }
-        ],
-        rowCallback: function (row, data) {
-            const total = Number(data.PrimerTrimestre || 0)
-                + Number(data.SegundoTrimestre || 0)
-                + Number(data.TercerTrimestre || 0)
-                + Number(data.CuartoTrimestre || 0);
-            $(row)
-                .removeClass('programacion-completa programacion-pendiente')
-                .addClass(total === 100 ? 'programacion-completa' : 'programacion-pendiente');
         },
         drawCallback: function () {
-            agruparPorLlave(this.api());
+            numerarFilasOperacion(this.api())
+            actualizarContadoresOperacion()
+            actualizarPaginacionOperacion(this.api())
         },
-        initComplete: mostrarTablaOperacion
-    });
-});
+        ajax: {
+            method: 'POST',
+            dataType: 'json',
+            url: 'index.php?r=Planificacion/operacion/listar-todo',
+            dataSrc: 'data'
+        },
+        columns: [
+            {
+                data: null,
+                orderable: false,
+                searchable: false,
+                render: function (data, type, row) {
+                    if (type !== 'display') {
+                        return row.Descripcion
+                    }
+                    const estado = operacionEstadoMeta(row.CodigoEstado)
+                    const indicador = operacionEsc(row.IndicadorTipo) + ' ' + operacionEsc(row.IndicadorCodigo)
+                    return `
+                        <div class="card-row">
+                            <span class="row-num"></span>
+                            <div class="patient">
+                                <div class="avatar" style="background:${estado.colorAvatar}">${operacionEsc(row.Codigo)}</div>
+                                <div>
+                                    <p class="patient-name">${operacionEsc(row.Descripcion)} <span class="code-badge">${operacionEsc(row.TipoOperacionTexto)}</span></p>
+                                    <p class="patient-meta">${operacionEsc(row.Llave)} · ${operacionEsc(row.Unidad)}</p>
+                                    <p class="patient-meta">${indicador} · ${operacionEsc(row.IndicadorDescripcion)}</p>
+                                </div>
+                            </div>
+                            <div>
+                                ${renderEstadoDropdownOperacion(row.CodigoEstado)}
+                                ${operacionEditorTrimestre(row)}
+                            </div>
+                            <div class="actions">
+                                <button type="button" class="btn-action-new edit">✏ Editar</button>
+                                <button type="button" class="btn-action-new delete">🗑 Eliminar</button>
+                            </div>
+                        </div>`
+                }
+            },
+            {data: 'Codigo', visible: false},
+            {data: 'Descripcion', visible: false},
+            {data: 'Llave', visible: false},
+            {data: 'IndicadorDescripcion', visible: false},
+            {data: 'TipoOperacion', visible: false},
+            {data: 'CodigoEstado', visible: false},
+            {data: 'IdOperacion', visible: false, searchable: false}
+        ]
+    }
+    if (window.operacionContextoListo === false) {
+        delete opciones.ajax
+        opciones.data = []
+    }
+    dt_operacion = $('#tablaListaOperaciones').DataTable(opciones)
 
-function agruparPorLlave(api) {
-    $(api.table().body()).find('tr.programacion-group-row').remove();
-
-    const filas = api.rows({search: 'applied', order: 'applied'});
-    const datos = filas.data().toArray();
-    const nodos = filas.nodes().toArray();
-    let ultimaLlave = null;
-    const columnasVisibles = api.columns(':visible').count();
-
-    datos.forEach((item, indice) => {
-        if (item.IdLlavePresupuestaria === ultimaLlave) return;
-        ultimaLlave = item.IdLlavePresupuestaria;
-        $(nodos[indice]).before(`
-            <tr class="programacion-group-row">
-                <td colspan="${columnasVisibles}">
-                    <strong>${item.Llave || ''}</strong>
-                    <div class="operacion-group-detail">
-                        Programa: ${item.ProgramaCodigo || ''} - ${item.ProgramaDescripcion || ''}
-                        · Proyecto: ${item.ProyectoCodigo || ''} - ${item.ProyectoDescripcion || ''}
-                        · Actividad: ${item.ActividadCodigo || ''} - ${item.ActividadDescripcion || ''}
-                    </div>
-                </td>
-            </tr>
-        `);
-    });
-}
-
-function trimestre(numero, atributo, titulo) {
-    return {
-        title: titulo,
-        data: atributo,
-        className: 'text-center trimestre-cell',
-        width: '80px',
-        render: function (data, type, row) {
-            if (type !== 'display') return data;
-            return `<input type="number" min="0" step="1" readonly
-                class="form-control form-control-sm input-meta-operacion"
-                value="${Number(data || 0)}"
-                data-original="${Number(data || 0)}"
-                data-trimestre="${numero}"
-                data-idoperacion="${row.IdOperacion}"
-                ${window.poaPuedeEditar === false ? 'disabled' : ''}>`;
+    $(document).on('click', '#refreshTable', function () {
+        const btn = $(this)
+        btn.prop('disabled', true)
+        if (window.operacionContextoListo === false || !dt_operacion.ajax.url()) {
+            btn.prop('disabled', false)
+            return
         }
-    };
-}
+        mostrarCargaTablaOperacion()
+        dt_operacion.ajax.reload(function () {
+            btn.prop('disabled', false)
+            ocultarCargaTablaOperacion()
+        }, false)
+    })
 
-function mostrarTablaOperacion() {
-    $('#dticTableLoading').hide();
-    $('#dticTableContainer').fadeIn(180);
-}
-
-function mostrarErrorOperacion(xhr) {
-    const data = xhr.responseJSON || {};
-    MostrarMensaje(
-        'error',
-        GenerarMensajeError(data.message || 'No se pudo procesar la operación.'),
-        data.errors
-    );
-}
+    $(document).on('click', function () {
+        cerrarMenusEstadoOperacion()
+    })
+})

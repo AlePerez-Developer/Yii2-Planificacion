@@ -44,11 +44,6 @@ class LlavePresupuestariaController extends BaseController
                     [
                         'actions' => [],
                         'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
-                        'actions' => [],
-                        'allow' => true,
                         'roles' => ['@'],
                     ],
                 ],

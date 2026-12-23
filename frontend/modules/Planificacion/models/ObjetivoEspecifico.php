@@ -189,4 +189,9 @@ class ObjetivoEspecifico extends ActiveRecord
     {
         return $this->getPlanEstrategicoInstitucionalGestion();
     }
+
+    public function getOperaciones(): ActiveQuery
+    {
+        return $this->hasMany(Operacion::class, ['IdObjEspecifico' => 'IdObjEspecifico']);
+    }
 }

@@ -22,11 +22,6 @@ class IndicadorAperturaController extends Controller
                     [
                         'actions' => [],
                         'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
-                        'actions' => [],
-                        'allow' => true,
                         'roles' => ['@'],
                     ],
                 ],
@@ -45,11 +40,20 @@ class IndicadorAperturaController extends Controller
         $Data = array();
         if (\Yii::$app->request->isAjax && \Yii::$app->request->isPost && isset($_POST['indicador'])) {
             if ($_POST['indicador'] !== '0'){
+                $indicador = Yii::$app->request->post('indicador');
+                if (!is_scalar($indicador)) {
+                    return json_encode($Data);
+                }
                 $unidades = Unidad::find()->alias('U')->select([
                     'U.*',
                     'isnull(Ia.CodigoIndicadorApertura,0) as check', 'isnull(Ia.MetaObligatoria,0) as MetaObligatoria'
                 ])
-                    ->join('LEFT JOIN','IndicadoresAperturas Ia', 'Ia.Apertura = U.CodigoUnidad and Ia.Indicador = ' . $_POST['indicador'] )
+                    ->join(
+                        'LEFT JOIN',
+                        'IndicadoresAperturas Ia',
+                        'Ia.Apertura = U.CodigoUnidad AND Ia.Indicador = :indicador',
+                        [':indicador' => (string)$indicador]
+                    )
                     ->where(['U.CodigoEstado' => 'V'])->andWhere(['U.Ue' => '000'])
                     ->orderBy('U.Da')->asArray()->all();
                 foreach($unidades as  $unidad) {

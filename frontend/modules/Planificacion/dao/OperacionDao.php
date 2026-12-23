@@ -7,10 +7,10 @@ use common\models\Estado;
 
 class OperacionDao
 {
-    public static function verificarCodigo(
-        string $id,
+    public static function codigoDisponible(
+        string $idOperacion,
         string $idObjEspecifico,
-        string $idUnidadEjecutora,
+        string $idLlavePresupuestaria,
         string $idGestion,
         string $idEstadoPoa,
         string $codigo
@@ -18,13 +18,13 @@ class OperacionDao
         return !Operacion::find()
             ->where([
                 'IdObjEspecifico' => $idObjEspecifico,
-                'IdUnidadEjecutora' => $idUnidadEjecutora,
+                'IdLlavePresupuestaria' => $idLlavePresupuestaria,
                 'IdGestion' => $idGestion,
                 'IdEstadoPoa' => $idEstadoPoa,
                 'Codigo' => $codigo,
             ])
             ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->andWhere(['<>', 'IdOperacion', $id])
+            ->andWhere(['<>', 'IdOperacion', $idOperacion])
             ->exists();
     }
 }

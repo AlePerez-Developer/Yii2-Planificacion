@@ -2,7 +2,9 @@
 
 namespace common\models;
 
+use app\modules\Planificacion\models\Operacion;
 use Yii;
+use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
 
 class Estado extends ActiveRecord
@@ -19,6 +21,11 @@ class Estado extends ActiveRecord
     public static function getDb()
     {
         return Yii::$app->get('dbAcademica');
+    }
+
+    public function getOperaciones(): ActiveQuery
+    {
+        return $this->hasMany(Operacion::class, ['CodigoEstado' => 'CodigoEstado']);
     }
 
 }

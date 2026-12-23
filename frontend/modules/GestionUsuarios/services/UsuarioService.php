@@ -8,7 +8,6 @@ use app\modules\Planificacion\common\helpers\ResponseHelper;
 use common\models\Estado;
 use common\models\Persona;
 use common\models\seguridad\Usuario;
-use common\models\seguridad\UsuarioModulo;
 use common\models\seguridad\UsuarioModuloGestionEstadoPoaUnidad;
 use common\models\seguridad\UsuarioRol;
 use Yii;
@@ -85,7 +84,7 @@ class UsuarioService
             'CodigoUsuario' => trim($form->codigoUsuario),
             'Nick' => trim($form->nick),
             'TokenPortal' => trim($form->tokenPortal),
-            'UltimoAcceso' => trim($form->ultimoAcceso) !== '' ? trim($form->ultimoAcceso) : date('Y-m-d H:i:s'),
+            'UltimoAcceso' => trim($form->ultimoAcceso) !== '' ? trim($form->ultimoAcceso) : date('d/m/Y H:i:s'),
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
         ]);
 
@@ -138,11 +137,7 @@ class UsuarioService
     {
         $modelo = $this->obtenerModeloValidado($id);
 
-        $enUso = UsuarioModulo::find()
-            ->where(['IdUsuario' => $id])
-            ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->exists()
-            || UsuarioRol::find()
+        $enUso = UsuarioRol::find()
                 ->where(['IdUsuario' => $id])
                 ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
                 ->exists()
@@ -154,7 +149,7 @@ class UsuarioService
         if ($enUso) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_EN_USO'],
-                'El usuario tiene módulos, roles o permisos de entorno asignados.',
+                'El usuario tiene roles o permisos de entorno asignados.',
                 409
             );
         }

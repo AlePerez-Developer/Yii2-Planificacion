@@ -3,6 +3,7 @@
 namespace common\models\seguridad;
 
 use app\modules\Planificacion\models\Da;
+use app\modules\Planificacion\models\Operacion;
 use app\modules\Planificacion\models\PlanEstrategicoInstitucional;
 use app\modules\Planificacion\models\PlanEstrategicoInstitucionalGestion;
 use app\modules\Planificacion\models\UnidadEjecutora;
@@ -28,7 +29,6 @@ use yii\web\IdentityInterface;
  *
  * @property Persona $persona
  * @property Estado $codigoEstado
- * @property UsuarioModulo[] $usuarioModulos
  * @property UsuarioRol[] $usuarioRoles
  * @property Rol[] $roles
  * @property UsuarioContextoActivo $usuarioContextoActivo
@@ -133,17 +133,6 @@ class Usuario extends ActiveRecord implements IdentityInterface
     }
 
     /**
-     * Gets a query for [[UsuarioModulo]].
-     *
-     * @return ActiveQuery
-     * @noinspection PhpUnused
-     */
-    public function getUsuarioModulos(): ActiveQuery
-    {
-        return $this->hasMany(UsuarioModulo::class, ['IdUsuario' => 'IdUsuario']);
-    }
-
-    /**
      * Gets a query for [[UsuarioRoles]].
      *
      * @return ActiveQuery
@@ -190,13 +179,17 @@ class Usuario extends ActiveRecord implements IdentityInterface
     public function getModulosPermitidos(): array
     {
         return Modulo::find()->alias('m')
-            ->innerJoin(['um' => UsuarioModulo::tableName()], 'um.IdModulo = m.IdModulo')
+            ->innerJoin(
+                ['ent' => UsuarioModuloGestionEstadoPoaUnidad::tableName()],
+                'ent.IdModulo = m.IdModulo'
+            )
             ->where([
-                'um.IdUsuario' => $this->IdUsuario,
-                'um.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'ent.IdUsuario' => $this->IdUsuario,
+                'ent.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'm.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'm.Visible' => true,
             ])
+            ->distinct()
             ->orderBy(['m.Orden' => SORT_ASC])
             ->all();
     }
@@ -303,6 +296,29 @@ class Usuario extends ActiveRecord implements IdentityInterface
         return $query->asArray()->all();
     }
 
+    public function tieneAsignadoModuloRuta(string $marca): bool
+    {
+        $marca = trim($marca);
+        if ($marca === '') {
+            return false;
+        }
+
+        return UsuarioModuloGestionEstadoPoaUnidad::find()
+            ->alias('um')
+            ->innerJoin(['m' => Modulo::tableName()], 'm.IdModulo = um.IdModulo')
+            ->where([
+                'um.IdUsuario' => $this->IdUsuario,
+                'um.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'm.CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
+            ->andWhere(['or',
+                ['m.RoutePrefix' => $marca],
+                ['m.Codigo' => $marca],
+                ['like', 'm.DashboardRoute', $marca . '/'],
+            ])
+            ->exists();
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -351,5 +367,10 @@ class Usuario extends ActiveRecord implements IdentityInterface
         return self::find()
             ->where(['TokenPortal' => $cu])
             ->one();
+    }
+
+    public function getOperaciones(): ActiveQuery
+    {
+        return $this->hasMany(Operacion::class, ['IdUsuario' => 'IdUsuario']);
     }
 }

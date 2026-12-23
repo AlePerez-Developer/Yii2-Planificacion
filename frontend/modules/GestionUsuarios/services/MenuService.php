@@ -21,7 +21,6 @@ class MenuService
                 'm.Nombre',
                 'm.Ruta',
                 'm.Icono',
-                'm.CodigoPermiso',
                 'm.CodigoEstado',
                 'ModuloNombre' => 'mo.Nombre',
                 'ModuloCodigo' => 'mo.Codigo',
@@ -41,9 +40,8 @@ class MenuService
         $modelo = new Menu([
             'IdModulo' => trim($form->idModulo),
             'Nombre' => trim($form->nombre),
-            'Ruta' => trim($form->ruta) !== '' ? trim($form->ruta) : null,
+            'Ruta' => trim($form->ruta),
             'Icono' => trim($form->icono),
-            'CodigoPermiso' => trim($form->codigoPermiso) !== '' ? mb_strtoupper(trim($form->codigoPermiso), 'UTF-8') : null,
             'CodigoEstado' => Estado::ESTADO_VIGENTE,
             'IdUsuario' => Yii::$app->user->identity->IdUsuario ?? null,
         ]);
@@ -57,9 +55,8 @@ class MenuService
 
         $modelo->IdModulo = trim($form->idModulo);
         $modelo->Nombre = trim($form->nombre);
-        $modelo->Ruta = trim($form->ruta) !== '' ? trim($form->ruta) : null;
+        $modelo->Ruta = trim($form->ruta);
         $modelo->Icono = trim($form->icono);
-        $modelo->CodigoPermiso = trim($form->codigoPermiso) !== '' ? mb_strtoupper(trim($form->codigoPermiso), 'UTF-8') : null;
 
         return $this->validarProcesarModelo($modelo);
     }
@@ -112,7 +109,6 @@ class MenuService
                 'Nombre',
                 'Ruta',
                 'Icono',
-                'CodigoPermiso',
                 'CodigoEstado',
             ]),
         ];

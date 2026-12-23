@@ -12,7 +12,7 @@ use common\models\Estado;
 use common\models\seguridad\EstadosPoa;
 use common\models\seguridad\Modulo;
 use common\models\seguridad\Usuario;
-use common\models\seguridad\UsuarioModulo;
+use common\models\seguridad\UsuarioModuloGestionEstadoPoaUnidad;
 use common\models\seguridad\UsuarioUnidadGestionEstado;
 use Yii;
 use yii\db\Expression;
@@ -95,8 +95,9 @@ class UsuarioSeguridadService
     public function obtener(string $id): array
     {
         $modelo = $this->obtenerModelo($id);
-        $modulos = UsuarioModulo::find()
+        $modulos = UsuarioModuloGestionEstadoPoaUnidad::find()
             ->select('IdModulo')
+            ->distinct()
             ->where(['IdUsuario' => $id, 'CodigoEstado' => Estado::ESTADO_VIGENTE])
             ->column();
 
@@ -123,32 +124,11 @@ class UsuarioSeguridadService
     public function guardarModulos(string $id, array $modulos): array
     {
         $this->obtenerModelo($id);
-        $usuarioRegistra = Yii::$app->user->id;
-        UsuarioModulo::updateAll(
-            ['CodigoEstado' => Estado::ESTADO_ELIMINADO],
-            ['IdUsuario' => $id]
+        throw new ValidationException(
+            Yii::$app->params['ERROR_ENVIO_DATOS'],
+            'La asignación de módulos se registra en Gestión de usuarios, en Asignar Permisos Entorno.',
+            400
         );
-        foreach ($modulos as $idModulo) {
-            $idModulo = (string)$idModulo;
-            if ($idModulo === '') {
-                continue;
-            }
-            $existente = UsuarioModulo::findOne(['IdUsuario' => $id, 'IdModulo' => $idModulo]);
-            if ($existente) {
-                $existente->CodigoEstado = Estado::ESTADO_VIGENTE;
-                $existente->Usuario = $usuarioRegistra;
-                $this->guardarUsuarioModulo($existente);
-                continue;
-            }
-            $nuevo = new UsuarioModulo([
-                'IdUsuario' => $id,
-                'IdModulo' => $idModulo,
-                'CodigoEstado' => Estado::ESTADO_VIGENTE,
-                'Usuario' => $usuarioRegistra,
-            ]);
-            $this->guardarUsuarioModulo($nuevo);
-        }
-        return ResponseHelper::success(true, 'Módulos actualizados.');
     }
 
     public function listarAsignaciones(string $id): array
@@ -261,14 +241,4 @@ class UsuarioSeguridadService
         }
     }
 
-    private function guardarUsuarioModulo(UsuarioModulo $modelo): void
-    {
-        if (!$modelo->save()) {
-            throw new ValidationException(
-                Yii::$app->params['ERROR_ENVIO_DATOS'],
-                $modelo->getErrors(),
-                400
-            );
-        }
-    }
 }

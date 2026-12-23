@@ -37,11 +37,6 @@ class ObjEstrategicoController extends BaseController
                 'only' => [],
                 'rules' => [
                     [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
                         'actions' => [
                             'index','listar-todo','verificar-codigo','guardar', 'actualizar', 'eliminar','cambiar-estado','buscar',
                             'listar-areas-estrategicas','listar-politicas-estrategicas','listar-obj-estrategicos-s2','reporte'

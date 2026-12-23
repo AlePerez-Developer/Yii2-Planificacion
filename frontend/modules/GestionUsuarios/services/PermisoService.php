@@ -24,7 +24,7 @@ class PermisoService
 
     public function guardar(PermisoForm $form): array
     {
-        $codigo = mb_strtoupper(trim($form->codigoPermiso), 'UTF-8');
+        $codigo = mb_strtolower(trim($form->codigoPermiso), 'UTF-8');
         if (!$this->verificarCodigo('00000000-0000-0000-0000-000000000000', $codigo)) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_EXISTE'],
@@ -46,7 +46,7 @@ class PermisoService
     public function actualizar(string $id, PermisoForm $form): array
     {
         $modelo = $this->obtenerModeloValidado($id);
-        $codigo = mb_strtoupper(trim($form->codigoPermiso), 'UTF-8');
+        $codigo = mb_strtolower(trim($form->codigoPermiso), 'UTF-8');
 
         if (!$this->verificarCodigo($id, $codigo)) {
             throw new ValidationException(
@@ -111,7 +111,7 @@ class PermisoService
     public function verificarCodigo(string $id, string $codigo): bool
     {
         return !Permiso::find()
-            ->where(['CodigoPermiso' => mb_strtoupper(trim($codigo), 'UTF-8')])
+            ->where(['CodigoPermiso' => mb_strtolower(trim($codigo), 'UTF-8')])
             ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->andWhere(['!=', 'IdPermiso', $id])
             ->exists();

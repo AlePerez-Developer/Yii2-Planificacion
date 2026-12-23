@@ -2,6 +2,7 @@
 namespace app\modules\Planificacion\controllers;
 
 use app\modules\Planificacion\dao\UnidadesSoaDao;
+use app\modules\Planificacion\formModels\UnidadSoaForm;
 use app\modules\Planificacion\models\UnidadSoa;
 use yii\filters\AccessControl;
 use yii\filters\VerbFilter;
@@ -17,11 +18,6 @@ class UnidadesSoaController extends Controller
                 'class' => AccessControl::className(),
                 'only' => [],
                 'rules' => [
-                    [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
                     [
                         'actions' => [],
                         'allow' => true,
@@ -95,12 +91,14 @@ class UnidadesSoaController extends Controller
     public function actionGuardarUnidad()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["nombreunidad"]) && isset($_POST["nombrecorto"]) && isset($_POST["unidadpadre"])){
+            $form = new UnidadSoaForm(['scenario' => 'guardar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
                 $unidad = new UnidadSoa();
-                $unidad->CodigoUnidad =  UnidadesSoaDao::GenerarCodigoUnidad();
-                $unidad->NombreUnidad = strtoupper(trim($_POST["nombreunidad"]));
-                $unidad->NombreCorto = strtoupper(trim($_POST["nombrecorto"]));
-                $unidad->CodigoUnidadPadre = strtoupper(trim($_POST["unidadpadre"]));
+                $unidad->CodigoUnidad = UnidadesSoaDao::GenerarCodigoUnidad();
+                $unidad->NombreUnidad = strtoupper($form->nombreunidad);
+                $unidad->NombreCorto = strtoupper($form->nombrecorto);
+                $unidad->CodigoUnidadPadre = strtoupper($form->unidadpadre);
                 $unidad->CodigoEstado = 'V';
                 $unidad->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
                 if ($unidad->validate()){
@@ -129,8 +127,10 @@ class UnidadesSoaController extends Controller
     public function actionCambiarEstadoUnidad()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigounidad"])) {
-                $unidad = UnidadSoa::findOne($_POST["codigounidad"]);
+            $form = new UnidadSoaForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $unidad = UnidadSoa::findOne($form->codigounidad);
                 if ($unidad){
                     if ($unidad->CodigoEstado == "V") {
                         $unidad->CodigoEstado = "C";
@@ -157,8 +157,10 @@ class UnidadesSoaController extends Controller
     public function actionEliminarUnidad()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigounidad"]) && $_POST["codigounidad"] != "") {
-                $unidad = UnidadSoa::findOne($_POST["codigounidad"]);
+            $form = new UnidadSoaForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $unidad = UnidadSoa::findOne($form->codigounidad);
                 if ($unidad){
                     if (!$unidad->enUso()) {
                         $unidad->CodigoEstado = 'E';
@@ -184,8 +186,10 @@ class UnidadesSoaController extends Controller
     public function actionBuscarUnidad()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigounidad"]) && $_POST["codigounidad"] != "") {
-                $unidad = UnidadSoa::findOne($_POST["codigounidad"]);
+            $form = new UnidadSoaForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $unidad = UnidadSoa::findOne($form->codigounidad);
                 if ($unidad){
                     return json_encode($unidad->getAttributes(array('CodigoUnidad','NombreUnidad','NombreCorto','CodigoUnidadPadre')));
                 } else {
@@ -202,12 +206,14 @@ class UnidadesSoaController extends Controller
     public function actionActualizarUnidad()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigounidad"]) && isset($_POST["unidadpadre"]) && isset($_POST["nombreunidad"]) && isset($_POST["nombrecorto"])){
-                $unidad = UnidadSoa::findOne($_POST["codigounidad"]);
+            $form = new UnidadSoaForm(['scenario' => 'actualizar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $unidad = UnidadSoa::findOne($form->codigounidad);
                 if ($unidad){
-                    $unidad->NombreUnidad = strtoupper(trim($_POST["nombreunidad"]));
-                    $unidad->NombreCorto = strtoupper(trim($_POST["nombrecorto"]));
-                    $unidad->CodigoUnidadPadre = strtoupper(trim($_POST["unidadpadre"]));
+                    $unidad->NombreUnidad = strtoupper($form->nombreunidad);
+                    $unidad->NombreCorto = strtoupper($form->nombrecorto);
+                    $unidad->CodigoUnidadPadre = strtoupper($form->unidadpadre);
                     if ($unidad->validate()){
                         if (!$unidad->exist()){
                             if ($unidad->update() !== false) {

@@ -2,6 +2,7 @@
 
 namespace common\models\seguridad;
 
+use app\modules\Planificacion\models\Operacion;
 use common\models\Estado;
 use yii\db\ActiveQuery;
 use yii\db\ActiveRecord;
@@ -138,5 +139,10 @@ class EstadosPoa extends ActiveRecord
     public function getCodigoEstado(): ActiveQuery
     {
         return $this->hasOne(Estado::class, ['CodigoEstado' => 'CodigoEstado']);
+    }
+
+    public function getOperaciones(): ActiveQuery
+    {
+        return $this->hasMany(Operacion::class, ['IdEstadoPoa' => 'IdEstadoPoa']);
     }
 }

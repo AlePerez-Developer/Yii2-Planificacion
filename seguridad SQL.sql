@@ -53,7 +53,6 @@ create table seguridad.Menus
   Nombre varchar(500) not null,
   Ruta varchar(500) null,
   Icono varchar(50) not null,
-  CodigoPermiso varchar(50) null,
   CodigoEstado      char(1)      not null,
   FechaHoraRegistro datetime     not null default getdate(),
   IdUsuario         uniqueidentifier not null,
@@ -161,6 +160,14 @@ create table seguridad.UsuarioContextoActivo
   foreign key (CodigoEstado) references cat.Estados(CodigoEstado),
   foreign key (Usuario) references seguridad.Usuarios(IdUsuario)  
 )
+
+create unique index UX_Permisos_CodigoPermiso
+  on seguridad.Permisos (CodigoPermiso)
+  where CodigoEstado <> 'E';
+
+create unique index UX_Menus_Modulo_Ruta
+  on seguridad.Menus (IdModulo, Ruta)
+  where Ruta is not null and CodigoEstado <> 'E';
 
 
 

@@ -12,6 +12,7 @@ use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
 
 use Yii;
 
+use yii\filters\AccessControl;
 use yii\web\Controller;
 use yii\web\Response;
 
@@ -21,6 +22,18 @@ use yii\web\Response;
  */
 class ProgramarIndicadorController extends Controller
 {
+    public function behaviors(): array
+    {
+        return [
+            'access' => [
+                'class' => AccessControl::class,
+                'rules' => [
+                    ['allow' => true, 'roles' => ['@']],
+                ],
+            ],
+        ];
+    }
+
     public function actionIndex()
     {
         return $this->render('Programar');
@@ -114,7 +127,14 @@ class ProgramarIndicadorController extends Controller
         }
 
         $model = new ProgramacionIndicadorGestion();
-        $model->attributes = $_POST;
+        $model->IdIndicadorEstrategico = (string)Yii::$app->request->post('IdIndicadorEstrategico', '');
+        $model->IdGestion = (string)Yii::$app->request->post('IdGestion', '');
+        $model->IdLlavePresupuestaria = (string)Yii::$app->request->post('IdLlavePresupuestaria', '');
+        $model->CodigoUsuario = (string)Yii::$app->user->identity->CodigoUsuario;
+        $meta = Yii::$app->request->post('MetaProgramada');
+        if ($meta !== null && $meta !== '') {
+            $model->MetaProgramada = (int)$meta;
+        }
 
         if($model->save()){
             return ['success'=>true];

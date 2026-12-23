@@ -8,7 +8,6 @@ use app\modules\Planificacion\common\helpers\ResponseHelper;
 use common\models\Estado;
 use common\models\seguridad\Menu;
 use common\models\seguridad\Modulo;
-use common\models\seguridad\UsuarioModulo;
 use common\models\seguridad\UsuarioModuloGestionEstadoPoaUnidad;
 use Yii;
 
@@ -122,10 +121,6 @@ class ModuloService
             ->where(['IdModulo' => $id])
             ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
             ->exists()
-            || UsuarioModulo::find()
-                ->where(['IdModulo' => $id])
-                ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-                ->exists()
             || UsuarioModuloGestionEstadoPoaUnidad::find()
                 ->where(['IdModulo' => $id])
                 ->andWhere(['!=', 'CodigoEstado', Estado::ESTADO_ELIMINADO])

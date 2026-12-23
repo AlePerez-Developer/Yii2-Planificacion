@@ -7,6 +7,7 @@ use app\modules\Planificacion\dao\UnidadesSoaDao;
 use app\modules\Planificacion\models\Cargo;
 use common\models\SectorTrabajo;
 use app\modules\Planificacion\models\UnidadSoa;
+use app\modules\Planificacion\formModels\UnidadCargoForm;
 use app\modules\Planificacion\models\UnidadCargo;
 
 use yii\base\BaseObject;
@@ -24,11 +25,6 @@ class UnidadesCargosController extends Controller
                 'class' => AccessControl::className(),
                 'only' => [],
                 'rules' => [
-                    [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
                     [
                         'actions' => [],
                         'allow' => true,
@@ -126,10 +122,12 @@ class UnidadesCargosController extends Controller
     public function actionGuardarUnidadCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["unidad"]) && isset($_POST["cargo"])){
+            $form = new UnidadCargoForm(['scenario' => 'guardar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
                 $unidadcargo = new UnidadCargo();
-                $unidadcargo->Unidad = strtoupper(trim($_POST["unidad"]));
-                $unidadcargo->Cargo = strtoupper(trim($_POST["cargo"]));
+                $unidadcargo->Unidad = strtoupper($form->unidad);
+                $unidadcargo->Cargo = strtoupper($form->cargo);
                 $unidadcargo->CodigoEstado = 'V';
                 $unidadcargo->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
                 if ($unidadcargo->validate()){
@@ -158,8 +156,10 @@ class UnidadesCargosController extends Controller
     public function actionCambiarEstadoUnidadCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigocargo"]) && isset($_POST["codigounidad"])) {
-                $data = UnidadCargo::find()->where(['Unidad' => $_POST["codigounidad"], 'Cargo' => $_POST["codigocargo"] ])->one();
+            $form = new UnidadCargoForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $data = UnidadCargo::find()->where(['Unidad' => strtoupper($form->codigounidad), 'Cargo' => strtoupper($form->codigocargo)])->one();
                 if ($data){
                     if ($data->CodigoEstado == "V") {
                         $data->CodigoEstado = "C";
@@ -185,8 +185,10 @@ class UnidadesCargosController extends Controller
     public function actionEliminarUnidadCargo()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigocargo"]) && isset($_POST["codigounidad"])) {
-                $data = UnidadCargo::find()->where(['Unidad' => $_POST["codigounidad"], 'Cargo' => $_POST["codigocargo"] ])->one();
+            $form = new UnidadCargoForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $data = UnidadCargo::find()->where(['Unidad' => strtoupper($form->codigounidad), 'Cargo' => strtoupper($form->codigocargo)])->one();
                 if ($data){
                     if (!$data->isUsed()) {
                         $data->CodigoEstado = 'E';

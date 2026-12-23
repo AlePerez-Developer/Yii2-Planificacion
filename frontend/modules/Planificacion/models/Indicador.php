@@ -152,4 +152,9 @@ class Indicador extends ActiveRecord
     {
         return $this->getIndicadorPresupuestario();
     }
+
+    public function getOperaciones(): ActiveQuery
+    {
+        return $this->hasMany(Operacion::class, ['IdIndicador' => 'IdIndicador']);
+    }
 }

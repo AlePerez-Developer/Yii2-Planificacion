@@ -42,6 +42,7 @@ class Permiso extends ActiveRecord
             [['FechaHoraRegistro'], 'safe'],
             [['Descripcion'], 'string', 'max' => 500],
             [['CodigoPermiso'], 'string', 'max' => 50],
+            [['CodigoPermiso'], 'unique'],
             [['CodigoEstado'], 'string', 'max' => 1],
             [['IdPermiso'], 'unique'],
             [['CodigoEstado'], 'exist', 'skipOnError' => true, 'targetClass' => Estado::class, 'targetAttribute' => ['CodigoEstado' => 'CodigoEstado']],

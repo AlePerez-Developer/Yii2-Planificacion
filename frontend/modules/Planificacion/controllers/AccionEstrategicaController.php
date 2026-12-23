@@ -38,11 +38,6 @@ class AccionEstrategicaController extends BaseController
                     [
                         'actions' => [],
                         'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
-                        'actions' => [],
-                        'allow' => true,
                         'roles' => ['@'],
                     ],
                 ],

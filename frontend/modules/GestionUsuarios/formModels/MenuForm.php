@@ -10,16 +10,15 @@ class MenuForm extends Model
     public string $nombre = '';
     public string $ruta = '';
     public string $icono = 'fas fa-circle';
-    public string $codigoPermiso = '';
 
     public function rules(): array
     {
         return [
-            [['idModulo', 'nombre', 'icono'], 'required'],
-            [['idModulo', 'nombre', 'ruta', 'icono', 'codigoPermiso'], 'trim'],
+            [['idModulo', 'nombre', 'ruta', 'icono'], 'required'],
+            [['idModulo', 'nombre', 'ruta', 'icono'], 'trim'],
             [['idModulo'], 'string', 'max' => 36],
             [['nombre', 'ruta'], 'string', 'max' => 500],
-            [['icono', 'codigoPermiso'], 'string', 'max' => 50],
+            [['icono'], 'string', 'max' => 50],
         ];
     }
 }

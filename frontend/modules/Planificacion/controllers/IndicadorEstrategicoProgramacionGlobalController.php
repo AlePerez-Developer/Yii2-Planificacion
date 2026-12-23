@@ -36,11 +36,6 @@ class IndicadorEstrategicoProgramacionGlobalController extends BaseController
                     [
                         'actions' => [],
                         'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
-                        'actions' => [],
-                        'allow' => true,
                         'roles' => ['@'],
                         'matchCallback' => function () {
                             Yii::$app->contexto->validarPeiActivo();

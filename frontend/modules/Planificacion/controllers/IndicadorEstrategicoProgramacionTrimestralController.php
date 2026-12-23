@@ -46,11 +46,6 @@ class IndicadorEstrategicoProgramacionTrimestralController extends BaseControlle
                 'only' => [],
                 'rules' => [
                     [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
-                    [
                         'actions' => [
                             'index',
                             'listar-indicadores',

@@ -2,6 +2,7 @@
 namespace app\modules\Planificacion\controllers;
 
 use app\modules\Planificacion\dao\AperturaProgramaticaDao;
+use app\modules\Planificacion\formModels\AperturaProgramaticaForm;
 use app\modules\Planificacion\models\AperturaProgramatica;
 use app\modules\Planificacion\models\Actividad;
 use app\modules\Planificacion\models\Programa;
@@ -21,11 +22,6 @@ class AperturaProgramaticaController extends Controller
                 'class' => AccessControl::className(),
                 'only' => [],
                 'rules' => [
-                    [
-                        'actions' => [],
-                        'allow' => true,
-                        'roles' => ['?'],
-                    ],
                     [
                         'actions' => [],
                         'allow' => true,
@@ -93,16 +89,17 @@ class AperturaProgramaticaController extends Controller
     public function actionGuardarAperturaProgramatica()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["unidad"]) && isset($_POST["programa"]) && isset($_POST["proyecto"])&& isset($_POST["actividad"]) &&
-                isset($_POST["organizacional"]) && isset($_POST["descripcion"])){
+            $form = new AperturaProgramaticaForm(['scenario' => 'guardar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
                 $apertura = new AperturaProgramatica();
                 $apertura->CodigoAperturaProgramatica = AperturaProgramaticaDao::GenerarCodigoAperturaProgramatica();
-                $apertura->Unidad = $_POST["unidad"];
-                $apertura->Programa = $_POST["programa"];
-                $apertura->Proyecto = $_POST["proyecto"];
-                $apertura->Actividad = $_POST["actividad"];
-                $apertura->Descripcion =  mb_strtoupper(trim($_POST["descripcion"]),'utf-8');
-                $apertura->Organizacional =  $_POST["organizacional"];
+                $apertura->Unidad = $form->unidad;
+                $apertura->Programa = $form->programa;
+                $apertura->Proyecto = $form->proyecto;
+                $apertura->Actividad = $form->actividad;
+                $apertura->Descripcion = mb_strtoupper($form->descripcion, 'utf-8');
+                $apertura->Organizacional = $form->organizacional;
                 $apertura->CodigoEstado = 'V';
                 $apertura->CodigoUsuario = 'BGC';//Yii::$app->user->identity->CodigoUsuario;
                 if ($apertura->validate()){
@@ -130,8 +127,10 @@ class AperturaProgramaticaController extends Controller
     public function actionCambiarEstadoAperturaProgramatica()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoAperturaProgramatica"])) {
-                $apertura = AperturaProgramatica::findOne($_POST["codigoAperturaProgramatica"]);
+            $form = new AperturaProgramaticaForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $apertura = AperturaProgramatica::findOne($form->codigoAperturaProgramatica);
                 if ($apertura){
                     if ($apertura->CodigoEstado == "V") {
                         $apertura->CodigoEstado = "C";
@@ -157,8 +156,10 @@ class AperturaProgramaticaController extends Controller
     public function actionEliminarAperturaProgramatica()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoAperturaProgramatica"]) && $_POST["codigoAperturaProgramatica"] != "") {
-                $apertura = AperturaProgramatica::findOne($_POST["codigoAperturaProgramatica"]);
+            $form = new AperturaProgramaticaForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $apertura = AperturaProgramatica::findOne($form->codigoAperturaProgramatica);
                 if ($apertura){
                     if (!$apertura->enUso()) {
                         $apertura->CodigoEstado = 'E';
@@ -184,8 +185,10 @@ class AperturaProgramaticaController extends Controller
     public function actionBuscarAperturaProgramatica()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoAperturaProgramatica"]) && $_POST["codigoAperturaProgramatica"] != "") {
-                $apertura = AperturaProgramatica::findOne($_POST["codigoAperturaProgramatica"]);
+            $form = new AperturaProgramaticaForm(['scenario' => 'identidad']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $apertura = AperturaProgramatica::findOne($form->codigoAperturaProgramatica);
                 if ($apertura){
                     return json_encode($apertura->getAttributes(array('CodigoAperturaProgramatica','Unidad','Programa','Proyecto','Actividad','Descripcion','Organizacional')));
                 } else {
@@ -202,17 +205,17 @@ class AperturaProgramaticaController extends Controller
     public function actionActualizarAperturaProgramatica()
     {
         if (Yii::$app->request->isAjax && Yii::$app->request->isPost) {
-            if (isset($_POST["codigoAperturaProgramatica"]) && ($_POST["codigoAperturaProgramatica"] != "") &&
-                isset($_POST["unidad"]) && isset($_POST["programa"]) && isset($_POST["proyecto"])&& isset($_POST["actividad"]) &&
-                isset($_POST["organizacional"]) && isset($_POST["descripcion"])){
-                $apertura = AperturaProgramatica::findOne($_POST["codigoAperturaProgramatica"]);
+            $form = new AperturaProgramaticaForm(['scenario' => 'actualizar']);
+            $form->load(Yii::$app->request->post(), '');
+            if ($form->validate()) {
+                $apertura = AperturaProgramatica::findOne($form->codigoAperturaProgramatica);
                 if ($apertura){
-                    $apertura->Unidad = $_POST["unidad"];
-                    $apertura->Programa = $_POST["programa"];
-                    $apertura->Proyecto = $_POST["proyecto"];
-                    $apertura->Actividad = $_POST["actividad"];
-                    $apertura->Descripcion =  mb_strtoupper(trim($_POST["descripcion"]),'utf-8');
-                    $apertura->Organizacional =  $_POST["organizacional"];
+                    $apertura->Unidad = $form->unidad;
+                    $apertura->Programa = $form->programa;
+                    $apertura->Proyecto = $form->proyecto;
+                    $apertura->Actividad = $form->actividad;
+                    $apertura->Descripcion = mb_strtoupper($form->descripcion, 'utf-8');
+                    $apertura->Organizacional = $form->organizacional;
                     if ($apertura->validate()){
                         if (!$apertura->exist()){
                             if ($apertura->update()) {

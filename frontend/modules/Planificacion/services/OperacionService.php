@@ -7,115 +7,41 @@ use app\modules\Planificacion\common\helpers\PoaEdicionHelper;
 use app\modules\Planificacion\common\helpers\ResponseHelper;
 use app\modules\Planificacion\dao\OperacionDao;
 use app\modules\Planificacion\formModels\OperacionForm;
+use app\modules\Planificacion\formModels\OperacionTrimestreForm;
+use app\modules\Planificacion\models\AsignacionIndicadorProgramaProyectoActividad;
+use app\modules\Planificacion\models\Actividad;
+use app\modules\Planificacion\models\Da;
 use app\modules\Planificacion\models\Indicador;
 use app\modules\Planificacion\models\IndicadorEstrategico;
-use app\modules\Planificacion\models\IndicadorPoa;
+use app\modules\Planificacion\models\IndicadorPresupuestario;
 use app\modules\Planificacion\models\LlavePresupuestaria;
 use app\modules\Planificacion\models\ObjetivoEspecifico;
 use app\modules\Planificacion\models\Operacion;
-use app\modules\Planificacion\models\Actividad;
-use app\modules\Planificacion\models\Da;
 use app\modules\Planificacion\models\Programa;
-use app\modules\Planificacion\models\ProgramacionIndicadorGestion;
-use app\modules\Planificacion\models\ProgramacionIndicadorPoaGestion;
-use app\modules\Planificacion\models\ProgramacionIndicadorPoaTrimestre;
-use app\modules\Planificacion\models\ProgramacionIndicadorTrimestre;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaGestion;
+use app\modules\Planificacion\models\ProgramacionIndicadorMetaLlave;
 use app\modules\Planificacion\models\Proyecto;
 use app\modules\Planificacion\models\UnidadEjecutora;
 use common\models\Estado;
 use Yii;
+use yii\db\ActiveQuery;
 use yii\db\Expression;
 
 class OperacionService
 {
-    private const CAMPOS_TRIMESTRE = [
-        1 => 'PrimerTrimestre',
-        2 => 'SegundoTrimestre',
-        3 => 'TercerTrimestre',
-        4 => 'CuartoTrimestre',
-    ];
-
-    public function listarTodo(
-        string $idUnidadEjecutora,
-        string $idGestion,
-        string $idEstadoPoa
-    ): array {
-        $data = Operacion::listAll($idUnidadEjecutora, $idGestion, $idEstadoPoa)
+    public function listarTodo(UnidadEjecutora $unidad, string $idGestion, string $idEstadoPoa): array
+    {
+        $data = Operacion::listAll($unidad, $idGestion, $idEstadoPoa)
             ->orderBy(['LP.Llave' => SORT_ASC, 'O.Codigo' => SORT_ASC])
             ->asArray()
             ->all();
 
-        return ResponseHelper::success($data, 'Operaciones POA obtenidas.');
+        return ResponseHelper::success($data, 'Operaciones obtenidas.');
     }
 
-    public function listarIndicadoresProgramados(
-        string $idUnidadEjecutora,
-        string $idGestion,
-        string $idEstadoPoa,
-        string $idLlavePresupuestaria,
-        string $tipoIndicador
-    ): array {
-        if ($idLlavePresupuestaria === '') {
-            return ResponseHelper::success([]);
-        }
-
-        $this->asegurarLlaveDeUnidad($idLlavePresupuestaria, $idUnidadEjecutora);
-
-        $usados = $this->indicadoresUsados(
-            $idUnidadEjecutora,
-            $idGestion,
-            $idEstadoPoa
-        );
-
-        $data = $tipoIndicador === 'poa'
-            ? $this->indicadoresPoaProgramados($idLlavePresupuestaria, $idGestion)
-            : $this->indicadoresEstrategicosProgramados($idLlavePresupuestaria, $idGestion);
-
-        foreach ($data as &$indicador) {
-            $indicador['usado'] = in_array($indicador['id'], $usados, true) ? 1 : 0;
-            $indicador['tipoIndicador'] = $tipoIndicador === 'poa' ? 'POA' : 'Estratégico';
-        }
-        unset($indicador);
-
-        usort($data, static fn(array $a, array $b): int => [
-            (int)$a['usado'],
-            (int)$a['codigo'],
-        ] <=> [
-            (int)$b['usado'],
-            (int)$b['codigo'],
-        ]);
-
-        return ResponseHelper::success($data);
-    }
-
-    public function listarLlaves(string $idUnidadEjecutora, string $idGestion): array
+    public function listarLlaves(UnidadEjecutora $unidad, string $idGestion): array
     {
-        $idsPoa = ProgramacionIndicadorPoaGestion::find()->alias('PG')
-            ->select('PG.IdLlavePresupuestaria')
-            ->innerJoin(['LP' => LlavePresupuestaria::tableName()], 'LP.IdLlavePresupuestaria = PG.IdLlavePresupuestaria')
-            ->where([
-                'PG.IdGestion' => $idGestion,
-                'LP.IdUnidadEjecutora' => $idUnidadEjecutora,
-                'LP.CodigoEstado' => Estado::ESTADO_VIGENTE,
-            ])
-            ->column();
-
-        $idsEstrategicos = ProgramacionIndicadorGestion::find()->alias('PG')
-            ->select('PG.IdLlavePresupuestaria')
-            ->innerJoin(['LP' => LlavePresupuestaria::tableName()], 'LP.IdLlavePresupuestaria = PG.IdLlavePresupuestaria')
-            ->where([
-                'PG.IdGestion' => $idGestion,
-                'LP.IdUnidadEjecutora' => $idUnidadEjecutora,
-                'LP.CodigoEstado' => Estado::ESTADO_VIGENTE,
-            ])
-            ->column();
-
-        $ids = array_values(array_unique(array_merge($idsPoa, $idsEstrategicos)));
-        if ($ids === []) {
-            return ResponseHelper::success([]);
-        }
-
-        $data = LlavePresupuestaria::find()->alias('LP')
+        $query = LlavePresupuestaria::find()->alias('LP')
             ->select([
                 'id' => 'LP.IdLlavePresupuestaria',
                 'text' => 'LP.Llave',
@@ -124,15 +50,17 @@ class OperacionService
                 'proyecto' => new Expression("CONCAT(Py.Codigo, ' - ', Py.Descripcion)"),
                 'actividad' => new Expression("CONCAT(Ac.Codigo, ' - ', Ac.Descripcion)"),
             ])
-            ->innerJoin(['Un' => UnidadEjecutora::tableName()], 'Un.IdUnidadEjecutora = LP.IdUnidadEjecutora')
+            ->innerJoin(['Un' => UnidadEjecutora::tableName()], 'Un.IdUe = LP.IdUe')
             ->innerJoin(['Da' => Da::tableName()], 'Da.IdDa = Un.IdDa')
             ->innerJoin(['Py' => Proyecto::tableName()], 'Py.IdProyecto = LP.IdProyecto')
-            ->innerJoin(['Pr' => Programa::tableName()], 'Pr.IdPrograma = Py.IdPrograma')
             ->innerJoin(['Ac' => Actividad::tableName()], 'Ac.IdActividad = LP.IdActividad')
-            ->where([
-                'LP.IdLlavePresupuestaria' => $ids,
-                'LP.CodigoEstado' => Estado::ESTADO_VIGENTE,
-            ])
+            ->innerJoin(['Pr' => Programa::tableName()], 'Pr.IdPrograma = Ac.IdPrograma')
+            ->where(['LP.CodigoEstado' => Estado::ESTADO_VIGENTE])
+            ->andWhere(['exists', $this->programacionDeLlave($idGestion)]);
+
+        Operacion::aplicarAlcanceLlave($query, $unidad, 'LP', 'Un');
+
+        $data = $query
             ->orderBy(['LP.Llave' => SORT_ASC])
             ->asArray()
             ->all();
@@ -140,99 +68,115 @@ class OperacionService
         return ResponseHelper::success($data);
     }
 
+    public function listarIndicadoresProgramados(string $idLlave, string $idGestion, UnidadEjecutora $unidad): array
+    {
+        if ($idLlave === '') {
+            return ResponseHelper::success([]);
+        }
+
+        $this->asegurarLlaveEnAlcance($idLlave, $unidad);
+        $llave = LlavePresupuestaria::findOne($idLlave);
+        if ($llave === null) {
+            return ResponseHelper::success([]);
+        }
+
+        $unicos = [];
+        foreach (array_merge(
+            $this->indicadoresPorMetaLlave($idLlave, $idGestion),
+            $this->indicadoresPorAsignacion($llave, $idGestion)
+        ) as $fila) {
+            $id = (string)$fila['id'];
+            if (!isset($unicos[$id])) {
+                $unicos[$id] = $fila;
+            }
+        }
+
+        $data = array_values($unicos);
+        usort($data, static function (array $a, array $b): int {
+            $tipo = strcmp((string)$a['tipo'], (string)$b['tipo']);
+            return $tipo !== 0 ? $tipo : strnatcmp((string)$a['codigo'], (string)$b['codigo']);
+        });
+
+        return ResponseHelper::success($data);
+    }
+
+    public function listarObjetivos(): array
+    {
+        $objetivos = ObjetivoEspecifico::listAll()
+            ->orderBy(['Compuesto' => SORT_ASC])
+            ->asArray()
+            ->all();
+
+        $data = array_map(static fn(array $objetivo): array => [
+            'id' => $objetivo['IdObjEspecifico'],
+            'text' => $objetivo['Objetivo'],
+            'compuesto' => $objetivo['Compuesto'],
+        ], $objetivos);
+
+        return ResponseHelper::success($data);
+    }
+
     public function guardar(
         OperacionForm $form,
-        string $idUnidadEjecutora,
+        UnidadEjecutora $unidad,
         string $idGestion,
         string $idEstadoPoa
     ): array {
-        PoaEdicionHelper::asegurarEdicion($idUnidadEjecutora);
-        $this->validarRelaciones($form, $idUnidadEjecutora, $idGestion);
+        PoaEdicionHelper::asegurarEdicion($unidad->IdUe);
+        $this->validarRelaciones($form, $unidad, $idGestion);
 
-        $modelo = new Operacion([
-            'Codigo' => $form->codigo,
-            'IdObjEspecifico' => $form->idObjEspecifico,
-            'IdUnidadEjecutora' => $idUnidadEjecutora,
-            'IdGestion' => $idGestion,
-            'IdIndicador' => $form->idIndicador,
-            'IdLlavePresupuestaria' => $form->idLlavePresupuestaria,
-            'Descripcion' => $this->normalizarDescripcion($form->descripcion),
-            'PrimerTrimestre' => 0,
-            'SegundoTrimestre' => 0,
-            'TercerTrimestre' => 0,
-            'CuartoTrimestre' => 0,
-            'TipoOperacion' => $form->tipoOperacion,
-            'IdEstadoPoa' => $idEstadoPoa,
-            'CodigoEstado' => Estado::ESTADO_VIGENTE,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario,
-        ]);
+        $modelo = new Operacion();
+        $this->asignar($modelo, $form, $idGestion, $idEstadoPoa, true);
+        $modelo->CodigoEstado = Estado::ESTADO_VIGENTE;
+        $modelo->IdUsuario = (string)Yii::$app->user->identity->IdUsuario;
 
-        return $this->procesar($modelo);
+        return $this->procesar($modelo, true);
     }
 
     public function actualizar(
         string $id,
         OperacionForm $form,
-        string $idUnidadEjecutora,
+        UnidadEjecutora $unidad,
         string $idGestion,
         string $idEstadoPoa
     ): array {
-        PoaEdicionHelper::asegurarEdicion($idUnidadEjecutora);
-        $modelo = $this->obtenerModeloValidado($id, $idUnidadEjecutora, $idGestion, $idEstadoPoa);
-        $this->validarRelaciones($form, $idUnidadEjecutora, $idGestion);
+        PoaEdicionHelper::asegurarEdicion($unidad->IdUe);
+        $modelo = $this->obtenerModeloValidado($id, $unidad, $idGestion, $idEstadoPoa);
+        $this->validarRelaciones($form, $unidad, $idGestion);
+        $this->asignar($modelo, $form, $idGestion, $idEstadoPoa, false);
+        $modelo->IdUsuario = (string)Yii::$app->user->identity->IdUsuario;
 
-        $modelo->setAttributes([
-            'Codigo' => $form->codigo,
-            'IdObjEspecifico' => $form->idObjEspecifico,
-            'IdIndicador' => $form->idIndicador,
-            'IdGestion' => $idGestion,
-            'IdLlavePresupuestaria' => $form->idLlavePresupuestaria,
-            'Descripcion' => $this->normalizarDescripcion($form->descripcion),
-            'TipoOperacion' => $form->tipoOperacion,
-            'CodigoUsuario' => Yii::$app->user->identity->CodigoUsuario,
-        ]);
-
-        return $this->procesar($modelo);
+        return $this->procesar($modelo, false);
     }
 
-    public function guardarMetaTrimestral(
+    public function actualizarTrimestre(
         string $id,
-        int $trimestre,
-        int $meta,
-        string $idUnidadEjecutora,
+        OperacionTrimestreForm $form,
+        UnidadEjecutora $unidad,
         string $idGestion,
         string $idEstadoPoa
     ): array {
-        PoaEdicionHelper::asegurarEdicion($idUnidadEjecutora);
-        if (!isset(self::CAMPOS_TRIMESTRE[$trimestre]) || $meta < 0) {
-            throw new ValidationException(
-                Yii::$app->params['ERROR_ENVIO_DATOS'],
-                'El trimestre o la meta no son válidos.',
-                400
-            );
-        }
+        PoaEdicionHelper::asegurarEdicion($unidad->IdUe);
+        $modelo = $this->obtenerModeloValidado($id, $unidad, $idGestion, $idEstadoPoa);
+        $columna = $form->columna();
+        $modelo->$columna = (int)$form->valor;
+        $modelo->IdUsuario = (string)Yii::$app->user->identity->IdUsuario;
 
-        $modelo = $this->obtenerModeloValidado($id, $idUnidadEjecutora, $idGestion, $idEstadoPoa);
-        $campo = self::CAMPOS_TRIMESTRE[$trimestre];
-        $metas = [
-            1 => (int)$modelo->PrimerTrimestre,
-            2 => (int)$modelo->SegundoTrimestre,
-            3 => (int)$modelo->TercerTrimestre,
-            4 => (int)$modelo->CuartoTrimestre,
-        ];
-        $metas[$trimestre] = $meta;
-
-        if (array_sum($metas) > 100) {
+        if (!$modelo->validate([$columna])) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_VALIDACION_MODELO'],
-                'La programación trimestral acumulada no puede superar 100.',
+                $modelo->getErrors(),
                 422
             );
         }
 
-        $modelo->$campo = $meta;
-        $modelo->CodigoUsuario = Yii::$app->user->identity->CodigoUsuario;
-        $this->guardarModelo($modelo);
+        if (!$modelo->save(false, [$columna, 'IdUsuario'])) {
+            throw new ValidationException(
+                Yii::$app->params['ERROR_EJECUCION_SQL'],
+                $modelo->getErrors(),
+                500
+            );
+        }
 
         return ResponseHelper::success([
             'PrimerTrimestre' => (int)$modelo->PrimerTrimestre,
@@ -243,87 +187,108 @@ class OperacionService
                 + (int)$modelo->SegundoTrimestre
                 + (int)$modelo->TercerTrimestre
                 + (int)$modelo->CuartoTrimestre,
-        ], 'Programación trimestral actualizada.');
+        ], 'Trimestre actualizado.');
     }
 
     public function obtenerModelo(
         string $id,
-        string $idUnidadEjecutora,
+        UnidadEjecutora $unidad,
         string $idGestion,
         string $idEstadoPoa
     ): array {
-        $modelo = $this->obtenerModeloValidado($id, $idUnidadEjecutora, $idGestion, $idEstadoPoa);
-
-        $tipoIndicador = IndicadorPoa::find()
+        $modelo = $this->obtenerModeloValidado($id, $unidad, $idGestion, $idEstadoPoa);
+        $estrategico = IndicadorEstrategico::find()
             ->where(['IdIndicador' => $modelo->IdIndicador])
-            ->exists()
-            ? 'poa'
-            : 'estrategico';
+            ->exists();
 
         return ResponseHelper::success([
             'IdOperacion' => $modelo->IdOperacion,
             'Codigo' => $modelo->Codigo,
-            'IdObjEspecifico' => $modelo->IdObjEspecifico,
-            'IdIndicador' => $modelo->IdIndicador,
-            'tipoIndicador' => $tipoIndicador,
-            'IdLlavePresupuestaria' => $modelo->IdLlavePresupuestaria,
             'Descripcion' => $modelo->Descripcion,
-            'TipoOperacion' => $modelo->TipoOperacion,
+            'IdObjEspecifico' => $modelo->IdObjEspecifico,
+            'IdLlavePresupuestaria' => $modelo->IdLlavePresupuestaria,
+            'IdIndicador' => $modelo->IdIndicador,
+            'tipoIndicador' => $estrategico ? 'Estratégico' : 'Presupuestario',
+            'TipoOperacion' => (int)$modelo->TipoOperacion === 1 ? 1 : 0,
+            'PrimerTrimestre' => (int)$modelo->PrimerTrimestre,
+            'SegundoTrimestre' => (int)$modelo->SegundoTrimestre,
+            'TercerTrimestre' => (int)$modelo->TercerTrimestre,
+            'CuartoTrimestre' => (int)$modelo->CuartoTrimestre,
         ]);
     }
 
     public function cambiarEstado(
         string $id,
-        string $idUnidadEjecutora,
+        ?string $codigoEstado,
+        UnidadEjecutora $unidad,
         string $idGestion,
         string $idEstadoPoa
     ): array {
-        PoaEdicionHelper::asegurarEdicion($idUnidadEjecutora);
-        $modelo = $this->obtenerModeloValidado($id, $idUnidadEjecutora, $idGestion, $idEstadoPoa);
-        $modelo->cambiarEstado();
-        return $this->procesar($modelo);
+        PoaEdicionHelper::asegurarEdicion($unidad->IdUe);
+        $modelo = $this->obtenerModeloValidado($id, $unidad, $idGestion, $idEstadoPoa);
+        $modelo->cambiarEstado($codigoEstado);
+        return $this->procesar($modelo, false);
     }
 
     public function eliminar(
         string $id,
-        string $idUnidadEjecutora,
+        UnidadEjecutora $unidad,
         string $idGestion,
         string $idEstadoPoa
     ): array {
-        PoaEdicionHelper::asegurarEdicion($idUnidadEjecutora);
-        $modelo = $this->obtenerModeloValidado($id, $idUnidadEjecutora, $idGestion, $idEstadoPoa);
+        PoaEdicionHelper::asegurarEdicion($unidad->IdUe);
+        $modelo = $this->obtenerModeloValidado($id, $unidad, $idGestion, $idEstadoPoa);
         $modelo->eliminar();
-        return $this->procesar($modelo);
+        return $this->procesar($modelo, false);
     }
 
     public function verificarCodigo(
-        string $id,
+        string $idOperacion,
         string $idObjEspecifico,
+        string $idLlavePresupuestaria,
         string $codigo,
-        string $idUnidadEjecutora,
         string $idGestion,
         string $idEstadoPoa
     ): bool {
-        return OperacionDao::verificarCodigo(
-            $id,
+        return OperacionDao::codigoDisponible(
+            $idOperacion,
             $idObjEspecifico,
-            $idUnidadEjecutora,
+            $idLlavePresupuestaria,
             $idGestion,
             $idEstadoPoa,
             $codigo
         );
     }
 
-    private function validarRelaciones(
+    private function asignar(
+        Operacion $modelo,
         OperacionForm $form,
-        string $idUnidadEjecutora,
-        string $idGestion
+        string $idGestion,
+        string $idEstadoPoa,
+        bool $insertar
     ): void {
-        $idDa = ObjetivoEspecifico::obtenerIdDaDesdeUnidad($idUnidadEjecutora);
+        $modelo->Codigo = $form->codigo;
+        $modelo->Descripcion = mb_strtoupper(trim($form->descripcion), 'UTF-8');
+        $modelo->IdObjEspecifico = $form->idObjEspecifico;
+        $modelo->IdLlavePresupuestaria = $form->idLlavePresupuestaria;
+        $modelo->IdIndicador = $form->idIndicador;
+        $modelo->IdGestion = $idGestion;
+        $modelo->IdEstadoPoa = $idEstadoPoa;
+        $modelo->TipoOperacion = $form->tipoOperacion();
+        if ($insertar) {
+            $modelo->PrimerTrimestre = 0;
+            $modelo->SegundoTrimestre = 0;
+            $modelo->TercerTrimestre = 0;
+            $modelo->CuartoTrimestre = 0;
+        }
+    }
+
+    private function validarRelaciones(OperacionForm $form, UnidadEjecutora $unidad, string $idGestion): void
+    {
         $objetivoValido = ObjetivoEspecifico::find()
             ->where([
                 'IdObjEspecifico' => $form->idObjEspecifico,
-                'IdDa' => $idDa,
+                'IdDa' => $unidad->IdDa,
                 'IdGestion' => $idGestion,
             ])
             ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
@@ -337,162 +302,219 @@ class OperacionService
             );
         }
 
-        $this->asegurarLlaveDeUnidad($form->idLlavePresupuestaria, $idUnidadEjecutora);
+        $this->asegurarLlaveEnAlcance($form->idLlavePresupuestaria, $unidad);
 
-        if (!$this->indicadorEstaProgramado(
-            $form->idIndicador,
-            $form->idLlavePresupuestaria,
-            $idGestion
-        )) {
+        if (!$this->indicadorEstaProgramado($form->idIndicador, $form->idLlavePresupuestaria, $idGestion)) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_ENVIO_DATOS'],
-                'El indicador no tiene programación anual para la llave presupuestaria seleccionada.',
+                'El indicador no está programado en la llave presupuestaria seleccionada.',
                 400
             );
         }
     }
 
-    private function indicadoresEstrategicosProgramados(
-        string $idLlavePresupuestaria,
-        string $idGestion
-    ): array {
-        return ProgramacionIndicadorGestion::find()->alias('PG')
+    private function asegurarLlaveEnAlcance(string $idLlave, UnidadEjecutora $unidad): void
+    {
+        $query = LlavePresupuestaria::find()->alias('LP')
+            ->innerJoin(['Un' => UnidadEjecutora::tableName()], 'Un.IdUe = LP.IdUe')
+            ->where([
+                'LP.IdLlavePresupuestaria' => $idLlave,
+                'LP.CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ]);
+        Operacion::aplicarAlcanceLlave($query, $unidad, 'LP', 'Un');
+
+        if (!$query->exists()) {
+            $mensaje = Operacion::esOrganizacional($unidad)
+                ? 'La llave presupuestaria no pertenece a la dirección administrativa del contexto.'
+                : 'La llave presupuestaria no pertenece a la unidad ejecutora del contexto.';
+            throw new ValidationException(Yii::$app->params['ERROR_ENVIO_DATOS'], $mensaje, 400);
+        }
+    }
+
+    private function indicadorEstaProgramado(string $idIndicador, string $idLlave, string $idGestion): bool
+    {
+        $llave = LlavePresupuestaria::findOne($idLlave);
+        if ($llave === null) {
+            return false;
+        }
+
+        return $this->existeMetaLlave($idIndicador, $idLlave, $idGestion)
+            || $this->existeAsignacion($idIndicador, $llave, $idGestion);
+    }
+
+    /**
+     * @return array<int, array{id: string, codigo: string, text: string, tipo: string}>
+     */
+    private function indicadoresPorMetaLlave(string $idLlave, string $idGestion): array
+    {
+        return ProgramacionIndicadorMetaLlave::find()->alias('ML')
             ->select([
-                'id' => 'IE.IdIndicador',
-                'codigo' => 'IE.Codigo',
+                'id' => 'I.IdIndicador',
+                'codigo' => new Expression('COALESCE(CAST(IE.Codigo AS varchar(10)), CAST(IP.Codigo AS varchar(10)))'),
                 'text' => 'I.Descripcion',
-                'meta' => 'PG.MetaProgramada',
-                't1' => new Expression('ISNULL(PT.MetaPrimerTrimestre, 0)'),
-                't2' => new Expression('ISNULL(PT.MetaSegundoTrimestre, 0)'),
-                't3' => new Expression('ISNULL(PT.MetaTercerTrimestre, 0)'),
-                't4' => new Expression('ISNULL(PT.MetaCuartoTrimestre, 0)'),
+                'tipo' => new Expression("CASE WHEN IE.IdIndicador IS NOT NULL THEN 'Estratégico' ELSE 'Presupuestario' END"),
             ])
-            ->innerJoin(['IE' => IndicadorEstrategico::tableName()], 'IE.IdIndicador = PG.IdIndicadorEstrategico')
-            ->innerJoin(['I' => Indicador::tableName()], 'I.IdIndicador = IE.IdIndicador')
+            ->distinct()
+            ->innerJoin(
+                ['MG' => ProgramacionIndicadorMetaGestion::tableName()],
+                'MG.IdProgramacionMetagestion = ML.IdProgramacionMetagestion AND MG.IdGestion = :idGestionMeta',
+                [':idGestionMeta' => $idGestion]
+            )
+            ->innerJoin(['I' => Indicador::tableName()], 'I.IdIndicador = MG.IdIndicador')
             ->leftJoin(
-                ['PT' => ProgramacionIndicadorTrimestre::tableName()],
-                'PT.IdProgramacionIndicadorGestion = PG.IdProgramacionIndicadorGestion'
+                ['IE' => IndicadorEstrategico::tableName()],
+                'IE.IdIndicador = I.IdIndicador AND IE.CodigoEstado = :vigenteIeMeta',
+                [':vigenteIeMeta' => Estado::ESTADO_VIGENTE]
+            )
+            ->leftJoin(
+                ['IP' => IndicadorPresupuestario::tableName()],
+                'IP.IdIndicador = I.IdIndicador AND IP.IdGestion = :idGestionIpMeta AND IP.CodigoEstado = :vigenteIpMeta',
+                [
+                    ':idGestionIpMeta' => $idGestion,
+                    ':vigenteIpMeta' => Estado::ESTADO_VIGENTE,
+                ]
             )
             ->where([
-                'PG.IdLlavePresupuestaria' => $idLlavePresupuestaria,
-                'PG.IdGestion' => $idGestion,
-                'IE.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'ML.IdLlavePresupuestaria' => $idLlave,
+                'ML.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'I.CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
+            ->andWhere([
+                'or',
+                ['IS NOT', 'IE.IdIndicador', null],
+                ['IS NOT', 'IP.IdIndicador', null],
             ])
             ->asArray()
             ->all();
     }
 
-    private function indicadoresPoaProgramados(
-        string $idLlavePresupuestaria,
-        string $idGestion
-    ): array {
-        return ProgramacionIndicadorPoaGestion::find()->alias('PG')
+    /**
+     * @return array<int, array{id: string, codigo: string, text: string, tipo: string}>
+     */
+    private function indicadoresPorAsignacion(LlavePresupuestaria $llave, string $idGestion): array
+    {
+        return AsignacionIndicadorProgramaProyectoActividad::find()->alias('A')
             ->select([
-                'id' => 'P.IdIndicador',
-                'codigo' => 'P.Codigo',
+                'id' => 'I.IdIndicador',
+                'codigo' => new Expression('COALESCE(CAST(IE.Codigo AS varchar(10)), CAST(IP.Codigo AS varchar(10)))'),
                 'text' => 'I.Descripcion',
-                'meta' => 'PG.MetaProgramada',
-                't1' => new Expression('ISNULL(PT.MetaPrimerTrimestre, 0)'),
-                't2' => new Expression('ISNULL(PT.MetaSegundoTrimestre, 0)'),
-                't3' => new Expression('ISNULL(PT.MetaTercerTrimestre, 0)'),
-                't4' => new Expression('ISNULL(PT.MetaCuartoTrimestre, 0)'),
+                'tipo' => new Expression("CASE WHEN IE.IdIndicador IS NOT NULL THEN 'Estratégico' ELSE 'Presupuestario' END"),
             ])
-            ->innerJoin(['P' => IndicadorPoa::tableName()], 'P.IdIndicador = PG.IdIndicadorPoa')
-            ->innerJoin(['I' => Indicador::tableName()], 'I.IdIndicador = P.IdIndicador')
+            ->distinct()
+            ->innerJoin(['I' => Indicador::tableName()], 'I.IdIndicador = A.IdIndicador')
             ->leftJoin(
-                ['PT' => ProgramacionIndicadorPoaTrimestre::tableName()],
-                'PT.IdProgramacionIndicadorPoaGestion = PG.IdProgramacionIndicadorPoaGestion'
+                ['IE' => IndicadorEstrategico::tableName()],
+                'IE.IdIndicador = I.IdIndicador AND IE.CodigoEstado = :vigenteIeAsig',
+                [':vigenteIeAsig' => Estado::ESTADO_VIGENTE]
+            )
+            ->leftJoin(
+                ['IP' => IndicadorPresupuestario::tableName()],
+                'IP.IdIndicador = I.IdIndicador AND IP.IdGestion = :idGestionIpAsig AND IP.CodigoEstado = :vigenteIpAsig',
+                [
+                    ':idGestionIpAsig' => $idGestion,
+                    ':vigenteIpAsig' => Estado::ESTADO_VIGENTE,
+                ]
             )
             ->where([
-                'PG.IdLlavePresupuestaria' => $idLlavePresupuestaria,
-                'PG.IdGestion' => $idGestion,
-                'P.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'A.IdGestion' => $idGestion,
+                'A.IdProyecto' => $llave->IdProyecto,
+                'A.IdActividad' => $llave->IdActividad,
+                'A.CodigoEstado' => Estado::ESTADO_VIGENTE,
                 'I.CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
+            ->andWhere([
+                'or',
+                ['IS NOT', 'IE.IdIndicador', null],
+                ['IS NOT', 'IP.IdIndicador', null],
             ])
             ->asArray()
             ->all();
     }
 
-    private function indicadoresUsados(
-        string $idUnidadEjecutora,
-        string $idGestion,
-        string $idEstadoPoa
-    ): array {
-        return Operacion::find()
-            ->select('IdIndicador')
+    private function existeMetaLlave(string $idIndicador, string $idLlave, string $idGestion): bool
+    {
+        return ProgramacionIndicadorMetaLlave::find()->alias('ML')
+            ->innerJoin(
+                ['MG' => ProgramacionIndicadorMetaGestion::tableName()],
+                'MG.IdProgramacionMetagestion = ML.IdProgramacionMetagestion'
+            )
+            ->innerJoin(['I' => Indicador::tableName()], 'I.IdIndicador = MG.IdIndicador')
+            ->leftJoin(['IE' => IndicadorEstrategico::tableName()], 'IE.IdIndicador = I.IdIndicador')
+            ->leftJoin(['IP' => IndicadorPresupuestario::tableName()], 'IP.IdIndicador = I.IdIndicador')
             ->where([
-                'IdUnidadEjecutora' => $idUnidadEjecutora,
-                'IdGestion' => $idGestion,
-                'IdEstadoPoa' => $idEstadoPoa,
+                'ML.IdLlavePresupuestaria' => $idLlave,
+                'ML.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'MG.IdGestion' => $idGestion,
+                'MG.IdIndicador' => $idIndicador,
+                'I.CodigoEstado' => Estado::ESTADO_VIGENTE,
             ])
-            ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->column();
+            ->andWhere([
+                'or',
+                ['IE.CodigoEstado' => Estado::ESTADO_VIGENTE],
+                [
+                    'IP.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                    'IP.IdGestion' => $idGestion,
+                ],
+            ])
+            ->exists();
     }
 
-    private function asegurarLlaveDeUnidad(
-        string $idLlavePresupuestaria,
-        string $idUnidadEjecutora
-    ): void {
-        $llaveValida = LlavePresupuestaria::find()
+    private function existeAsignacion(string $idIndicador, LlavePresupuestaria $llave, string $idGestion): bool
+    {
+        return AsignacionIndicadorProgramaProyectoActividad::find()->alias('A')
+            ->innerJoin(['I' => Indicador::tableName()], 'I.IdIndicador = A.IdIndicador')
+            ->leftJoin(['IE' => IndicadorEstrategico::tableName()], 'IE.IdIndicador = I.IdIndicador')
+            ->leftJoin(['IP' => IndicadorPresupuestario::tableName()], 'IP.IdIndicador = I.IdIndicador')
             ->where([
-                'IdLlavePresupuestaria' => $idLlavePresupuestaria,
-                'IdUnidadEjecutora' => $idUnidadEjecutora,
-                'CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'A.IdIndicador' => $idIndicador,
+                'A.IdGestion' => $idGestion,
+                'A.IdProyecto' => $llave->IdProyecto,
+                'A.IdActividad' => $llave->IdActividad,
+                'A.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                'I.CodigoEstado' => Estado::ESTADO_VIGENTE,
+            ])
+            ->andWhere([
+                'or',
+                ['IE.CodigoEstado' => Estado::ESTADO_VIGENTE],
+                [
+                    'IP.CodigoEstado' => Estado::ESTADO_VIGENTE,
+                    'IP.IdGestion' => $idGestion,
+                ],
             ])
             ->exists();
-
-        if (!$llaveValida) {
-            throw new ValidationException(
-                Yii::$app->params['ERROR_ENVIO_DATOS'],
-                'La llave presupuestaria no pertenece a la unidad ejecutora activa.',
-                400
-            );
-        }
     }
 
-    private function indicadorEstaProgramado(
-        string $idIndicador,
-        string $idLlavePresupuestaria,
-        string $idGestion
-    ): bool {
-        $programadoPoa = ProgramacionIndicadorPoaGestion::find()
-            ->where([
-                'IdIndicadorPoa' => $idIndicador,
-                'IdGestion' => $idGestion,
-                'IdLlavePresupuestaria' => $idLlavePresupuestaria,
-            ])
-            ->exists();
-
-        if ($programadoPoa) {
-            return true;
-        }
-
-        return ProgramacionIndicadorGestion::find()
-            ->where([
-                'IdIndicadorEstrategico' => $idIndicador,
-                'IdGestion' => $idGestion,
-                'IdLlavePresupuestaria' => $idLlavePresupuestaria,
-            ])
-            ->exists();
+    private function programacionDeLlave(string $idGestion): ActiveQuery
+    {
+        return ProgramacionIndicadorMetaLlave::find()->alias('ML')
+            ->select(new Expression('1'))
+            ->innerJoin(
+                ['MG' => ProgramacionIndicadorMetaGestion::tableName()],
+                'MG.IdProgramacionMetagestion = ML.IdProgramacionMetagestion AND MG.IdGestion = :idGestionLlave',
+                [':idGestionLlave' => $idGestion]
+            )
+            ->where('ML.IdLlavePresupuestaria = LP.IdLlavePresupuestaria')
+            ->andWhere(['ML.CodigoEstado' => Estado::ESTADO_VIGENTE]);
     }
 
     private function obtenerModeloValidado(
         string $id,
-        string $idUnidadEjecutora,
+        UnidadEjecutora $unidad,
         string $idGestion,
         string $idEstadoPoa
     ): Operacion {
-        $modelo = Operacion::find()
+        $query = Operacion::find()->alias('O')
+            ->innerJoin(['LP' => LlavePresupuestaria::tableName()], 'LP.IdLlavePresupuestaria = O.IdLlavePresupuestaria')
+            ->innerJoin(['Un' => UnidadEjecutora::tableName()], 'Un.IdUe = LP.IdUe')
             ->where([
-                'IdOperacion' => $id,
-                'IdUnidadEjecutora' => $idUnidadEjecutora,
-                'IdGestion' => $idGestion,
-                'IdEstadoPoa' => $idEstadoPoa,
+                'O.IdOperacion' => $id,
+                'O.IdGestion' => $idGestion,
+                'O.IdEstadoPoa' => $idEstadoPoa,
             ])
-            ->andWhere(['<>', 'CodigoEstado', Estado::ESTADO_ELIMINADO])
-            ->one();
+            ->andWhere(['<>', 'O.CodigoEstado', Estado::ESTADO_ELIMINADO]);
+        Operacion::aplicarAlcanceLlave($query, $unidad, 'LP', 'Un');
 
+        $modelo = $query->one();
         if ($modelo === null) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_REGISTRO_NO_ENCONTRADO'],
@@ -504,13 +526,7 @@ class OperacionService
         return $modelo;
     }
 
-    private function procesar(Operacion $modelo): array
-    {
-        $this->guardarModelo($modelo);
-        return ResponseHelper::success($modelo, 'Operación procesada correctamente.');
-    }
-
-    private function guardarModelo(Operacion $modelo): void
+    private function procesar(Operacion $modelo, bool $insertar): array
     {
         if (!$modelo->validate()) {
             throw new ValidationException(
@@ -520,18 +536,33 @@ class OperacionService
             );
         }
 
-        if (!$modelo->save(false)) {
+        $columnas = [
+            'Codigo',
+            'Descripcion',
+            'IdObjEspecifico',
+            'IdGestion',
+            'IdEstadoPoa',
+            'IdLlavePresupuestaria',
+            'IdIndicador',
+            'PrimerTrimestre',
+            'SegundoTrimestre',
+            'TercerTrimestre',
+            'CuartoTrimestre',
+            'TipoOperacion',
+            'CodigoEstado',
+            'IdUsuario',
+        ];
+
+        if (!$modelo->save(false, $columnas)) {
             throw new ValidationException(
                 Yii::$app->params['ERROR_EJECUCION_SQL'],
                 $modelo->getErrors(),
                 500
             );
         }
-    }
 
-    private function normalizarDescripcion(?string $descripcion): ?string
-    {
-        $descripcion = trim((string)$descripcion);
-        return $descripcion === '' ? null : mb_strtoupper($descripcion, 'UTF-8');
+        return ResponseHelper::success(null, $insertar
+            ? 'Operación registrada.'
+            : 'Operación actualizada.');
     }
 }

@@ -1,9 +1,16 @@
 <?php
 /* @var $content string */
 
+use app\modules\Planificacion\common\helpers\MenuPermisoHelper;
 use yii\helpers\Html;
 use yii\helpers\Inflector;
 use yii\widgets\Breadcrumbs;
+
+$moduloActual = Yii::$app->controller->module->id ?? '';
+$permisosPantalla = ['ver' => true, 'guardar' => true, 'editar' => true, 'eliminar' => true, 'reporte' => true];
+if (!Yii::$app->user->isGuest && in_array($moduloActual, ['Planificacion', 'GestionUsuarios'], true)) {
+    $permisosPantalla = MenuPermisoHelper::banderasPagina();
+}
 
 /* ==========================================
    CONFIGURACIÓN DINÁMICA DESDE VISTAS
@@ -119,3 +126,41 @@ $actions = $this->params['actions']
     </section>
 
 </div>
+<script>
+    window.permisosPantalla = <?= json_encode($permisosPantalla, JSON_UNESCAPED_UNICODE) ?>;
+    (function () {
+        function aplicarPermisosPantalla() {
+            var p = window.permisosPantalla || {};
+            if (p.guardar === false) {
+                document.querySelectorAll('[id^="btnNuevo"], .modal-footer .btn-modal-continue, .modal-footer .btn-modal-save, #btnGuardar, #btnGuardarContinuar').forEach(function (el) {
+                    el.style.display = 'none';
+                });
+            }
+            if (p.editar === false) {
+                document.querySelectorAll('.btn-action-new.edit').forEach(function (el) {
+                    el.style.display = 'none';
+                });
+            }
+            if (p.eliminar === false) {
+                document.querySelectorAll('.btn-action-new.delete').forEach(function (el) {
+                    el.style.display = 'none';
+                });
+            }
+            if (p.reporte === false) {
+                document.querySelectorAll('#btnReportePdf, [id^="btnReporte"]').forEach(function (el) {
+                    el.style.display = 'none';
+                });
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', aplicarPermisosPantalla);
+        } else {
+            aplicarPermisosPantalla();
+        }
+        document.addEventListener('draw.dt', aplicarPermisosPantalla);
+        if (window.jQuery) {
+            window.jQuery(document).on('draw.dt shown.bs.modal', aplicarPermisosPantalla);
+        }
+    })();
+</script>

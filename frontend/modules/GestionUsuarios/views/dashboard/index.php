@@ -1,6 +1,7 @@
 <?php
 
 use app\modules\GestionUsuarios\assets\GestionUsuariosAsset;
+use app\modules\Planificacion\common\helpers\MenuPermisoHelper;
 use yii\helpers\Url;
 
 /* @var $this yii\web\View */
@@ -20,13 +21,7 @@ $menuUsuarios = [
         'icono' => 'fas fa-users',
         'color' => '#2563eb',
         'ruta' => ['/GestionUsuarios/usuario/index'],
-    ],
-    [
-        'titulo' => 'Asignar Módulos',
-        'descripcion' => 'Asigne uno o más módulos habilitados a cada usuario.',
-        'icono' => 'fas fa-cubes',
-        'color' => '#0ea5e9',
-        'ruta' => ['/GestionUsuarios/usuario-modulo/index'],
+        'permiso' => 'GestionUsuarios/usuario/index',
     ],
     [
         'titulo' => 'Asignar Permisos Rol',
@@ -34,6 +29,7 @@ $menuUsuarios = [
         'icono' => 'fas fa-user-shield',
         'color' => '#8b5cf6',
         'ruta' => ['/GestionUsuarios/rol-menu-permiso/index'],
+        'permiso' => 'GestionUsuarios/rol-menu-permiso/index',
     ],
     [
         'titulo' => 'Asignar Permisos Entorno',
@@ -41,6 +37,7 @@ $menuUsuarios = [
         'icono' => 'fas fa-sitemap',
         'color' => '#10b981',
         'ruta' => ['/GestionUsuarios/usuario-entorno/index'],
+        'permiso' => 'GestionUsuarios/usuario-entorno/index',
     ],
 ];
 
@@ -51,6 +48,7 @@ $menuCatalogos = [
         'icono' => 'fas fa-id-badge',
         'color' => '#f59e0b',
         'ruta' => ['/GestionUsuarios/rol/index'],
+        'permiso' => 'GestionUsuarios/rol/index',
     ],
     [
         'titulo' => 'Manejar Módulos',
@@ -58,6 +56,7 @@ $menuCatalogos = [
         'icono' => 'fas fa-th-large',
         'color' => '#06b6d4',
         'ruta' => ['/GestionUsuarios/modulo/index'],
+        'permiso' => 'GestionUsuarios/modulo/index',
     ],
     [
         'titulo' => 'Manejar Menú',
@@ -65,6 +64,7 @@ $menuCatalogos = [
         'icono' => 'fas fa-bars',
         'color' => '#6366f1',
         'ruta' => ['/GestionUsuarios/menu/index'],
+        'permiso' => 'GestionUsuarios/menu/index',
     ],
     [
         'titulo' => 'Estado POA',
@@ -72,6 +72,7 @@ $menuCatalogos = [
         'icono' => 'fas fa-flag',
         'color' => '#14b8a6',
         'ruta' => ['/GestionUsuarios/estado-poa/index'],
+        'permiso' => 'GestionUsuarios/estado-poa/index',
     ],
     [
         'titulo' => 'Crear Permisos',
@@ -79,6 +80,7 @@ $menuCatalogos = [
         'icono' => 'fas fa-key',
         'color' => '#ef4444',
         'ruta' => ['/GestionUsuarios/permiso/index'],
+        'permiso' => 'GestionUsuarios/permiso/index',
     ],
 ];
 ?>
@@ -155,6 +157,7 @@ $menuCatalogos = [
         <div class="gu-section-title"><i class="fas fa-users mr-1"></i> Usuarios</div>
         <div class="gu-grid">
             <?php foreach ($menuUsuarios as $item): ?>
+                <?php if (!MenuPermisoHelper::puedeVer($item['permiso'])) { continue; } ?>
                 <a href="<?= Url::to($item['ruta']) ?>" class="gu-card">
                     <div class="gu-card-icon" style="background: <?= $item['color'] ?>">
                         <i class="<?= $item['icono'] ?>"></i>
@@ -170,6 +173,7 @@ $menuCatalogos = [
         <div class="gu-section-title"><i class="fas fa-folder-open mr-1"></i> Catálogos</div>
         <div class="gu-grid">
             <?php foreach ($menuCatalogos as $item): ?>
+                <?php if (!MenuPermisoHelper::puedeVer($item['permiso'])) { continue; } ?>
                 <a href="<?= Url::to($item['ruta']) ?>" class="gu-card">
                     <div class="gu-card-icon" style="background: <?= $item['color'] ?>">
                         <i class="<?= $item['icono'] ?>"></i>

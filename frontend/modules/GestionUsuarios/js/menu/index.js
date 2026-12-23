@@ -43,7 +43,7 @@ function initMenuListadoFiltros() {
         if (!menuFiltroTexto) return true
 
         const termino = menuFiltroTexto.toLowerCase()
-        const haystack = [row.Nombre || '', row.ModuloNombre || '', row.Ruta || '', row.CodigoPermiso || ''].join(' ').toLowerCase()
+        const haystack = [row.Nombre || '', row.ModuloNombre || '', row.Ruta || ''].join(' ').toLowerCase()
         return haystack.indexOf(termino) !== -1
     }
     filtroFn.__menuListadoFiltro = true
@@ -104,7 +104,6 @@ $(document).ready(function () {
         datos.append('nombre', $('#nombre').val())
         datos.append('ruta', $('#ruta').val())
         datos.append('icono', $('#icono').val())
-        datos.append('codigoPermiso', $('#codigoPermiso').val())
 
         const esEdicion = idMenu !== UUID_VACIO
         const accion = esEdicion ? 'actualizar' : 'guardar'
@@ -245,7 +244,6 @@ $(document).ready(function () {
             $('#nombre').val(reg.Nombre)
             $('#ruta').val(reg.Ruta)
             $('#icono').val(reg.Icono || 'fas fa-bars')
-            $('#codigoPermiso').val(reg.CodigoPermiso)
             abrirModal(true)
         } catch (err) {
             console.error('Error al procesar:', err)
@@ -257,12 +255,12 @@ $(document).ready(function () {
             idModulo: {required: true},
             nombre: {required: true, maxlength: 500},
             icono: {required: true, maxlength: 50},
-            ruta: {maxlength: 500},
-            codigoPermiso: {maxlength: 50}
+            ruta: {required: true, maxlength: 500}
         },
         messages: {
             idModulo: {required: 'Debe seleccionar un módulo'},
             nombre: {required: 'Debe ingresar el nombre del menú', maxlength: 'Máximo 500 caracteres'},
+            ruta: {required: 'Debe ingresar la ruta del menú', maxlength: 'Máximo 500 caracteres'},
             icono: {required: 'Debe ingresar el ícono', maxlength: 'Máximo 50 caracteres'}
         },
         errorElement: "div",

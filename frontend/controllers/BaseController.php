@@ -70,17 +70,17 @@ class BaseController extends Controller
         } catch (DbException  $e) {
             Yii::error("Error en la base de datos: " . $e->getMessage(), __METHOD__);
             Yii::$app->response->statusCode = 500;
-            return ResponseHelper::error(Yii::$app->params['ERROR_DB'],['error'=>$e->getMessage()]);
+            return ResponseHelper::error(Yii::$app->params['ERROR_DB'], []);
 
         } catch (Exception $e) {
             Yii::error("Error general: " . $e->getMessage(), __METHOD__);
             Yii::$app->response->statusCode = 500;
-            return ResponseHelper::error(Yii::$app->params['ERROR_GENERAL'],['error'=>$e->getMessage()]);
+            return ResponseHelper::error(Yii::$app->params['ERROR_GENERAL'], []);
 
         } catch (Throwable $e) {
             Yii::error("Error inesperado: " . $e->getMessage(), __METHOD__);
             Yii::$app->response->statusCode = 500;
-            return ResponseHelper::error(Yii::$app->params['ERROR_GENERAL'],['error'=>$e->getMessage()]);
+            return ResponseHelper::error(Yii::$app->params['ERROR_GENERAL'], []);
         }
     }
 }
